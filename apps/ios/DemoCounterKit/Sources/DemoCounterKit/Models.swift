@@ -71,10 +71,10 @@ public struct Cell: Codable, Hashable, Sendable {
     public var count: Int
 }
 
-/// 画面に出す名前。参加回数（参加認証したデモの数）は、隠している人には付かない
+/// 画面に出す名前。後ろに参加回数（参加認証したデモの数）を付ける。隠している人は「？」にする。
+/// 何も付けないと、名前に「（100）」などと書いた人と区別できないため
 private func label(_ name: String?, _ count: Int?) -> String {
-    let name = name ?? "主権者"
-    return count.map { "\(name)（\($0)）" } ?? name
+    "\(name ?? "主権者")（\(count.map(String.init) ?? "？")）"
 }
 
 public struct Participant: Codable, Hashable, Sendable {

@@ -14,7 +14,7 @@ struct SettingsView: View {
         Stack {
             List {
                 Section("表示名") {
-                    TextField("空欄なら主権者", text: $name)
+                    TextField("主権者", text: $name)
                     Button(nameSaved ? "保存しました" : "保存") {
                         Task { nameSaved = await model.setDisplayName(name) }
                     }
@@ -27,7 +27,7 @@ struct SettingsView: View {
                     }))
                     .disabled(!loaded)
                 } footer: {
-                    Text("メッセージの名前の後ろに表示される、参加したデモの数を隠します。投稿済みのメッセージにも反映されます。")
+                    Text("メッセージの名前の後ろに表示される、参加したデモの数を隠し、（？）と表示します。投稿済みのメッセージにも反映されます。")
                 }
                 Section("地図の見た目") {
                     Picker("地図の見た目", selection: map.$preset) {

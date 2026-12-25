@@ -11,7 +11,7 @@ final class HeatmapLayer: GMSSyncTileLayer {
     private let peak: Double
 
     /// 1 つの点がにじむ半径。地図上の距離で決めて拡大や縮小に追従させ、
-    /// 通りが見える縮尺では小さくなりすぎない（ピンに隠れない）ようにし、広い範囲では一緒に小さくする
+    /// 縮小しても小さくなりすぎない（ピンに隠れない）ように下限を設ける
     private static let radiusMeters = 27.0
     private static let maxPixels = 43.0
     private let metersAround: Double
@@ -75,7 +75,8 @@ final class HeatmapLayer: GMSSyncTileLayer {
     }
 
     private static func minPixels(zoom: UInt) -> Double {
-        max(3.5, 11 - 2 * max(0, 16 - Double(zoom)))
+        // 広い範囲でも見落とさない大きさを保つ
+        max(8, 11 - 0.75 * max(0, 16 - Double(zoom)))
     }
 
     /// 0（人がいない）〜1（最も多い）を色にする

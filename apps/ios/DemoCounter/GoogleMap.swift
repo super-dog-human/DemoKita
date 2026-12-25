@@ -107,12 +107,13 @@ struct GoogleMap: UIViewRepresentable {
         var centered = false
         var messageMarkers: [GMSMarker] = []
         var demoMarkers: [GMSMarker] = []
-        /// 拡大しているときは、デモのピンを小さくして、下のヒートマップが見えるようにする
+        /// 広い範囲を表示しているときは、デモのピンを小さくして、ヒートマップが見えるようにする
         private var compact = false
 
         /// 縮尺に合わせて、デモのピンの絵を選ぶ
         func styleDemos(on map: GMSMapView) {
-            compact = map.camera.zoom >= 16
+            // 起動直後の縮尺（15）より引いたら小さくする
+            compact = map.camera.zoom < 14.9
             for marker in demoMarkers {
                 guard let demo = parent.demos.first(where: { $0.id == marker.userData as? String }) else { continue }
                 let joined = parent.joinedIDs.contains(demo.id)
@@ -133,7 +134,7 @@ struct GoogleMap: UIViewRepresentable {
         /// メッセージのピンが、デモのピンやほかのメッセージに重なるときは、画面上で横にずらす。
         /// 地図上の位置は変えず、アイコンの置き方だけを変える
         func spreadMessages(on map: GMSMapView) {
-            // デモのピン（拡大時は小さな四角、それ以外は四角と名前）が占める範囲
+            // デモのピン（広域では小さな四角、それ以外は四角と名前）が占める範囲
             let demoAreas = parent.demos.map { demo in
                 let point = map.projection.point(for: demo.startPoint.coordinate)
                 return compact
@@ -229,7 +230,7 @@ enum PinImage {
         }
     }
 
-    /// 拡大したときのデモのピン。名前はなく、少し透かす
+    /// 広い範囲を表示しているときのデモのピン。名前はなく、少し透かす
     static func smallDemo(joined: Bool) -> UIImage {
         UIGraphicsImageRenderer(size: CGSize(width: 32, height: 32)).image { _ in
             let square = CGRect(x: 4, y: 4, width: 24, height: 24)
