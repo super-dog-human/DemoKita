@@ -21,6 +21,7 @@ struct GoogleMap: UIViewRepresentable {
     var messages: [Message]
     var demos: [Demo]
     var here: Point?
+    var appearance: MapAppearance
     var onRegion: (MapRegion) -> Void
     var onDemo: (Demo) -> Void
     var onMessage: (Message) -> Void
@@ -42,6 +43,11 @@ struct GoogleMap: UIViewRepresentable {
     func updateUIView(_ map: GMSMapView, context: Context) {
         let coordinator = context.coordinator
         coordinator.parent = self
+
+        if appearance != coordinator.appearance {
+            coordinator.appearance = appearance
+            appearance.apply(to: map)
+        }
 
         // 最初に現在地が分かったときだけ、周辺を表示する。以後は利用者の操作を優先する
         if !coordinator.centered, let here {
@@ -67,17 +73,17 @@ struct GoogleMap: UIViewRepresentable {
             marker.icon = ImageRenderer.pin(MessagePin(category: message.category))
             marker.title = "\(message.category.label): \(message.body)"
             marker.userData = message.id
-            marker.zIndex = 1
+            // 小さな丸なので、デモのピンの上に重ねても両方見える
+            marker.zIndex = 2
             marker.map = map
         }
-        // デモのピンは手前に置いて、メッセージに隠れないようにする
         for demo in demos {
             let marker = GMSMarker(position: demo.startPoint.coordinate)
             marker.icon = ImageRenderer.pin(DemoPin(title: demo.title))
             marker.groundAnchor = CGPoint(x: 0.5, y: DemoPin.anchorHeight / (marker.icon?.size.height ?? DemoPin.anchorHeight))
             marker.title = "デモ: \(demo.title)"
             marker.userData = demo.id
-            marker.zIndex = 2
+            marker.zIndex = 1
             marker.map = map
         }
     }
@@ -91,6 +97,7 @@ struct GoogleMap: UIViewRepresentable {
     @MainActor final class Coordinator: NSObject, @preconcurrency GMSMapViewDelegate {
         var parent: GoogleMap
         var drawn: Drawn?
+        var appearance: MapAppearance?
         var centered = false
 
         init(_ parent: GoogleMap) { self.parent = parent }

@@ -39,12 +39,17 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(demoPin.waitForExistence(timeout: 15), "今日のデモのピンがない")
         sleep(4)
         shot(app, "1-map-before-join")
+        app.tabBars.buttons["タイムライン"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "近くのデモのメッセージです")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.textFields["messageField"].exists, "参加前は投稿欄を出さない")
+        shot(app, "1-timeline-before-join")
+        app.tabBars.buttons["マップ"].tap()
         demoPin.tap()
         let join = app.buttons["join"]
         XCTAssertTrue(join.waitForExistence(timeout: 10), "デモの詳細が開かない")
         shot(app, "2-demo")
         join.tap()
-        let joined = app.staticTexts["参加認証しました"]
+        let joined = app.staticTexts["参加中です"]
         XCTAssertTrue(joined.waitForExistence(timeout: 20), "参加認証できない")
         shot(app, "3-joined")
         dismissSheet(app)

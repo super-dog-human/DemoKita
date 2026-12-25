@@ -13,7 +13,7 @@ public struct APIError: Error, Equatable, LocalizedError {
         case "simulated_location": "シミュレートされた位置では参加できません"
         case "rate_limited": "投稿の間隔が短すぎます。少し待ってください"
         case "upgrade_required": "アプリを最新版に更新してください"
-        case "not_joined": "参加認証後に利用できます"
+        case "not_joined": "参加すると利用できます"
         case "not_found": "見つかりませんでした"
         default: "通信に失敗しました（\(code)）"
         }

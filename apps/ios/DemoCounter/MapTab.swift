@@ -10,6 +10,7 @@ struct MapTab: View {
     /// 広い範囲を表示しているときは、メッセージのピンを出さない
     @State private var zoomedIn = false
     @State private var region: MapRegion?
+    private var settings = MapSettings()
 
     /// ピンは投稿から 60 分で消す
     private var pins: [Message] {
@@ -20,7 +21,7 @@ struct MapTab: View {
         Group {
             if GoogleMap.available {
                 GoogleMap(
-                    cells: model.snapshot?.cells ?? [], messages: pins, demos: model.today, here: model.here,
+                    cells: model.snapshot?.cells ?? [], messages: pins, demos: model.today, here: model.here, appearance: settings.appearance,
                     onRegion: showMessages, onDemo: { openedDemo = $0 }, onMessage: { openedMessage = $0 }
                 )
                 .ignoresSafeArea(edges: .top)

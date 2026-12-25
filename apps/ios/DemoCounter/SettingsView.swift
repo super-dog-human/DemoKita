@@ -26,7 +26,10 @@ struct SettingsView: View {
                     }))
                     .disabled(!loaded)
                 } footer: {
-                    Text("メッセージの名前の後ろに表示される、参加認証したデモの数を隠します。投稿済みのメッセージにも反映されます。")
+                    Text("メッセージの名前の後ろに表示される、参加したデモの数を隠します。投稿済みのメッセージにも反映されます。")
+                }
+                Section {
+                    NavigationLink("地図の見た目") { MapAppearanceView() }
                 }
                 Section {
                     Link("お問い合わせ", destination: URL(string: "https://democounter.jp")!)

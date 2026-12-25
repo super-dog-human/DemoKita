@@ -8,6 +8,13 @@ struct DemoDetail: View {
     private var distance: Double? { model.here.map { demo.distance(to: $0) } }
     private var inRange: Bool { distance.map { $0 <= demo.radiusMeters } ?? false }
 
+    /// 「12月25日 20:00〜23:00」。日をまたぐときは、終了にも日付を付ける
+    private var period: String {
+        let full = Date.FormatStyle.dateTime.month().day().hour().minute()
+        let sameDay = Calendar.current.isDate(demo.startAt, inSameDayAs: demo.endAt)
+        return "\(demo.startAt.formatted(full))〜\(demo.endAt.formatted(sameDay ? .dateTime.hour().minute() : full))"
+    }
+
     private var note: String {
         guard demo.isEventDay() else { return "参加できるのは開催日だけです。" }
         guard let distance else { return "現在地を確認できないため、参加できません。位置情報の利用を許可してください。" }
@@ -21,14 +28,13 @@ struct DemoDetail: View {
             List {
                 Section {
                     Text(demo.title).font(.title3.bold())
-                    LabeledContent("開始") { Text(demo.startAt, format: .dateTime.month().day().hour().minute()) }
-                    LabeledContent("終了") { Text(demo.endAt, format: .dateTime.month().day().hour().minute()) }
+                    LabeledContent("日時") { Text(period) }
                     // Link はアプリ内ではなく、普段使っているブラウザで開く
                     Link("デモカレンダーで見る", destination: demo.sourceUrl.flatMap(URL.init) ?? URL(string: "https://democalendar.jp/")!)
                 }
                 Section {
                     if model.hasJoined(demo) {
-                        Label("参加認証しました", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
+                        Label(demo.isEventDay() ? "参加中です" : "参加しました", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                     } else {
                         Button {
                             Task { await model.join(demo) }
@@ -40,7 +46,7 @@ struct DemoDetail: View {
                         .accessibilityIdentifier("join")
                     }
                 } footer: {
-                    Text(note)
+                    if !model.hasJoined(demo) { Text(note) }
                 }
             }
             .navigationTitle("デモの詳細")
