@@ -49,6 +49,12 @@ final class IntegrationTests: XCTestCase {
         try await b.report(demoId: demo.id, messageId: message.id, reason: .spam)
         try await a.delete(demoId: demo.id, messageId: message.id)
 
+        try await b.leave(demoId: demo.id)
+        let left = try await b.history()
+        XCTAssertNotNil(left.first?.leftAt)
+        let back = try await b.checkIn(demoId: demo.id, location: here())
+        XCTAssertNil(back.leftAt)
+
         try await a.setDisplayName("テスト")
         try await a.setDisplayName(nil)
         _ = try await a.ping(demoId: demo.id, location: here())

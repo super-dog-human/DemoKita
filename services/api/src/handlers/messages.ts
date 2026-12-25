@@ -7,7 +7,7 @@ import { findDemo, type History, isEventDay, keys, participations, type Profile 
 import type { Item } from "../store.ts";
 import { DAY_MS, epochSeconds, jstDate, jstDayEnd, slotOf } from "../time.ts";
 import { profileOf } from "./auth.ts";
-import { joined } from "./demos.ts";
+import { active } from "./demos.ts";
 
 export type Category = "urgent" | "info";
 const MAX_TEXT = 100;
@@ -81,7 +81,7 @@ export async function listMessages(call: Call) {
 export async function postMessage(call: Call) {
   const account = accountId(call);
   const demo = await findDemo(call.ctx.store, call.params.demoId);
-  const history: History = await joined(call, account, demo.id);
+  const history: History = await active(call, account, demo.id);
   const body = parseJson(call.body);
   const at = location(body.location);
   const now = call.ctx.now();

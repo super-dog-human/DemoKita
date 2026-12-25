@@ -108,6 +108,10 @@ public actor APIClient {
         }
     }
 
+    public func leave(demoId: String) async throws {
+        _ = try await send("POST", "demos/\(demoId)/leave", token: currentToken())
+    }
+
     public func ping(demoId: String, location: LocationSample) async throws -> Snapshot {
         struct Body: Encodable { var location: LocationSample }
         return try await authorized("POST", "demos/\(demoId)/ping", body: Body(location: location))

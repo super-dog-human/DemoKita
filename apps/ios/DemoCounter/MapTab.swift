@@ -23,7 +23,7 @@ struct MapTab: View {
             if GoogleMap.available {
                 GoogleMap(
                     cells: showHeatmap ? model.snapshot?.cells ?? [] : [], messages: pins, demos: model.today,
-                    joinedIDs: Set(model.history.map(\.demoId)), here: model.here, appearance: settings.appearance,
+                    joinedIDs: model.activeIDs, here: model.here, appearance: settings.appearance,
                     onRegion: showMessages, onDemo: { openedDemo = $0 }, onMessage: { openedMessage = $0 },
                     onMyLocation: compose
                 )

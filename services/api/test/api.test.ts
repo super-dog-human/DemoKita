@@ -285,6 +285,21 @@ test("集計、認証ログの連鎖、確定、公開ヒートマップ", async
   assert.ok(heatmap.body.frames.length > 0);
 });
 
+test("参加の終了と再開は、認証ログに行を書き足す", async () => {
+  const s = setup();
+  await seed(s);
+  const a = await member(s);
+  await a.checkIn();
+  s.clock.now += 6 * 60_000;
+  await a.request("POST", "/demos/demo1/leave");
+  s.clock.now += 6 * 60_000;
+  await a.checkIn();
+  s.clock.now += 6 * 60_000;
+  await aggregate(s.ctx);
+  const log = (await s.logs.get("logs/demo1/000001.jsonl"))!.trim().split("\n").slice(1).map((l) => JSON.parse(l));
+  assert.deepEqual(log.map((l) => l.type ?? "checkin"), ["checkin", "leave", "rejoin"]);
+});
+
 test("会場の外から送った位置は、ヒートマップに載せない", async () => {
   const s = setup();
   await seed(s);
@@ -392,6 +407,26 @@ test("参加者の一覧にも参加回数を付け、隠した人には付け�
   assert.equal((await first()).demoCount, 1);
   await a.request("PATCH", "/me", { hideDemoCount: true });
   assert.equal((await first()).demoCount, undefined);
+});
+
+test("参加を終わると投稿と位置の送信ができなくなる。記録と人数は残り、再び参加しても増えない", async () => {
+  const s = setup();
+  await seed(s);
+  const a = await member(s);
+  await a.checkIn();
+  const left = await a.request("POST", "/demos/demo1/leave");
+  assert.equal(left.status, 200);
+  assert.ok(left.body.leftAt);
+  assert.equal((await a.request("POST", "/demos/demo1/ping", { location: a.location() })).status, 403);
+  assert.equal((await a.request("POST", "/demos/demo1/messages", { location: a.location(), text: "投稿" })).status, 403);
+  assert.equal((await a.request("GET", "/demos/demo1/messages")).status, 200);
+  assert.equal((await a.request("GET", "/me/history")).body.items[0].leftAt, left.body.leftAt);
+  const again = await a.checkIn();
+  assert.equal(again.status, 200);
+  assert.equal(again.body.leftAt, undefined);
+  assert.equal(again.body.joinedAt, left.body.joinedAt);
+  assert.equal((await a.request("POST", "/demos/demo1/ping", { location: a.location() })).status, 200);
+  assert.equal((await a.request("GET", "/me/history")).body.items.length, 1);
 });
 
 test("管理者が制限した人の投稿は本人にだけ見え、参加者の一覧では匿名になる", async () => {

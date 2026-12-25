@@ -34,7 +34,19 @@ function rejection(call: Call, demo: Demo, at: Location): ErrorCode | undefined 
   return undefined;
 }
 
-const participation = (h: History) => ({ demoId: h.demoId, title: h.title, joinedAt: h.joinedAt });
+const participation = (h: History) => ({ demoId: h.demoId, title: h.title, joinedAt: h.joinedAt, ...(h.leftAt && { leftAt: h.leftAt }) });
+
+/** 参加を終えた、または再び参加した記録。同じ 5 分枠で繰り返した場合は、最後の状態が残る */
+function statusItem(demo: Demo, type: "leave" | "rejoin", participantId: string, at: string) {
+  return {
+    pk: keys.demo(demo.id),
+    sk: `STATUS#${at}#${participantId}`,
+    type,
+    participantId,
+    at,
+    expiresAt: epochSeconds(jstDayEnd(jstDate(Date.parse(demo.endAt))) + CHECKIN_DAYS * DAY_MS),
+  };
+}
 
 /** 証跡には「受け付けなかった件数と理由」を残す。座標は残さない */
 const countRejection = (call: Call, demoId: string, reason: ErrorCode) =>
@@ -57,7 +69,7 @@ export async function checkIn(call: Call) {
 
   const { store } = call.ctx;
   const existing = await store.get<History>(keys.device(account), `HISTORY#${demo.id}`);
-  if (existing) return ok(participation(existing));
+  if (existing && !existing.leftAt) return ok(participation(existing));
 
   const reason = rejection(call, demo, at);
   if (reason) {
@@ -66,6 +78,15 @@ export async function checkIn(call: Call) {
   }
 
   const now = call.ctx.now();
+  if (existing) {
+    // 再び参加する。人数は増やさない
+    const { leftAt: _, ...history } = existing;
+    await store.transact([
+      { item: history },
+      { item: statusItem(demo, "rejoin", existing.participantId, slotOf(now)) },
+    ]);
+    return ok(participation(history as History));
+  }
   const joinedAt = slotOf(now);
   const participantId = newId();
   const endOfDemo = jstDayEnd(jstDate(Date.parse(demo.endAt)));
@@ -125,10 +146,34 @@ export async function joined(call: Call, account: string, demoId: string): Promi
   return history;
 }
 
+/** 参加中でなければ使えない操作向け */
+export async function active(call: Call, account: string, demoId: string): Promise<History> {
+  const history = await joined(call, account, demoId);
+  if (history.leftAt) throw new ApiError("not_joined");
+  return history;
+}
+
+/** 参加を終わる。参加の記録と人数は残る */
+export async function leave(call: Call) {
+  const account = accountId(call);
+  const demo = await findDemo(call.ctx.store, call.params.demoId);
+  const now = call.ctx.now();
+  if (!isEventDay(demo, now)) throw new ApiError("not_event_day");
+  const history = await joined(call, account, demo.id);
+  if (history.leftAt) return ok(participation(history));
+  const left: History = { ...history, leftAt: slotOf(now) };
+  await call.ctx.store.transact([
+    { item: left },
+    { item: statusItem(demo, "leave", history.participantId, left.leftAt!) },
+  ]);
+  await call.ctx.store.delete(keys.demo(demo.id), `PRESENCE#${history.participantId}`);
+  return ok(participation(left));
+}
+
 export async function ping(call: Call) {
   const account = accountId(call);
   const demo = await findDemo(call.ctx.store, call.params.demoId);
-  const history = await joined(call, account, demo.id);
+  const history = await active(call, account, demo.id);
   const at = location(parseJson(call.body).location);
   const now = call.ctx.now();
 

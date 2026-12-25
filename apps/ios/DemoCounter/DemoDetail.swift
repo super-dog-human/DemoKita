@@ -18,7 +18,9 @@ struct DemoDetail: View {
     private var note: String {
         guard demo.isEventDay() else { return "参加できるのは開催日だけです。" }
         guard let distance else { return "現在地を確認できないため、参加できません。位置情報の利用を許可してください。" }
-        guard !inRange else { return "「参加する」を押すと、参加が記録されます。" }
+        guard !inRange else {
+            return model.hasLeft(demo) ? "参加を終わりました。「参加する」を押すと、参加中に戻ります。" : "「参加する」を押すと、参加が記録されます。"
+        }
         let away = distance < 1000 ? "\(Int(distance.rounded()))m" : String(format: "%.1fkm", distance / 1000)
         return "開始地点から約\(away)離れています。\(Int(demo.radiusMeters))m以内で参加できます。"
     }
@@ -37,8 +39,12 @@ struct DemoDetail: View {
                     Link("デモカレンダーで見る", destination: demo.sourceUrl.flatMap(URL.init) ?? URL(string: "https://democalendar.jp/")!)
                 }
                 Section {
-                    if model.hasJoined(demo) {
+                    if model.isActive(demo) || (model.hasLeft(demo) && !demo.isEventDay()) {
                         Label(demo.isEventDay() ? "参加中です" : "参加しました", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                        if demo.isEventDay() {
+                            Button("参加を終わる") { Task { await model.leave(demo) } }
+                                .disabled(model.busy)
+                        }
                     } else {
                         Button {
                             Task { await model.join(demo) }
@@ -54,7 +60,7 @@ struct DemoDetail: View {
                         .listRowInsets(EdgeInsets())
                     }
                 } footer: {
-                    if !model.hasJoined(demo) { Text(note) }
+                    if !model.isActive(demo), !model.hasLeft(demo) || demo.isEventDay() { Text(note) }
                 }
             }
             .navigationTitle("デモの詳細")

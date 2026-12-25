@@ -36,13 +36,18 @@ final class AppModel: ObservableObject {
 
     /// 参加中のデモ。今日参加したもののうち、いる会場を優先し、どこにもいなければ最後に参加したもの
     var current: Demo? {
-        let joined = history.compactMap { item in demos.first { $0.id == item.demoId && $0.isEventDay() } }
+        let joined = history.filter { $0.leftAt == nil }.compactMap { item in demos.first { $0.id == item.demoId && $0.isEventDay() } }
         return joined.first { demo in here.map { demo.distance(to: $0) <= demo.radiusMeters } ?? false } ?? joined.first
     }
 
     var today: [Demo] { demos.filter { $0.isEventDay() } }
 
-    func hasJoined(_ demo: Demo) -> Bool { history.contains { $0.demoId == demo.id } }
+    /// 参加中のデモの ID。参加を終えた分は含まない
+    var activeIDs: Set<String> { Set(history.filter { $0.leftAt == nil }.map(\.demoId)) }
+
+    func isActive(_ demo: Demo) -> Bool { activeIDs.contains(demo.id) }
+
+    func hasLeft(_ demo: Demo) -> Bool { history.contains { $0.demoId == demo.id && $0.leftAt != nil } }
 
     /// 画面を開いている間、5 分ごとに更新する
     func run() async {
@@ -119,6 +124,17 @@ final class AppModel: ObservableObject {
         }
         await loadMessages()
         return sent
+    }
+
+    func leave(_ demo: Demo) async {
+        await perform {
+            busy = true
+            defer { busy = false }
+            try await api.leave(demoId: demo.id)
+            history = try await api.history()
+        }
+        await sendPing()
+        await loadMessages()
     }
 
     func delete(_ message: Message) async {

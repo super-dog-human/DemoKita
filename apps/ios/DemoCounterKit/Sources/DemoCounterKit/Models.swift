@@ -60,6 +60,8 @@ public struct Participation: Codable, Identifiable, Hashable, Sendable {
     public var title: String
     public var joinedAt: Date
     public var id: String { demoId }
+    /// 「参加を終わる」を押した時刻
+    public var leftAt: Date?
 }
 
 public struct Cell: Codable, Hashable, Sendable {

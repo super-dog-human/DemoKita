@@ -34,8 +34,9 @@ async function cursorOf(ctx: Context, demoId: string): Promise<ExportCursor> {
  */
 export async function exportLog(ctx: Context, demo: Demo): Promise<ExportCursor> {
   const cursor = await cursorOf(ctx, demo.id);
-  const fresh = (await ctx.store.query(keys.demo(demo.id), { prefix: "CHECKIN#" }))
-    .map((item) => ({ item, slot: item.joinedAt as string }))
+  const found = await Promise.all(["CHECKIN#", "STATUS#"].map((prefix) => ctx.store.query(keys.demo(demo.id), { prefix })));
+  const fresh = found.flat()
+    .map((item) => ({ item, slot: (item.joinedAt ?? item.at) as string }))
     .filter(({ slot }) => slot > cursor.lastSlot && Date.parse(slot) + SLOT_MS + GRACE_MS <= ctx.now())
     .sort((a, b) => a.slot.localeCompare(b.slot));
   if (fresh.length === 0) return cursor;
@@ -44,7 +45,11 @@ export async function exportLog(ctx: Context, demo: Demo): Promise<ExportCursor>
   const lastSlot = fresh.at(-1)!.slot;
   const lines = [
     { type: "header", demoId: demo.id, seq, previousHash: cursor.lastHash, lastSlot },
-    ...fresh.map(({ item }) => Object.fromEntries(LOG_FIELDS.map((f) => [f, item[f]]))),
+    ...fresh.map(({ item }) =>
+      item.type
+        ? { type: item.type, participantId: item.participantId, at: item.at }
+        : Object.fromEntries(LOG_FIELDS.map((f) => [f, item[f]])),
+    ),
   ];
   let body = lines.map((l) => JSON.stringify(l)).join("\n") + "\n";
   const key = `logs/${demo.id}/${String(seq).padStart(6, "0")}.jsonl`;

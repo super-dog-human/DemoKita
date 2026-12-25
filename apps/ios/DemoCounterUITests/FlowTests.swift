@@ -51,6 +51,14 @@ final class FlowTests: XCTestCase {
         shot(app, "3-joined")
         dismissSheet(app)
         shot(app, "3-after-dismiss")
+        // 参加を終えて、もう一度参加する
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "参加中のデモ: ")).firstMatch.tap()
+        app.buttons["参加を終わる"].tap()
+        XCTAssertTrue(join.waitForExistence(timeout: 20), "参加を終われない")
+        shot(app, "3-left")
+        join.tap()
+        XCTAssertTrue(joined.waitForExistence(timeout: 20), "もう一度参加できない")
+        dismissSheet(app)
 
         // 自分の位置（地図の中央の青い点）を押すと、投稿の画面が出る
         sleep(3)

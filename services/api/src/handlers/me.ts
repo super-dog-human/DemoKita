@@ -43,7 +43,7 @@ export async function listHistory(call: Call) {
   const items = await histories(call, accountId(call));
   return ok({
     items: items
-      .map((h) => ({ demoId: h.demoId, title: h.title, joinedAt: h.joinedAt }))
+      .map((h) => ({ demoId: h.demoId, title: h.title, joinedAt: h.joinedAt, ...(h.leftAt && { leftAt: h.leftAt }) }))
       .sort((a, b) => b.joinedAt.localeCompare(a.joinedAt)),
   });
 }

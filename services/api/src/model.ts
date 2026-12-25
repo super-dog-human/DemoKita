@@ -33,6 +33,8 @@ export interface History extends Item {
   demoId: string;
   title: string;
   joinedAt: string;
+  /** 「参加を終わる」を押した時刻。再び参加すると消える */
+  leftAt?: string;
 }
 
 /** 参加したことのあるデモと、そのときの参加 ID */

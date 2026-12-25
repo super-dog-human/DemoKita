@@ -175,6 +175,26 @@ paths:
               schema: { $ref: "#/components/schemas/Participation" }
         default: { $ref: "#/components/responses/Error" }
 
+  /demos/{demoId}/leave:
+    parameters:
+      - $ref: "#/components/parameters/DemoId"
+      - $ref: "#/components/parameters/Platform"
+      - $ref: "#/components/parameters/AppVersion"
+    post:
+      tags: [demos]
+      operationId: leave
+      summary: 参加を終わる
+      description: |
+        開催日のうちだけ使える。参加の記録と人数は残り、位置の受け付けと投稿ができなくなる。
+        checkin をもう一度呼ぶと参加中に戻る（人数は増えない）。認証ログには leave と rejoin の行を書き足す。
+      responses:
+        "200":
+          description: 終了時刻を含む参加記録
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Participation" }
+        default: { $ref: "#/components/responses/Error" }
+
   /demos/{demoId}/ping:
     parameters:
       - $ref: "#/components/parameters/DemoId"
@@ -547,6 +567,7 @@ components:
         demoId: { type: string }
         title: { type: string }
         joinedAt: { type: string, format: date-time, description: 5 分刻み }
+        leftAt: { type: string, format: date-time, description: 参加を終えた時刻（5 分刻み）。参加中は省略 }
     Snapshot:
       type: object
       required: [generatedAt, cells, participants]
