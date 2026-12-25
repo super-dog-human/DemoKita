@@ -22,6 +22,8 @@ export interface Profile extends Item {
   secretHash: string;
   displayName: string | null;
   hideDemoCount: boolean;
+  /** 管理者による制限 */
+  restricted: boolean;
   reRegistered: boolean;
   appVersion: string;
 }

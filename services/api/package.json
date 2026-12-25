@@ -8,6 +8,7 @@
     "test": "tsx --test test/*.test.ts",
     "build": "node scripts/build.mjs",
     "dev": "tsx src/local.ts",
+    "moderate": "tsx src/moderate.ts",
     "import-demos": "tsx src/import-demos.ts"
   },
   "dependencies": {

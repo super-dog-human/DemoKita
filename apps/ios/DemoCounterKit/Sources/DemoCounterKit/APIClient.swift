@@ -121,11 +121,6 @@ public actor APIClient {
         _ = try await send("POST", "reports", body: Self.encoder.encode(body), token: currentToken())
     }
 
-    public func block(demoId: String, messageId: String) async throws {
-        let body = ["demoId": demoId, "messageId": messageId]
-        _ = try await send("POST", "blocks", body: Self.encoder.encode(body), token: currentToken())
-    }
-
     public func profile() async throws -> Profile {
         try await authorized("GET", "me")
     }

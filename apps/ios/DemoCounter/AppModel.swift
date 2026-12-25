@@ -132,12 +132,6 @@ final class AppModel {
         await perform { try await api.report(demoId: demoId, messageId: message.id, reason: reason) }
     }
 
-    func block(_ message: Message) async {
-        guard let demoId = message.demoId else { return }
-        await perform { try await api.block(demoId: demoId, messageId: message.id) }
-        await loadMessages()
-    }
-
     func setDisplayName(_ name: String) async -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         return await perform { try await api.setDisplayName(trimmed.isEmpty ? nil : trimmed) }

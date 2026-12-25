@@ -68,8 +68,9 @@ export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
   const cells = countCells(presence.map((p) => p.cell as Point));
   const participants = members
     .map((m) => ({
-      displayName: m.displayName as string | null,
-      demoCount: m.hideDemoCount ? undefined : (m.demoCount as number),
+      // 一覧は全員に同じものを返すので、制限した人は匿名にする
+      displayName: m.restricted ? null : (m.displayName as string | null),
+      demoCount: m.restricted || m.hideDemoCount ? undefined : (m.demoCount as number),
       joinedAt: m.joinedAt as string,
     }))
     .sort((a, b) => b.joinedAt.localeCompare(a.joinedAt))

@@ -25,7 +25,7 @@ tags:
   - name: demos
     description: デモ、参加認証、地図
   - name: messages
-    description: メッセージ、通報、ブロック
+    description: メッセージと通報
   - name: me
     description: 本人の情報
   - name: public
@@ -211,11 +211,12 @@ paths:
       operationId: listMessages
       summary: 直近 50 件。画面を開いたときと引っ張って更新したときに呼ぶ
       description: >-
-        参加していなくても、開催日のうちは読める（通報とブロックも同じ）。開催日の後は参加者だけで、
+        参加していなくても、開催日のうちは読める（通報も同じ）。開催日の後は参加者だけで、
         それ以外は not_joined。投稿は参加者だけができる。
+        管理者が制限した人の投稿は、投稿した本人にだけ返す。
       responses:
         "200":
-          description: 新しい順。ブロックした相手の投稿は含まない
+          description: 新しい順
           content:
             application/json:
               schema:
@@ -296,28 +297,6 @@ paths:
                 detail: { type: string, maxLength: 500 }
       responses:
         "202": { description: 受け付けた }
-        default: { $ref: "#/components/responses/Error" }
-
-  /blocks:
-    post:
-      tags: [messages]
-      operationId: blockAuthor
-      summary: メッセージの投稿者をブロックする
-      parameters:
-        - $ref: "#/components/parameters/Platform"
-        - $ref: "#/components/parameters/AppVersion"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [demoId, messageId]
-              properties:
-                demoId: { type: string }
-                messageId: { type: string }
-      responses:
-        "204": { description: ブロックした }
         default: { $ref: "#/components/responses/Error" }
 
   /me:

@@ -6,6 +6,7 @@ import { devVerifier } from "../src/attest/dev.ts";
 import type { DeviceRegistry } from "../src/attest/types.ts";
 import type { Context } from "../src/context.ts";
 import { saveDemo } from "../src/model.ts";
+import { authorOf, setRestricted } from "../src/moderation.ts";
 import { MemoryObjects } from "../src/objects.ts";
 import { handle } from "../src/router.ts";
 import { MemoryStore } from "../src/store.ts";
@@ -282,7 +283,7 @@ test("集計、認証ログの連鎖、確定、公開ヒートマップ", async
   assert.ok(heatmap.body.frames.every((f: any) => f.cells.length === 1), "範囲外のマスは公開しない");
 });
 
-test("メッセージの投稿、削除、通報、ブロック", async () => {
+test("メッセージの投稿、削除、通報", async () => {
   const s = setup();
   await seed(s);
   const a = await member(s);
@@ -308,8 +309,6 @@ test("メッセージの投稿、削除、通報、ブロック", async () => {
   await b.request("POST", "/reports", report);
   assert.equal(s.notices.length, 1, "同じ人の同じ通報は 1 回だけ知らせる");
 
-  await b.request("POST", "/blocks", { demoId: "demo1", messageId: mine.body.id });
-  assert.equal((await b.request("GET", "/demos/demo1/messages")).body.messages.length, 0);
   assert.equal((await a.request("DELETE", `/demos/demo1/messages/${mine.body.id}`)).status, 204);
   assert.equal((await a.request("GET", "/demos/demo1/messages")).body.messages.length, 0);
 });
@@ -349,7 +348,7 @@ test("参加回数を隠すと、投稿済みのメッセージからも消え�
   assert.equal((await a.request("PATCH", "/me", { hideDemoCount: "yes" })).status, 400);
 });
 
-test("参加していなくても、開催日はメッセージを読んで通報とブロックができる。投稿はできない", async () => {
+test("参加していなくても、開催日はメッセージを読んで通報できる。投稿はできない", async () => {
   const s = setup();
   await seed(s);
   const a = await member(s);
@@ -362,8 +361,6 @@ test("参加していなくても、開催日はメッセージを読んで通�
   assert.equal(post.body.code, "not_joined");
   const target = { demoId: "demo1", messageId: posted.id };
   assert.equal((await viewer.request("POST", "/reports", { ...target, reason: "spam" })).status, 202);
-  assert.equal((await viewer.request("POST", "/blocks", target)).status, 204);
-  assert.equal((await list()).body.messages.length, 0);
   s.clock.now = NOON + 86_400_000;
   await viewer.login();
   await a.login();
@@ -383,6 +380,40 @@ test("参加者の一覧にも参加回数を付け、隠した人には付け�
   assert.equal((await first()).demoCount, 1);
   await a.request("PATCH", "/me", { hideDemoCount: true });
   assert.equal((await first()).demoCount, undefined);
+});
+
+test("管理者が制限した人の投稿は本人にだけ見え、参加者の一覧では匿名になる", async () => {
+  const s = setup();
+  await seed(s);
+  const bad = await member(s);
+  const other = await member(s);
+  await bad.request("PATCH", "/me", { displayName: "迷惑な名前" });
+  await bad.checkIn();
+  await other.checkIn();
+  const post = () => bad.request("POST", "/demos/demo1/messages", { location: bad.location(), text: "迷惑な投稿" });
+  const before = (await post()).body;
+  await other.request("POST", "/reports", { demoId: "demo1", messageId: before.id, reason: "harassment" });
+  const account = await authorOf(s.ctx.store, "demo1", before.id);
+  assert.equal(account, bad.accountId);
+  await setRestricted(s.ctx.store, account, true);
+
+  s.clock.now += 31_000;
+  const after = await post();
+  assert.equal(after.status, 201, "本人には成功したように見える");
+  const texts = async (d: Device) => (await d.request("GET", "/demos/demo1/messages")).body.messages;
+  assert.equal((await texts(bad)).length, 2);
+  assert.equal((await texts(other)).length, 0);
+  assert.ok(!("restricted" in (await texts(bad))[0]) && !("accountId" in (await texts(bad))[0]));
+  await aggregate(s.ctx);
+  const people = (await other.request("POST", "/demos/demo1/ping", { location: other.location() })).body.participants;
+  assert.equal(people.length, 2);
+  assert.ok(people.every((p: any) => p.displayName === null));
+
+  // 本人が投稿を消しても、通報の控えから調べられる
+  await bad.request("DELETE", `/demos/demo1/messages/${before.id}`);
+  assert.equal(await authorOf(s.ctx.store, "demo1", before.id), bad.accountId);
+  await setRestricted(s.ctx.store, account, false);
+  assert.equal((await texts(other)).length, 1);
 });
 
 test("表示名の変更と退会", async () => {

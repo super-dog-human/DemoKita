@@ -89,6 +89,7 @@ export async function checkIn(call: Call) {
         displayName: profile.displayName,
         demoCount,
         hideDemoCount: profile.hideDemoCount,
+        restricted: profile.restricted,
         joinedAt,
         expiresAt: epochSeconds(endOfDemo + DAY_MS),
       },

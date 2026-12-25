@@ -47,9 +47,6 @@ final class IntegrationTests: XCTestCase {
         let profile = try await a.profile()
         XCTAssertTrue(profile.hideDemoCount)
         try await b.report(demoId: demo.id, messageId: message.id, reason: .spam)
-        try await b.block(demoId: demo.id, messageId: message.id)
-        let afterBlock = try await b.messages(demoId: demo.id)
-        XCTAssertFalse(afterBlock.contains { $0.id == message.id })
         try await a.delete(demoId: demo.id, messageId: message.id)
 
         try await a.setDisplayName("テスト")

@@ -43,12 +43,6 @@ struct MessageDetail: View {
                     } else {
                         Button(reported ? "通報しました" : "管理者に通報", systemImage: "flag") { reporting = true }
                             .disabled(reported)
-                        Button("この投稿者をブロック", systemImage: "hand.raised", role: .destructive) {
-                            Task {
-                                await model.block(message)
-                                dismiss()
-                            }
-                        }
                     }
                 } label: {
                     Label("その他", systemImage: "ellipsis")

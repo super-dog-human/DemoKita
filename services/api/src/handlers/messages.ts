@@ -31,6 +31,9 @@ export interface Message extends Item {
   authorDemoCount: number;
   /** 投稿者が参加回数を隠している */
   hideDemoCount: boolean;
+  /** 管理者による制限と、そのときに使う投稿者。どちらも応答には含めない */
+  restricted: boolean;
+  accountId: string;
   displayName: string | null;
   participantId: string;
   postedAt: string;
@@ -59,7 +62,7 @@ async function findMessage(call: Call, demoId: string, messageId: string): Promi
 }
 
 /**
- * 読む、通報する、ブロックするは、参加していなくてもできる（開催日のうちだけ）。
+ * 読むと通報は、参加していなくてもできる（開催日のうちだけ）。
  * 参加していれば、開催日の後も使える
  */
 async function reader(call: Call, account: string, demoId: string) {
@@ -69,21 +72,14 @@ async function reader(call: Call, account: string, demoId: string) {
   return { demoId: demo.id, participantId: history?.participantId };
 }
 
-async function blockedBy(call: Call, account: string): Promise<Set<string>> {
-  const items = await call.ctx.store.query(keys.device(account), { prefix: "BLOCK#" });
-  return new Set(items.map((i) => i.sk.slice("BLOCK#".length)));
-}
-
 export async function listMessages(call: Call) {
   const account = accountId(call);
   const { demoId, participantId } = await reader(call, account, call.params.demoId);
-  const [messages, blocked] = await Promise.all([
-    call.ctx.store.query<Message>(keys.demo(demoId), { prefix: "MSG#", reverse: true, limit: 50 }),
-    blockedBy(call, account),
-  ]);
+  const messages = await call.ctx.store.query<Message>(keys.demo(demoId), { prefix: "MSG#", reverse: true, limit: 50 });
   return ok({
     messages: messages
-      .filter((m) => !blocked.has(m.participantId))
+      // 管理者が制限した人の投稿は、本人にだけ見せる（本人には制限が分からない）
+      .filter((m) => !m.restricted || m.participantId === participantId)
       .map((m) => view(m, m.participantId === participantId)),
   });
 }
@@ -123,6 +119,8 @@ export async function postMessage(call: Call) {
     category,
     authorDemoCount: joinedDemos.length,
     hideDemoCount: profile.hideDemoCount,
+    restricted: profile.restricted,
+    accountId: account,
     displayName: profile.displayName,
     participantId: history.participantId,
     postedAt: slotOf(now),
@@ -158,6 +156,8 @@ export async function reportMessage(call: Call) {
       sk: reportId,
       reason,
       detail,
+      // 投稿が消えた後でも制限できるように残す
+      authorAccountId: message.accountId,
       message: { id: message.id, text: message.text, templateId: message.templateId },
       expiresAt: epochSeconds(call.ctx.now() + REPORT_DAYS * DAY_MS),
     },
@@ -172,12 +172,3 @@ export async function reportMessage(call: Call) {
   return noContent(202);
 }
 
-export async function blockAuthor(call: Call) {
-  const account = accountId(call);
-  const body = parseJson(call.body);
-  const { demoId, participantId } = await reader(call, account, id(body.demoId, "demoId"));
-  const message = await findMessage(call, demoId, id(body.messageId, "messageId"));
-  if (message.participantId === participantId) invalid("cannot block yourself");
-  await call.ctx.store.put({ pk: keys.device(account), sk: `BLOCK#${message.participantId}` });
-  return noContent();
-}
