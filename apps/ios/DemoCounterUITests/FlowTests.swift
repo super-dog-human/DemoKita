@@ -49,6 +49,9 @@ final class FlowTests: XCTestCase {
         let joined = app.staticTexts["参加中です"]
         XCTAssertTrue(joined.waitForExistence(timeout: 20), "参加認証できない")
         shot(app, "3-joined")
+        dismissSheet(app)
+        shot(app, "3-after-dismiss")
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "参加中のデモ: ")).firstMatch.tap()
         // 取り消して、もう一度参加する
         app.buttons["参加を取り消す"].tap()
         sleep(2)

@@ -13,8 +13,20 @@ struct RootView: View {
             // 参加していない状態になったら、使えないタブから移る
             .onChange(of: joined) { _, joined in
                 if !joined, page == .timeline { page = .map }
+                // iOS 27 の実機では、無効の指定を変えてもタブの見た目が変わらないことがある
+                Task { setTimelineTab(enabled: joined) }
             }
             .errorAlert(enabled: !model.sheetOpen)
+    }
+
+    private func setTimelineTab(enabled: Bool) {
+        guard #available(iOS 18.4, *) else { return }
+        func find(_ controller: UIViewController) -> UITabBarController? {
+            controller as? UITabBarController ?? controller.children.lazy.compactMap(find).first
+        }
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        guard let tabs = windows.compactMap(\.rootViewController).lazy.compactMap(find).first?.tabs, tabs.count > 1 else { return }
+        tabs[1].isEnabled = enabled
     }
 
     /// タイムラインは、参加していない間は選べない

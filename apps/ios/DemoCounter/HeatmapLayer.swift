@@ -10,8 +10,11 @@ final class HeatmapLayer: GMSSyncTileLayer {
     /// この人数で赤になる
     private let peak: Double
 
-    /// 1 つの点がにじむ半径（タイル画像の画素）。画面上ではおよそ 40pt になる
-    private static let radius = 40.0
+    /// 1 つの点がにじむ半径。地図上の距離で決めて拡大や縮小に追従させ、
+    /// 通りが見える縮尺では小さくなりすぎない（ピンに隠れない）ようにし、広い範囲では一緒に小さくする
+    private static let radiusMeters = 80.0
+    private static let maxPixels = 128.0
+    private let metersAround: Double
     private static let resolution = 128
 
     init(cells: [Cell]) {
@@ -23,6 +26,8 @@ final class HeatmapLayer: GMSSyncTileLayer {
         }
         // 人が少ないうちは、1 人が青く見える程度にしておく
         peak = max(30, Double(cells.map(\.count).max() ?? 0))
+        // 緯度の円周。表示するのは 1 つのデモの周辺なので、代表の緯度で足りる
+        metersAround = 40_075_017 * cos((cells.first?.center.latitude ?? 35) * .pi / 180)
         super.init()
         tileSize = 512
     }
@@ -31,7 +36,8 @@ final class HeatmapLayer: GMSSyncTileLayer {
         let side = Self.resolution
         // 世界全体の座標を、このタイル内の画素に直す
         let tiles = pow(2.0, Double(zoom))
-        let radius = Self.radius
+        let scaled = Self.radiusMeters / (metersAround / (tiles * Double(side)))
+        let radius = min(max(scaled, Self.minPixels(zoom: zoom)), Self.maxPixels)
         var density = [Double](repeating: 0, count: side * side)
         var empty = true
         for point in points {
@@ -63,6 +69,10 @@ final class HeatmapLayer: GMSSyncTileLayer {
                       space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?.makeImage()
         }
         return image.map { UIImage(cgImage: $0) }
+    }
+
+    private static func minPixels(zoom: UInt) -> Double {
+        max(10, 32 - 6 * max(0, 16 - Double(zoom)))
     }
 
     /// 0（人がいない）〜1（最も多い）を色にする

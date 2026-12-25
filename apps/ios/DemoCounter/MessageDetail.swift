@@ -17,10 +17,13 @@ struct MessageDetail: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Label(message.category.label, systemImage: message.category.symbol)
-                        .font(.subheadline.bold())
-                        .foregroundStyle(message.category.color)
-                    Text(message.text).font(.title3)
+                    HStack(alignment: .firstTextBaseline) {
+                        Image(systemName: message.category.symbol)
+                            .foregroundStyle(message.category.color)
+                            .accessibilityLabel(message.category.label)
+                        Text(message.text)
+                    }
+                    .font(.title3)
                     Text("\(message.author)\(message.mine ? "・自分" : "")・\(message.postedAt.formatted(date: .omitted, time: .shortened))")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
