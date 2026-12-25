@@ -13,10 +13,16 @@ struct RootView: View {
             // 参加していない状態になったら、使えないタブから移る
             .onValueChange(of: joined) { joined in
                 if !joined, page == .timeline { page = .map }
-                // iOS 27 の実機では、無効の指定を変えてもタブの見た目が変わらないことがある
-                Task { setTimelineTab(enabled: joined) }
+                refreshTimelineTab()
             }
+            // 参加はシートの中で行うので、閉じた後にもタブの見た目を合わせる
+            .onValueChange(of: model.sheetOpen) { _ in refreshTimelineTab() }
             .errorAlert(enabled: !model.sheetOpen)
+    }
+
+    /// iOS 27 では、無効の指定を変えてもタブの見た目が変わらないことがある
+    private func refreshTimelineTab() {
+        Task { setTimelineTab(enabled: model.current != nil) }
     }
 
     private func setTimelineTab(enabled: Bool) {
@@ -26,7 +32,16 @@ struct RootView: View {
         }
         let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
         guard let tabs = windows.compactMap(\.rootViewController).lazy.compactMap(find).first?.tabs, tabs.count > 1 else { return }
-        tabs[1].isEnabled = enabled
+        let tab = tabs[1]
+        tab.isEnabled = enabled
+        // 有効・無効を変えただけでは描き直されないので、文字とアイコンを一瞬だけ差し替える
+        tab.title = "タイムライン "
+        tab.image = UIImage(systemName: "list.dash")
+        Task {
+            try? await Task.sleep(nanoseconds: 100_000_000)
+            tab.title = "タイムライン"
+            tab.image = UIImage(systemName: "list.bullet")
+        }
     }
 
     /// タイムラインは、参加していない間は選べない
