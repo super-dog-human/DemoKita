@@ -38,17 +38,20 @@ final class HeatmapLayer: GMSSyncTileLayer {
         let tiles = pow(2.0, Double(zoom))
         let scaled = Self.radiusMeters / (metersAround / (tiles * Double(side)))
         let radius = min(max(scaled, Self.minPixels(zoom: zoom)), Self.maxPixels)
+        // 縁をぼかすため、正規分布で薄れさせ、半径の外側まで描く
+        let reach = radius * 2.2
+        let floor = exp(-1.1 * 2.2 * 2.2)
         var density = [Double](repeating: 0, count: side * side)
         var empty = true
         for point in points {
             let cx = (point.x * tiles - Double(x)) * Double(side)
             let cy = (point.y * tiles - Double(y)) * Double(side)
-            guard cx > -radius, cy > -radius, cx < Double(side) + radius, cy < Double(side) + radius else { continue }
+            guard cx > -reach, cy > -reach, cx < Double(side) + reach, cy < Double(side) + reach else { continue }
             empty = false
-            for py in max(0, Int(cy - radius))..<max(0, min(side, Int(cy + radius) + 1)) {
-                for px in max(0, Int(cx - radius))..<max(0, min(side, Int(cx + radius) + 1)) {
+            for py in max(0, Int(cy - reach))..<max(0, min(side, Int(cy + reach) + 1)) {
+                for px in max(0, Int(cx - reach))..<max(0, min(side, Int(cx + reach) + 1)) {
                     let d = hypot(Double(px) - cx, Double(py) - cy) / radius
-                    if d < 1 { density[py * side + px] += point.count * pow(1 - d * d, 2) }
+                    if d < 2.2 { density[py * side + px] += point.count * (exp(-1.1 * d * d) - floor) / (1 - floor) }
                 }
             }
         }
@@ -78,8 +81,9 @@ final class HeatmapLayer: GMSSyncTileLayer {
     /// 0（人がいない）〜1（最も多い）を色にする
     private static func color(_ t: Double) -> (r: Double, g: Double, b: Double, a: Double) {
         let stops: [(at: Double, r: Double, g: Double, b: Double, a: Double)] = [
-            (0.00, 90, 90, 255, 0),
-            (0.08, 90, 90, 255, 0.40),
+            (0.00, 110, 80, 230, 0),
+            (0.05, 100, 85, 240, 0.20),
+            (0.11, 70, 100, 255, 0.40),
             (0.20, 40, 130, 255, 0.60),
             (0.35, 0, 220, 230, 0.65),
             (0.50, 40, 230, 60, 0.70),
