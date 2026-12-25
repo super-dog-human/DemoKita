@@ -41,11 +41,16 @@ export async function updateProfile(call: Call) {
 
 export async function listHistory(call: Call) {
   const items = await histories(call, accountId(call));
-  return ok({
-    items: items
-      .map((h) => ({ demoId: h.demoId, title: h.title, joinedAt: h.joinedAt, ...(h.leftAt && { leftAt: h.leftAt }) }))
-      .sort((a, b) => b.joinedAt.localeCompare(a.joinedAt)),
-  });
+  // 総参加人数は、開催日が終わって確定したデモにだけ付ける
+  const withTotal = await Promise.all(items.map(async (h) => {
+    const summary = await call.ctx.store.get(keys.demo(h.demoId), "SUMMARY");
+    return {
+      demoId: h.demoId, title: h.title, joinedAt: h.joinedAt,
+      ...(h.leftAt && { leftAt: h.leftAt }),
+      ...(summary && { total: summary.total as number }),
+    };
+  }));
+  return ok({ items: withTotal.sort((a, b) => b.joinedAt.localeCompare(a.joinedAt)) });
 }
 
 /** 認証ログには本人と結び付かない参加 ID だけが残る */

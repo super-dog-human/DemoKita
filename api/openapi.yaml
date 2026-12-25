@@ -568,6 +568,7 @@ components:
         title: { type: string }
         joinedAt: { type: string, format: date-time, description: 5 分刻み }
         leftAt: { type: string, format: date-time, description: 参加を終えた時刻（5 分刻み）。参加中は省略 }
+        total: { type: integer, description: このデモの総参加人数。開催日が終わって確定するまでは省略。再登録の端末は除く }
     Snapshot:
       type: object
       required: [generatedAt, total, cells, participants]

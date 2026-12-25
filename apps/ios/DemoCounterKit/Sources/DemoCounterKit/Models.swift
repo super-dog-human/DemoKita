@@ -62,6 +62,8 @@ public struct Participation: Codable, Identifiable, Hashable, Sendable {
     public var id: String { demoId }
     /// 「参加を終わる」を押した時刻
     public var leftAt: Date?
+    /// このデモの総参加人数。開催日が終わって確定するまではない
+    public var total: Int?
 }
 
 public struct Cell: Codable, Hashable, Sendable {

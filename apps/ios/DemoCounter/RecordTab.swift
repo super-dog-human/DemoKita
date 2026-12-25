@@ -12,6 +12,9 @@ struct RecordTab: View {
                     Text(item.joinedAt, format: .dateTime.year().month().day().hour().minute())
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    Text(item.total.map { "参加人数：\($0.formatted())人" } ?? "参加人数：開催の翌日に確定")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
             .overlay {

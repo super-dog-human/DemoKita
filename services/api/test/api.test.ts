@@ -275,11 +275,14 @@ test("集計、認証ログの連鎖、確定、公開ヒートマップ", async
   assert.ok(!first!.includes(String(PLACE.latitude)), "ログに正確な座標を入れない");
 
   assert.equal((await call(s, "GET", "/public/demos/demo1/count")).status, 404);
+  assert.equal((await a.request("GET", "/me/history")).body.items[0].total, undefined, "確定前は付けない");
   s.clock.now = Date.parse("2027-03-08T00:10:00+09:00");
   await aggregate(s.ctx);
   await aggregate(s.ctx);
   const count = await call(s, "GET", "/public/demos/demo1/count");
   assert.equal(count.body.total, 2);
+  await a.login(); // 翌日なのでトークンは切れている
+  assert.equal((await a.request("GET", "/me/history")).body.items[0].total, 2, "確定後は履歴にも人数が付く");
   const summary = await s.logs.get("logs/demo1/summary.json");
   assert.equal(count.body.logHash, createHash("sha256").update(summary!).digest("hex"));
   const heatmap = await call(s, "GET", "/public/demos/demo1/heatmap");
