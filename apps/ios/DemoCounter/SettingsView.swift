@@ -13,7 +13,7 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 Section("表示名") {
-                    TextField("空欄なら匿名", text: $name)
+                    TextField("空欄なら主権者", text: $name)
                     Button(nameSaved ? "保存しました" : "保存") {
                         Task { nameSaved = await model.setDisplayName(name) }
                     }

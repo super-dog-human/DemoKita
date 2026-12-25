@@ -61,7 +61,7 @@ paths:
     post:
       tags: [auth]
       operationId: registerDevice
-      summary: 端末を登録する。再インストール時は recovery を付けて同じアカウントに紐付ける
+      summary: 端末を登録する。再インストールや機種変更では recovery を付けて同じアカウントに紐付ける（以前の端末の鍵は無効になる）
       security: []
       parameters:
         - $ref: "#/components/parameters/Platform"
@@ -147,16 +147,6 @@ paths:
       - $ref: "#/components/parameters/DemoId"
       - $ref: "#/components/parameters/Platform"
       - $ref: "#/components/parameters/AppVersion"
-    delete:
-      tags: [demos]
-      operationId: cancelCheckIn
-      summary: 参加を取り消す
-      description: |
-        開催日のうちだけ取り消せる。人数、一覧、ヒートマップから除き、認証ログには取り消しの行を書き足す。
-        投稿したメッセージは残る。
-      responses:
-        "204": { description: 取り消した }
-        default: { $ref: "#/components/responses/Error" }
     post:
       tags: [demos]
       operationId: checkIn
@@ -328,7 +318,7 @@ paths:
     patch:
       tags: [me]
       operationId: updateProfile
-      summary: 設定を変える。指定した項目だけが変わる。displayName は null にすると匿名になる
+      summary: 設定を変える。指定した項目だけが変わる。displayName は null にすると「主権者」と表示される
       requestBody:
         required: true
         content:
@@ -572,7 +562,7 @@ components:
             type: object
             required: [displayName, joinedAt]
             properties:
-              displayName: { type: [string, "null"], description: null は匿名 }
+              displayName: { type: [string, "null"], description: null はアプリで「主権者」と表示する }
               demoCount:
                 type: integer
                 description: 参加認証したデモの数。本人が隠している場合は省略
@@ -600,6 +590,7 @@ components:
           enum:
             - invalid_request
             - invalid_proof
+            - recovery_failed
             - not_joined
             - not_event_day
             - outside_area

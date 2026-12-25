@@ -20,6 +20,13 @@ public struct APIError: Error, Equatable, LocalizedError {
     }
 }
 
+/// アカウントを引き継ぐための値。iCloud キーチェーンで同期する
+private struct Account: Codable, Equatable {
+    var accountId: String
+    var recoverySecret: String
+}
+
+/// この端末の鍵を含む登録情報。端末の外には出さない
 private struct Credentials: Codable {
     var accountId: String
     var recoverySecret: String
@@ -36,15 +43,22 @@ public actor APIClient {
     private let baseURL: URL
     private let attestor: Attestor
     private let store: SecretStore
+    private let synced: SecretStore
     private let session: URLSession
     private let appVersion: String
     private var token: Token?
     private var signingIn: Task<Token, Error>?
 
-    public init(baseURL: URL, attestor: Attestor, store: SecretStore, appVersion: String, session: URLSession = .shared) {
+    public init(baseURL: URL, attestor: Attestor, store: SecretStore, synced: SecretStore, appVersion: String, session: URLSession = .shared) {
         self.baseURL = baseURL
         self.attestor = attestor
         self.store = store
+        self.synced = synced
+        // 引き継ぎに対応する前に登録した端末は、ここで同期の対象にする
+        if synced.data(for: "account") == nil, let data = store.data(for: "credentials"),
+           let account = try? Self.decoder.decode(Account.self, from: data) {
+            synced.set(try? Self.encoder.encode(account), for: "account")
+        }
         self.appVersion = appVersion
         self.session = session
     }
@@ -80,9 +94,17 @@ public actor APIClient {
             var demoId: String
             var location: LocationSample
         }
-        let token = try await currentToken()
-        return try await signed("demos/\(demoId)/checkin", token: token) {
-            Body(challenge: $0, demoId: demoId, location: location)
+        func attempt() async throws -> Participation {
+            let token = try await currentToken()
+            return try await signed("demos/\(demoId)/checkin", token: token) {
+                Body(challenge: $0, demoId: demoId, location: location)
+            }
+        }
+        do {
+            return try await attempt()
+        } catch let error as APIError where error.code == "invalid_proof" {
+            forgetToken()
+            return try await attempt()
         }
     }
 
@@ -109,10 +131,6 @@ public actor APIClient {
         }
         let body = Body(text: text, category: category, location: location)
         let _: Message = try await authorized("POST", "demos/\(demoId)/messages", body: body)
-    }
-
-    public func cancelCheckIn(demoId: String) async throws {
-        _ = try await send("DELETE", "demos/\(demoId)/checkin", token: currentToken())
     }
 
     public func delete(demoId: String, messageId: String) async throws {
@@ -147,8 +165,8 @@ public actor APIClient {
     public func deleteAccount() async throws {
         _ = try await send("DELETE", "me", token: currentToken())
         store.set(nil, for: "credentials")
-        store.set(nil, for: "token")
-        token = nil
+        synced.set(nil, for: "account")
+        forgetToken()
     }
 
     // MARK: - 認証
@@ -157,8 +175,24 @@ public actor APIClient {
         get { store.data(for: "credentials").flatMap { try? Self.decoder.decode(Credentials.self, from: $0) } }
     }
 
+    private var syncedAccount: Account? {
+        synced.data(for: "account").flatMap { try? Self.decoder.decode(Account.self, from: $0) }
+    }
+
+    /// 引き継ぎ先のアカウント。同期された値を、この端末の値より優先する
+    private var recoverable: Account? {
+        syncedAccount ?? credentials.map { Account(accountId: $0.accountId, recoverySecret: $0.recoverySecret) }
+    }
+
     private func save(_ credentials: Credentials) throws {
         store.set(try Self.encoder.encode(credentials), for: "credentials")
+        let account = Account(accountId: credentials.accountId, recoverySecret: credentials.recoverySecret)
+        if syncedAccount != account { synced.set(try Self.encoder.encode(account), for: "account") }
+    }
+
+    private func forgetToken() {
+        token = nil
+        store.set(nil, for: "token")
     }
 
     private func currentToken() async throws -> String {
@@ -178,16 +212,15 @@ public actor APIClient {
     }
 
     private func signIn() async throws -> Token {
-        if credentials == nil { try await register(recovering: nil) }
+        if credentials == nil { try await register(recovering: recoverable) }
         do {
             return try await createSession()
         } catch AttestorError.keyUnavailable {
-            try await register(recovering: credentials)
+            try await register(recovering: recoverable)
             return try await createSession()
         } catch let error as APIError where error.code == "invalid_proof" {
-            // サーバー側にアカウントがない（退会済み、開発サーバーの再起動など）。作り直す
-            store.set(nil, for: "credentials")
-            try await register(recovering: nil)
+            // 別の端末に引き継いで鍵が無効になったか、サーバー側にアカウントがない
+            try await register(recovering: recoverable)
             return try await createSession()
         }
     }
@@ -201,7 +234,18 @@ public actor APIClient {
         return try await signed("sessions", token: nil) { Body(challenge: $0, accountId: accountId) }
     }
 
-    private func register(recovering old: Credentials?) async throws {
+    private func register(recovering old: Account?) async throws {
+        do {
+            try await sendRegistration(recovering: old)
+        } catch let error as APIError where error.code == "recovery_failed" {
+            // 引き継ぐアカウントがない（退会済みなど）。新しく登録する
+            store.set(nil, for: "credentials")
+            synced.set(nil, for: "account")
+            try await sendRegistration(recovering: nil)
+        }
+    }
+
+    private func sendRegistration(recovering old: Account?) async throws {
         struct Recovery: Encodable {
             var accountId: String
             var secret: String
@@ -262,8 +306,7 @@ public actor APIClient {
         do {
             return try await request(try await currentToken())
         } catch let error as APIError where error.code == "invalid_proof" {
-            token = nil
-            store.set(nil, for: "token")
+            forgetToken()
             return try await request(try await currentToken())
         }
     }

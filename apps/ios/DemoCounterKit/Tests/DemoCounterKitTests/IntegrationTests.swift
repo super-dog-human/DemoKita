@@ -11,7 +11,7 @@ final class IntegrationTests: XCTestCase {
         }
         func client() -> APIClient {
             let store = MemorySecretStore()
-            return APIClient(baseURL: url, attestor: DevAttestor(store: store), store: store, appVersion: "1.0")
+            return APIClient(baseURL: url, attestor: DevAttestor(store: store), store: store, synced: MemorySecretStore(), appVersion: "1.0")
         }
         let a = client(), b = client()
         let formatter = DateFormatter()
@@ -49,16 +49,35 @@ final class IntegrationTests: XCTestCase {
         try await b.report(demoId: demo.id, messageId: message.id, reason: .spam)
         try await a.delete(demoId: demo.id, messageId: message.id)
 
-        try await b.cancelCheckIn(demoId: demo.id)
-        let remaining = try await b.history()
-        XCTAssertTrue(remaining.isEmpty)
-        _ = try await b.checkIn(demoId: demo.id, location: here())
-
         try await a.setDisplayName("テスト")
         try await a.setDisplayName(nil)
         _ = try await a.ping(demoId: demo.id, location: here())
         try await a.deleteAccount()
         try await b.deleteAccount()
+    }
+
+    /// iCloud キーチェーンの同期は、同じ保存先を 2 台で使うことで代える
+    func testAccountMovesBetweenDevices() async throws {
+        guard let text = ProcessInfo.processInfo.environment["DEMOCOUNTER_URL"], let url = URL(string: text) else {
+            throw XCTSkip("DEMOCOUNTER_URL がないので省略")
+        }
+        let synced = MemorySecretStore()
+        func device() -> APIClient {
+            let store = MemorySecretStore()
+            return APIClient(baseURL: url, attestor: DevAttestor(store: store), store: store, synced: synced, appVersion: "1.0")
+        }
+        let old = device()
+        try await old.setDisplayName("引き継ぎ")
+        let new = device()
+        let moved = try await new.profile()
+        XCTAssertEqual(moved.displayName, "引き継ぎ")
+        // 古い端末も、鍵を取り直して同じアカウントを使える
+        let back = try await old.profile()
+        XCTAssertEqual(back.displayName, "引き継ぎ")
+        // 退会した後は、別のアカウントになる
+        try await new.deleteAccount()
+        let fresh = try await device().profile()
+        XCTAssertNil(fresh.displayName)
     }
 
     func testDistanceFromStartPoint() {

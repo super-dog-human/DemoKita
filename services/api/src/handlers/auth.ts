@@ -65,7 +65,8 @@ export async function registerDevice(call: Call) {
     previous = await ctx.store.get<Profile>(keys.device(id(recovery.accountId, "accountId")), "PROFILE");
     const given = sha256(str(recovery.secret, "secret"));
     if (!previous || !timingSafeEqual(given, Buffer.from(previous.secretHash, "hex"))) {
-      throw new ApiError("invalid_proof", "recovery failed");
+      // 退会などでアカウントがない。アプリはこれを見て新しく登録する
+      throw new ApiError("recovery_failed");
     }
   }
 
@@ -78,7 +79,8 @@ export async function registerDevice(call: Call) {
   }
 
   const accountId = previous ? (recovery!.accountId as string) : newId();
-  const recoverySecret = randomBytes(32).toString("base64url");
+  // 引き継ぎの値は変えない。端末間の同期が遅れても、どの端末からも同じ値で戻れるようにする
+  const recoverySecret = previous ? (recovery!.secret as string) : randomBytes(32).toString("base64url");
   if (!(await ctx.store.put({ pk: `KEY#${keyId}`, sk: "-", accountId }, { notExists: true }))) {
     throw new ApiError("invalid_proof", "key already registered");
   }

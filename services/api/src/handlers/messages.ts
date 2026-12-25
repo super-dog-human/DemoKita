@@ -51,7 +51,7 @@ async function findMessage(call: Call, demoId: string, messageId: string): Promi
   return message;
 }
 
-/** このデモで自分が使った参加 ID。取り消した参加の投稿も、自分のものとして扱う */
+/** このデモで自分が使った参加 ID */
 const ownIds = async (call: Call, account: string, demoId: string) =>
   new Set((await participations(call.ctx.store, account)).filter((p) => p.demoId === demoId).map((p) => p.participantId));
 

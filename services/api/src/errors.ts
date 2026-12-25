@@ -1,6 +1,7 @@
 const STATUS = {
   invalid_request: 400,
   invalid_proof: 401,
+  recovery_failed: 401,
   not_joined: 403,
   not_found: 404,
   not_event_day: 422,

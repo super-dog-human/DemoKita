@@ -31,6 +31,7 @@ final class AppModel {
         let attestor: Attestor = AppAttestor()
         #endif
         api = APIClient(baseURL: base, attestor: attestor, store: store,
+                        synced: KeychainStore(service: Bundle.main.bundleIdentifier!, synchronizable: true),
                         appVersion: info["CFBundleShortVersionString"] as? String ?? "0")
     }
 
@@ -119,17 +120,6 @@ final class AppModel {
         }
         await loadMessages()
         return sent
-    }
-
-    func cancel(_ demo: Demo) async {
-        await perform {
-            busy = true
-            defer { busy = false }
-            try await api.cancelCheckIn(demoId: demo.id)
-            history = try await api.history()
-        }
-        await sendPing()
-        await loadMessages()
     }
 
     func delete(_ message: Message) async {

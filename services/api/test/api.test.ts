@@ -216,9 +216,11 @@ test("同じ鍵で別のアカウントは作れない。復旧は秘密値が�
   const { accountId, secret } = a;
   assert.equal((await a.register()).status, 401);
   const next = new Device(s);
-  assert.equal((await next.register({ recovery: { accountId, secret: "wrong" } })).status, 401);
+  assert.equal((await next.register({ recovery: { accountId, secret: "wrong" } })).body.code, "recovery_failed");
   assert.equal((await next.register({ recovery: { accountId, secret } })).status, 200);
   assert.equal(next.accountId, accountId);
+  // 別の端末に移った後も、同じ値で戻れる
+  assert.equal(next.secret, secret);
   assert.equal((await next.login()).status, 200);
 });
 
@@ -336,52 +338,6 @@ test("メッセージの種類は投稿者が選ぶ。改行は使えて、空�
   assert.equal((await post({ text: "x", category: "other" })).code, "invalid_request");
   assert.equal((await post({ text: " \n\n " })).code, "invalid_request");
   assert.equal((await post({ text: "1行目\r\n\n\n\n2行目\n" })).text, "1行目\n\n2行目");
-});
-
-test("参加を取り消すと、人数と一覧から除き、ログには取り消しを書き足す", async () => {
-  const s = setup();
-  await seed(s);
-  const a = await member(s);
-  const b = await member(s);
-  await a.checkIn();
-  await b.checkIn();
-  await a.request("POST", "/demos/demo1/ping", { location: a.location() });
-  const posted = (await a.request("POST", "/demos/demo1/messages", { location: a.location(), text: "取り消す前の投稿" })).body;
-  s.clock.now += 6 * 60_000;
-  await aggregate(s.ctx);
-
-  assert.equal((await a.request("DELETE", "/demos/demo1/checkin")).status, 204);
-  assert.equal((await a.request("DELETE", "/demos/demo1/checkin")).body.code, "not_joined");
-  assert.equal((await a.request("GET", "/me/history")).body.items.length, 0);
-  assert.equal((await s.ctx.store.query("DEMO#demo1", { prefix: "PRESENCE#" })).length, 0);
-  assert.equal((await s.ctx.store.query("DEMO#demo1", { prefix: "MEMBER#" })).length, 1);
-  // 投稿は残り、本人は自分のものとして消せる
-  const mine = (await a.request("GET", "/demos/demo1/messages")).body.messages;
-  assert.deepEqual([mine.length, mine[0].mine], [1, true]);
-  assert.equal((await a.request("DELETE", `/demos/demo1/messages/${posted.id}`)).status, 204);
-
-  s.clock.now = Date.parse("2027-03-08T00:10:00+09:00");
-  await aggregate(s.ctx);
-  const log = (await s.logs.get("logs/demo1/000002.jsonl"))!.trim().split("\n").map((l) => JSON.parse(l));
-  assert.equal(log[1].type, "cancel");
-  const summary = JSON.parse((await s.logs.get("logs/demo1/summary.json"))!);
-  assert.deepEqual([summary.total, summary.cancelled], [1, 1]);
-  await a.login();
-  assert.equal((await a.request("DELETE", "/demos/demo1/checkin")).body.code, "not_event_day");
-});
-
-test("取り消した後、もう一度参加できる。退会すると、取り消した参加の投稿も消える", async () => {
-  const s = setup();
-  await seed(s);
-  const a = await member(s);
-  const first = await a.checkIn();
-  await a.request("POST", "/demos/demo1/messages", { location: a.location(), text: "残る投稿" });
-  await a.request("DELETE", "/demos/demo1/checkin");
-  assert.equal((await a.checkIn()).status, 200);
-  assert.equal((await a.request("GET", "/me/history")).body.items.length, 1);
-  assert.equal(first.status, 200);
-  await a.request("DELETE", "/me");
-  assert.equal((await s.ctx.store.query("DEMO#demo1", { prefix: "MSG#" })).length, 0);
 });
 
 test("参加回数を隠すと、投稿済みのメッセージからも消える。表示名の変更は他の設定を変えない", async () => {

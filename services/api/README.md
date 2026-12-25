@@ -30,7 +30,7 @@ TABLE_NAME=democounter-prod npm run moderate -- restrict <demoId> <messageId>
 TABLE_NAME=democounter-prod npm run moderate -- release <accountId>   # 解除
 ```
 
-制限された人には知らせない。投稿は本人にだけ見え、参加者の一覧では匿名になる。参加人数には数える。
+制限された人には知らせない。投稿は本人にだけ見え、参加者の一覧では名前が初期値になる。参加人数には数える。
 退会して登録し直すと、制限は引き継がれない。
 
 ## デモの登録

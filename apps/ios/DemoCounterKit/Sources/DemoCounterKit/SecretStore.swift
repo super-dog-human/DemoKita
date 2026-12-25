@@ -6,16 +6,23 @@ public protocol SecretStore: Sendable {
     func set(_ data: Data?, for key: String)
 }
 
-/// この端末だけに保存し、バックアップや別の端末には移さない
+/// synchronizable でなければ、この端末だけに保存し、バックアップや別の端末には移さない
 public struct KeychainStore: SecretStore {
     private let service: String
 
-    public init(service: String) {
+    private let synchronizable: Bool
+
+    public init(service: String, synchronizable: Bool = false) {
         self.service = service
+        self.synchronizable = synchronizable
     }
 
     private func query(_ key: String) -> [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: key]
+        var query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: key,
+        ]
+        if synchronizable { query[kSecAttrSynchronizable as String] = true }
+        return query
     }
 
     public func data(for key: String) -> Data? {
@@ -30,7 +37,8 @@ public struct KeychainStore: SecretStore {
         guard let data else { return }
         var item = query(key)
         item[kSecValueData as String] = data
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        item[kSecAttrAccessible as String] = synchronizable
+            ? kSecAttrAccessibleAfterFirstUnlock : kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         SecItemAdd(item as CFDictionary, nil)
     }
 }

@@ -69,7 +69,7 @@ public struct Cell: Codable, Hashable, Sendable {
 
 /// 画面に出す名前。参加回数（参加認証したデモの数）は、隠している人には付かない
 private func label(_ name: String?, _ count: Int?) -> String {
-    let name = name ?? "匿名"
+    let name = name ?? "主権者"
     return count.map { "\(name)（\($0)）" } ?? name
 }
 

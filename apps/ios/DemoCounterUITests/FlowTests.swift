@@ -51,19 +51,6 @@ final class FlowTests: XCTestCase {
         shot(app, "3-joined")
         dismissSheet(app)
         shot(app, "3-after-dismiss")
-        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "参加中のデモ: ")).firstMatch.tap()
-        // 取り消して、もう一度参加する
-        app.buttons["参加を取り消す"].tap()
-        sleep(2)
-        shot(app, "3-cancel")
-        // 確認のダイアログが前に出ている間は、元の行のボタンは押せない
-        let confirm = app.buttons.matching(identifier: "参加を取り消す").allElementsBoundByIndex.first { $0.isHittable }
-        XCTAssertNotNil(confirm, "確認が出ない")
-        confirm?.tap()
-        XCTAssertTrue(join.waitForExistence(timeout: 20), "参加を取り消せない")
-        join.tap()
-        XCTAssertTrue(joined.waitForExistence(timeout: 20), "もう一度参加できない")
-        dismissSheet(app)
 
         // 自分の位置（地図の中央の青い点）を押すと、投稿の画面が出る
         sleep(3)
@@ -81,7 +68,7 @@ final class FlowTests: XCTestCase {
         let posted = app.buttons.containing(.staticText, identifier: "Hello\nWorld").firstMatch
         XCTAssertTrue(posted.waitForExistence(timeout: 10), "投稿が表示されない")
         shot(app, "4-timeline")
-        XCTAssertTrue(app.staticTexts["匿名（1）さんがデモに参加しました"].firstMatch.waitForExistence(timeout: 10), "参加のお知らせがない")
+        XCTAssertTrue(app.staticTexts["主権者（1）さんがデモに参加しました"].firstMatch.waitForExistence(timeout: 10), "参加のお知らせがない")
         posted.tap()
         let more = app.buttons["その他"]
         XCTAssertTrue(more.waitForExistence(timeout: 5), "メッセージの詳細が開かない")
