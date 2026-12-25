@@ -4,13 +4,12 @@ import SwiftUI
 /// 地図の見た目の設定。端末にだけ保存する
 struct MapAppearance: Equatable {
     enum Preset: String, CaseIterable {
-        case standard, lightGray, night, midnight
+        case standard, lightGray, night
         var label: String {
             switch self {
             case .standard: "標準"
             case .lightGray: "ライトグレー"
             case .night: "ナイトビジョン"
-            case .midnight: "ミッドナイト"
             }
         }
     }
@@ -26,7 +25,6 @@ struct MapAppearance: Equatable {
         case .standard: nil
         case .lightGray: MapPresets.lightGray
         case .night: MapPresets.night
-        case .midnight: MapPresets.midnight
         }
         if !shops {
             let rule = #"{"featureType":"poi","elementType":"labels","stylers":[{"visibility":"off"}]}"#
