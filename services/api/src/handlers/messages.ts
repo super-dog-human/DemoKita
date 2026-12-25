@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { ApiError } from "../errors.ts";
 import { cellCenter } from "../geo.ts";
 import { accountId, type Call, newId, noContent, ok } from "../http.ts";
@@ -57,6 +58,17 @@ async function findMessage(call: Call, demoId: string, messageId: string): Promi
   return message;
 }
 
+/**
+ * 読む、通報する、ブロックするは、参加していなくてもできる（開催日のうちだけ）。
+ * 参加していれば、開催日の後も使える
+ */
+async function reader(call: Call, account: string, demoId: string) {
+  const demo = await findDemo(call.ctx.store, demoId);
+  const history = await call.ctx.store.get<History>(keys.device(account), `HISTORY#${demo.id}`);
+  if (!history && !isEventDay(demo, call.ctx.now())) throw new ApiError("not_joined");
+  return { demoId: demo.id, participantId: history?.participantId };
+}
+
 async function blockedBy(call: Call, account: string): Promise<Set<string>> {
   const items = await call.ctx.store.query(keys.device(account), { prefix: "BLOCK#" });
   return new Set(items.map((i) => i.sk.slice("BLOCK#".length)));
@@ -64,15 +76,15 @@ async function blockedBy(call: Call, account: string): Promise<Set<string>> {
 
 export async function listMessages(call: Call) {
   const account = accountId(call);
-  const history = await joined(call, account, call.params.demoId);
+  const { demoId, participantId } = await reader(call, account, call.params.demoId);
   const [messages, blocked] = await Promise.all([
-    call.ctx.store.query<Message>(keys.demo(history.demoId), { prefix: "MSG#", reverse: true, limit: 50 }),
+    call.ctx.store.query<Message>(keys.demo(demoId), { prefix: "MSG#", reverse: true, limit: 50 }),
     blockedBy(call, account),
   ]);
   return ok({
     messages: messages
       .filter((m) => !blocked.has(m.participantId))
-      .map((m) => view(m, m.participantId === history.participantId)),
+      .map((m) => view(m, m.participantId === participantId)),
   });
 }
 
@@ -133,13 +145,13 @@ export async function deleteMessage(call: Call) {
 export async function reportMessage(call: Call) {
   const account = accountId(call);
   const body = parseJson(call.body);
-  const demoId = id(body.demoId, "demoId");
-  const history = await joined(call, account, demoId);
+  const { demoId } = await reader(call, account, id(body.demoId, "demoId"));
   const message = await findMessage(call, demoId, id(body.messageId, "messageId"));
   const reason = str(body.reason, "reason");
   if (!["spam", "harassment", "personal_info", "other"].includes(reason)) invalid("unknown reason");
   const detail = body.detail === undefined ? undefined : str(body.detail, "detail", 500);
-  const reportId = `${message.id}#${history.participantId}`;
+  // 同じ人の同じ通報は 1 件にまとめる。アカウント ID はそのまま残さない
+  const reportId = `${message.id}#${createHash("sha256").update(account).digest("hex").slice(0, 16)}`;
   const isNew = await call.ctx.store.put(
     {
       pk: `REPORT#${demoId}`,
@@ -163,10 +175,9 @@ export async function reportMessage(call: Call) {
 export async function blockAuthor(call: Call) {
   const account = accountId(call);
   const body = parseJson(call.body);
-  const demoId = id(body.demoId, "demoId");
-  const history = await joined(call, account, demoId);
+  const { demoId, participantId } = await reader(call, account, id(body.demoId, "demoId"));
   const message = await findMessage(call, demoId, id(body.messageId, "messageId"));
-  if (message.participantId === history.participantId) invalid("cannot block yourself");
+  if (message.participantId === participantId) invalid("cannot block yourself");
   await call.ctx.store.put({ pk: keys.device(account), sk: `BLOCK#${message.participantId}` });
   return noContent();
 }

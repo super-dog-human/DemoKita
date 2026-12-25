@@ -290,7 +290,6 @@ test("メッセージの投稿、削除、通報、ブロック", async () => {
   const outsider = await member(s);
   await a.checkIn();
   await b.checkIn();
-  assert.equal((await outsider.request("GET", "/demos/demo1/messages")).status, 403);
 
   const post = (d: Device, body: object) => d.request("POST", "/demos/demo1/messages", { location: d.location(), ...body });
   assert.equal((await post(a, {})).status, 400);
@@ -348,6 +347,28 @@ test("参加回数を隠すと、投稿済みのメッセージからも消え�
   await a.request("PATCH", "/me", { hideDemoCount: false });
   assert.equal((await seen()).authorDemoCount, 1);
   assert.equal((await a.request("PATCH", "/me", { hideDemoCount: "yes" })).status, 400);
+});
+
+test("参加していなくても、開催日はメッセージを読んで通報とブロックができる。投稿はできない", async () => {
+  const s = setup();
+  await seed(s);
+  const a = await member(s);
+  const viewer = await member(s);
+  await a.checkIn();
+  const posted = (await a.request("POST", "/demos/demo1/messages", { location: a.location(), templateId: "water" })).body;
+  const list = () => viewer.request("GET", "/demos/demo1/messages");
+  assert.deepEqual((await list()).body.messages.map((m: any) => [m.id, m.mine]), [[posted.id, false]]);
+  const post = await viewer.request("POST", "/demos/demo1/messages", { location: viewer.location(), templateId: "water" });
+  assert.equal(post.body.code, "not_joined");
+  const target = { demoId: "demo1", messageId: posted.id };
+  assert.equal((await viewer.request("POST", "/reports", { ...target, reason: "spam" })).status, 202);
+  assert.equal((await viewer.request("POST", "/blocks", target)).status, 204);
+  assert.equal((await list()).body.messages.length, 0);
+  s.clock.now = NOON + 86_400_000;
+  await viewer.login();
+  await a.login();
+  assert.equal((await list()).body.code, "not_joined");
+  assert.equal((await a.request("GET", "/demos/demo1/messages")).status, 200, "参加者は後から読める");
 });
 
 test("表示名の変更と退会", async () => {

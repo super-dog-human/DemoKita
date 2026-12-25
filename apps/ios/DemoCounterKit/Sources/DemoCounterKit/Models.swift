@@ -90,6 +90,8 @@ public struct Message: Codable, Identifiable, Hashable, Sendable {
     public var postedAt: Date
     public var position: Point
     public var mine: Bool
+    /// API の応答にはない。取得した側が入れる
+    public var demoId: String?
 
     public var body: String {
         text ?? MessageTemplate(rawValue: templateId ?? "")?.text ?? "（未対応の定型文です）"

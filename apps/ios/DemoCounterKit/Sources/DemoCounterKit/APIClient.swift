@@ -94,7 +94,11 @@ public actor APIClient {
     public func messages(demoId: String) async throws -> [Message] {
         struct Response: Decodable { var messages: [Message] }
         let response: Response = try await authorized("GET", "demos/\(demoId)/messages")
-        return response.messages
+        return response.messages.map { message in
+            var message = message
+            message.demoId = demoId
+            return message
+        }
     }
 
     public func post(demoId: String, template: MessageTemplate?, text: String?, category: MessageCategory? = nil, location: LocationSample) async throws {

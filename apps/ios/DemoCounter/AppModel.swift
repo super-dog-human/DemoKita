@@ -7,7 +7,10 @@ final class AppModel {
     var demos: [Demo] = []
     var history: [Participation] = []
     var snapshot: Snapshot?
+    /// 地図に出すメッセージ。参加中のデモと、地図に表示しているデモの分
     var messages: [Message] = []
+    /// 地図を十分に拡大して表示しているデモ
+    var visibleDemoIDs: Set<String> = []
     var errorMessage: String?
     var busy = false
     /// 直近の現在地。地図の表示と、参加ボタンを有効にするかの判断に使う
@@ -93,12 +96,19 @@ final class AppModel {
         return sample
     }
 
+    /// タイムラインに出すのは、参加中のデモの分だけ
+    var currentMessages: [Message] { messages.filter { $0.demoId == current?.id } }
+
     func loadMessages() async {
-        guard let demo = current else {
-            messages = []
-            return
+        var ids = visibleDemoIDs
+        if let current { ids.insert(current.id) }
+        await perform {
+            var loaded: [Message] = []
+            for id in ids.sorted() {
+                loaded += try await api.messages(demoId: id)
+            }
+            messages = loaded
         }
-        await perform { messages = try await api.messages(demoId: demo.id) }
     }
 
     func post(template: MessageTemplate?, text: String?, category: MessageCategory? = nil) async -> Bool {
@@ -112,19 +122,19 @@ final class AppModel {
     }
 
     func delete(_ message: Message) async {
-        guard let demo = current else { return }
-        await perform { try await api.delete(demoId: demo.id, messageId: message.id) }
+        guard let demoId = message.demoId else { return }
+        await perform { try await api.delete(demoId: demoId, messageId: message.id) }
         await loadMessages()
     }
 
     func report(_ message: Message, reason: ReportReason) async {
-        guard let demo = current else { return }
-        await perform { try await api.report(demoId: demo.id, messageId: message.id, reason: reason) }
+        guard let demoId = message.demoId else { return }
+        await perform { try await api.report(demoId: demoId, messageId: message.id, reason: reason) }
     }
 
     func block(_ message: Message) async {
-        guard let demo = current else { return }
-        await perform { try await api.block(demoId: demo.id, messageId: message.id) }
+        guard let demoId = message.demoId else { return }
+        await perform { try await api.block(demoId: demoId, messageId: message.id) }
         await loadMessages()
     }
 
@@ -151,6 +161,7 @@ final class AppModel {
             history = []
             snapshot = nil
             messages = []
+            visibleDemoIDs = []
         }
     }
 

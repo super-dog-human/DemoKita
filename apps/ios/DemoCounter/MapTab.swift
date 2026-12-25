@@ -9,24 +9,18 @@ struct MapTab: View {
     @State private var openedMessage: Message?
     @State private var showingSettings = false
     @State private var centered = false
+    /// 広い範囲を表示しているときは、メッセージのピンを出さない
+    @State private var zoomedIn = false
+    @State private var region: MKCoordinateRegion?
 
     /// ピンは投稿から 60 分で消す
     private var pins: [Message] {
-        model.messages.filter { $0.postedAt > Date.now.addingTimeInterval(-3600) }
+        zoomedIn ? model.messages.filter { $0.postedAt > Date.now.addingTimeInterval(-3600) } : []
     }
 
     var body: some View {
         Map(position: $camera) {
             UserAnnotation()
-            ForEach(model.today) { demo in
-                Annotation(demo.title, coordinate: demo.startPoint.coordinate, anchor: .bottom) {
-                    Button { openedDemo = demo } label: {
-                        pin("megaphone.fill", color: .purple)
-                    }
-                    .accessibilityLabel("デモ: \(demo.title)")
-                    .accessibilityIdentifier("demoPin")
-                }
-            }
             ForEach(model.snapshot?.cells ?? [], id: \.self) { cell in
                 MapPolygon(coordinates: cell.center.square(side: 50))
                     .foregroundStyle(.orange.opacity(min(0.3 + Double(cell.count) * 0.08, 0.85)))
@@ -34,13 +28,27 @@ struct MapTab: View {
             ForEach(pins) { message in
                 Annotation("", coordinate: message.position.coordinate, anchor: .bottom) {
                     Button { openedMessage = message } label: {
-                        pin(message.category == .urgent ? "exclamationmark" : "info", color: message.category.color)
+                        messagePin(message.category)
                     }
                     .accessibilityLabel("\(message.category.label): \(message.body)")
                 }
             }
+            // デモのピンは最後に描いて、メッセージに隠れないようにする
+            ForEach(model.today) { demo in
+                Annotation(demo.title, coordinate: demo.startPoint.coordinate, anchor: .bottom) {
+                    Button { openedDemo = demo } label: { demoPin }
+                        .accessibilityLabel("デモ: \(demo.title)")
+                        .accessibilityIdentifier("demoPin")
+                }
+            }
         }
         .mapControls { MapUserLocationButton() }
+        .onMapCameraChange(frequency: .onEnd) { context in
+            showMessages(in: context.region)
+        }
+        .onChange(of: model.demos) {
+            if let region { showMessages(in: region) }
+        }
         // 最初に現在地が分かったときだけ、周辺を表示する。以後は利用者の操作を優先する
         .onChange(of: model.here, initial: true) { _, here in
             guard !centered, let here else { return }
@@ -72,14 +80,43 @@ struct MapTab: View {
         }
     }
 
-    private func pin(_ symbol: String, color: Color) -> some View {
-        Image(systemName: symbol)
-            .font(.system(size: 15, weight: .bold))
+    /// 南北がおよそ 5km 以内の表示なら、画面内のデモのメッセージを読み込む
+    private func showMessages(in region: MKCoordinateRegion) {
+        self.region = region
+        zoomedIn = region.span.latitudeDelta < 0.045
+        let visible = model.today.filter {
+            zoomedIn && abs($0.startPoint.latitude - region.center.latitude) < region.span.latitudeDelta
+                && abs($0.startPoint.longitude - region.center.longitude) < region.span.longitudeDelta
+        }
+        let ids = Set(visible.map(\.id))
+        guard ids != model.visibleDemoIDs else { return }
+        model.visibleDemoIDs = ids
+        Task { await model.loadMessages() }
+    }
+
+    /// デモは大きな角丸の四角
+    private var demoPin: some View {
+        Image(systemName: "megaphone.fill")
+            .font(.system(size: 22, weight: .bold))
             .foregroundStyle(.white)
-            .frame(width: 34, height: 34)
-            .background(color, in: Circle())
-            .overlay(Circle().stroke(.white, lineWidth: 2))
-            .shadow(radius: 2)
+            .frame(width: 48, height: 48)
+            .background(.purple, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white, lineWidth: 3))
+            .shadow(radius: 3)
+    }
+
+    /// メッセージは小さな丸
+    private func messagePin(_ category: MessageCategory) -> some View {
+        Image(systemName: category == .urgent ? "exclamationmark" : "info")
+            .font(.system(size: 12, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: 26, height: 26)
+            .background(category.color, in: Circle())
+            .overlay(Circle().stroke(.white, lineWidth: 1.5))
+            .shadow(radius: 1)
+            // 見た目より広く押せるようにする
+            .padding(6)
+            .contentShape(Circle())
     }
 }
 

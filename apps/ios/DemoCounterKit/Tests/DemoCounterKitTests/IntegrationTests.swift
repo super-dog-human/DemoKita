@@ -31,6 +31,11 @@ final class IntegrationTests: XCTestCase {
         XCTAssertEqual(history, [joined])
 
         try await a.post(demoId: demo.id, template: .kairo, text: nil, location: here())
+        // 参加していなくても読める
+        let c = client()
+        let visible = try await c.messages(demoId: demo.id)
+        XCTAssertTrue(visible.contains { !$0.mine && $0.demoId == demo.id })
+        try await c.deleteAccount()
         let seen = try await b.messages(demoId: demo.id)
         let message = try XCTUnwrap(seen.first { !$0.mine })
         XCTAssertEqual(message.body, MessageTemplate.kairo.text)

@@ -37,6 +37,8 @@ final class FlowTests: XCTestCase {
         }
         let demoPin = app.buttons["demoPin"].firstMatch
         XCTAssertTrue(demoPin.waitForExistence(timeout: 15), "今日のデモのピンがない")
+        sleep(4)
+        shot(app, "1-map-before-join")
         demoPin.tap()
         let join = app.buttons["join"]
         XCTAssertTrue(join.waitForExistence(timeout: 10), "デモの詳細が開かない")

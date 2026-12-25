@@ -24,7 +24,7 @@ struct TimelineTab: View {
 
     /// メッセージと参加を、新しい順に 1 本に並べる
     private var entries: [Entry] {
-        let messages = model.messages.map { Entry(id: $0.id, time: $0.postedAt, content: .message($0)) }
+        let messages = model.currentMessages.map { Entry(id: $0.id, time: $0.postedAt, content: .message($0)) }
         let joins = (model.snapshot?.participants ?? []).enumerated().map { index, p in
             Entry(id: "join-\(index)", time: p.joinedAt, content: .join(p.displayName ?? "匿名"))
         }
