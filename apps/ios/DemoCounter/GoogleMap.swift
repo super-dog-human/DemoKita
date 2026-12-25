@@ -27,6 +27,7 @@ struct GoogleMap: UIViewRepresentable {
     var onRegion: (MapRegion) -> Void
     var onDemo: (Demo) -> Void
     var onMessage: (Message) -> Void
+    var onMyLocation: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -112,7 +113,8 @@ struct GoogleMap: UIViewRepresentable {
                 let point = map.projection.point(for: demo.startPoint.coordinate)
                 return CGRect(x: point.x - 34, y: point.y - DemoPin.anchorHeight, width: 68, height: DemoPin.anchorHeight + 22)
             }
-            var placed: [CGPoint] = []
+            // 自分の位置は押して投稿するので、ピンで隠さない
+            var placed: [CGPoint] = parent.here.map { [map.projection.point(for: $0.coordinate)] } ?? []
             func isFree(_ p: CGPoint) -> Bool {
                 !demoAreas.contains { $0.insetBy(dx: -15, dy: -15).contains(p) }
                     && !placed.contains { hypot($0.x - p.x, $0.y - p.y) < 30 }
@@ -145,6 +147,18 @@ struct GoogleMap: UIViewRepresentable {
             ))
         }
 
+        func mapView(_ mapView: GMSMapView, didTapMyLocation location: CLLocationCoordinate2D) {
+            parent.onMyLocation()
+        }
+
+        /// 青い点は小さいので、すぐ近くを押した場合も自分の位置とみなす
+        func mapView(_ mapView: GMSMapView, didTapAt coordinate: CLLocationCoordinate2D) {
+            guard let here = parent.here else { return }
+            let mine = mapView.projection.point(for: here.coordinate)
+            let tapped = mapView.projection.point(for: coordinate)
+            if hypot(mine.x - tapped.x, mine.y - tapped.y) < 30 { parent.onMyLocation() }
+        }
+
         func mapView(_ mapView: GMSMapView, didTap marker: GMSMarker) -> Bool {
             let id = marker.userData as? String
             if let demo = parent.demos.first(where: { $0.id == id }) {
@@ -166,7 +180,7 @@ extension ImageRenderer where Content == AnyView {
     }
 }
 
-/// デモは大きな角丸の四角。参加中は緑のチェックにする
+/// デモは大きな角丸の四角。参加中は緑、参加していなければ灰色
 private struct DemoPin: View {
     static let anchorHeight: CGFloat = 52
     var title: String
@@ -174,11 +188,11 @@ private struct DemoPin: View {
 
     var body: some View {
         VStack(spacing: 2) {
-            Image(systemName: joined ? "checkmark" : "megaphone.fill")
+            Image(systemName: "megaphone.fill")
                 .font(.system(size: 22, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(width: 48, height: 48)
-                .background(joined ? Color.green : .purple, in: RoundedRectangle(cornerRadius: 12))
+                .background(joined ? Color.green : .gray, in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white, lineWidth: 3))
                 .padding(2)
             Text(title)

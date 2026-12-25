@@ -3,15 +3,21 @@ import SwiftUI
 
 struct TimelineTab: View {
     @Environment(AppModel.self) private var model
-    @State private var text = ""
-    @State private var category = MessageCategory.info
     @State private var opened: Message?
-    @FocusState private var typing: Bool
 
     var body: some View {
         NavigationStack {
             list
-            .navigationTitle("タイムライン")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(model.current?.title ?? "")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+            }
         }
     }
 
@@ -35,13 +41,12 @@ struct TimelineTab: View {
                     }
                 }
             } footer: {
-                Text("参加のお知らせは、5分ごとに更新されます。")
+                Text("投稿は、地図で自分の位置を押してください。参加のお知らせは、5分ごとに更新されます。")
             }
         }
-        .scrollDismissesKeyboard(.immediately)
+        .listStyle(.plain)
         .refreshable { await reload() }
         .task { await reload() }
-        .safeAreaInset(edge: .bottom) { composer }
         .sheet(item: $opened) { MessageDetail(message: $0).sheetContent() }
     }
 
@@ -81,41 +86,6 @@ struct TimelineTab: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-    }
-
-    private var composer: some View {
-        VStack(spacing: 8) {
-            TextField("メッセージ（100文字まで）", text: $text, axis: .vertical)
-                .lineLimit(3...6)
-                .padding(10)
-                .background(.background, in: RoundedRectangle(cornerRadius: 12))
-                .focused($typing)
-                .accessibilityIdentifier("messageField")
-                .onChange(of: text) { _, new in
-                    if new.count > 100 { text = String(new.prefix(100)) }
-                }
-            HStack {
-                Picker("種類", selection: $category) {
-                    ForEach(MessageCategory.allCases, id: \.self) { Text($0.label) }
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 160)
-                Spacer()
-                Button("送信") {
-                    Task {
-                        if await model.post(text: text, category: category) {
-                            text = ""
-                            category = .info
-                            typing = false
-                        }
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-        }
-        .padding()
-        .background(.bar)
     }
 }
 

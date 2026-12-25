@@ -62,15 +62,21 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(joined.waitForExistence(timeout: 20), "もう一度参加できない")
         dismissSheet(app)
 
-        app.tabBars.buttons["タイムライン"].tap()
+        // 自分の位置（地図の中央の青い点）を押すと、投稿の画面が出る
+        sleep(3)
+        shot(app, "4-map")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let field = app.descendants(matching: .any)["messageField"].firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        field.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "投稿の画面が出ない")
+        sleep(1)
         field.typeText("Hello\nWorld")
+        shot(app, "4-compose")
         app.buttons["送信"].tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 10), "送信後に投稿の画面が閉じない")
+        app.tabBars.buttons["タイムライン"].tap()
+        XCTAssertFalse(app.descendants(matching: .any)["messageField"].exists, "タイムラインには投稿欄を出さない")
         let posted = app.buttons.containing(.staticText, identifier: "Hello\nWorld").firstMatch
         XCTAssertTrue(posted.waitForExistence(timeout: 10), "投稿が表示されない")
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "送信後にキーボードが閉じない")
         shot(app, "4-timeline")
         XCTAssertTrue(app.staticTexts["匿名（1）さんがデモに参加しました"].firstMatch.waitForExistence(timeout: 10), "参加のお知らせがない")
         posted.tap()

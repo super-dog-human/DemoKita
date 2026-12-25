@@ -41,14 +41,14 @@ struct MessageDetail: View {
                             }
                         }
                     } else {
-                        Button(reported ? "通報しました" : "管理者に通報", systemImage: "flag") { reporting = true }
+                        Button(reported ? "連絡しました" : "管理者に連絡", systemImage: "flag") { reporting = true }
                             .disabled(reported)
                     }
                 } label: {
                     Label("その他", systemImage: "ellipsis")
                 }
             }
-            .confirmationDialog("通報の理由", isPresented: $reporting, titleVisibility: .visible) {
+            .confirmationDialog("連絡する理由", isPresented: $reporting, titleVisibility: .visible) {
                 ForEach(ReportReason.allCases, id: \.self) { reason in
                     Button(reason.label) {
                         Task {
