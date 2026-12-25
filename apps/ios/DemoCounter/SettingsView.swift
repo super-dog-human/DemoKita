@@ -38,7 +38,7 @@ struct SettingsView: View {
                 }
                 Section {
                     Link("お問い合わせ", destination: URL(string: "https://democounter.jp")!)
-                    Button("退会する", role: .destructive) { confirmingDelete = true }
+                    Button("データを削除する", role: .destructive) { confirmingDelete = true }
                 }
             }
             .navigationTitle("設定")
@@ -49,8 +49,8 @@ struct SettingsView: View {
                 hideCount = profile.hideDemoCount
                 loaded = true
             }
-            .confirmationDialog("退会すると、参加履歴と投稿が削除され、元に戻せません。", isPresented: $confirmingDelete, titleVisibility: .visible) {
-                Button("退会する", role: .destructive) { Task { await model.deleteAccount() } }
+            .confirmationDialog("参加履歴と投稿が削除され、元に戻せません。人数の記録は匿名で残ります。", isPresented: $confirmingDelete, titleVisibility: .visible) {
+                Button("データを削除する", role: .destructive) { Task { await model.deleteAccount() } }
             }
         }
     }
