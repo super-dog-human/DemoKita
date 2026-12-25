@@ -4,6 +4,7 @@ import SwiftUI
 struct DemoDetail: View {
     @Environment(AppModel.self) private var model
     let demo: Demo
+    @State private var confirmingCancel = false
 
     private var distance: Double? { model.here.map { demo.distance(to: $0) } }
     private var inRange: Bool { distance.map { $0 <= demo.radiusMeters } ?? false }
@@ -35,6 +36,10 @@ struct DemoDetail: View {
                 Section {
                     if model.hasJoined(demo) {
                         Label(demo.isEventDay() ? "参加中です" : "参加しました", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                        if demo.isEventDay() {
+                            Button("参加を取り消す", role: .destructive) { confirmingCancel = true }
+                                .disabled(model.busy)
+                        }
                     } else {
                         Button {
                             Task { await model.join(demo) }
@@ -51,6 +56,11 @@ struct DemoDetail: View {
                     }
                 } footer: {
                     if !model.hasJoined(demo) { Text(note) }
+                }
+            }
+            .confirmationDialog("参加を取り消しますか？投稿したメッセージは残ります。", isPresented: $confirmingCancel, titleVisibility: .visible) {
+                Button("参加を取り消す", role: .destructive) {
+                    Task { await model.cancel(demo) }
                 }
             }
             .navigationTitle("デモの詳細")

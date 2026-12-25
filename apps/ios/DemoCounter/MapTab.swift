@@ -6,7 +6,6 @@ struct MapTab: View {
     @Environment(AppModel.self) private var model
     @State private var openedDemo: Demo?
     @State private var openedMessage: Message?
-    @State private var showingSettings = false
     /// 広い範囲を表示しているときは、メッセージのピンを出さない
     @State private var zoomedIn = false
     @State private var region: MapRegion?
@@ -38,20 +37,18 @@ struct MapTab: View {
                 if let demo = model.current {
                     Text("参加中: \(demo.title)")
                         .font(.headline)
+                        .lineLimit(1)
                         .padding(8)
                         .background(.thinMaterial, in: Capsule())
                 }
                 Spacer()
-                Button { showingSettings = true } label: {
-                    Image(systemName: "gearshape.fill").padding(10).background(.thinMaterial, in: Circle())
-                }
-                .accessibilityLabel("設定")
             }
-            .padding(.horizontal)
+            .padding(.leading)
+            // 右上の方位磁針のボタンに重ねない
+            .padding(.trailing, 72)
         }
         .sheet(item: $openedDemo) { DemoDetail(demo: $0).sheetContent() }
         .sheet(item: $openedMessage) { MessageDetail(message: $0).sheetContent() }
-        .sheet(isPresented: $showingSettings) { SettingsView().presentationDragIndicator(.visible).sheetContent() }
         .task {
             await model.sendPing()
             await model.loadMessages()
@@ -75,13 +72,4 @@ struct MapTab: View {
 
 extension Point {
     var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
-
-    /// この点を中心にした正方形の頂点
-    func square(side: Double) -> [CLLocationCoordinate2D] {
-        let lat = side / 2 / 111_195
-        let lng = lat / cos(latitude * .pi / 180)
-        return [(-1.0, -1.0), (-1, 1), (1, 1), (1, -1)].map {
-            CLLocationCoordinate2D(latitude: latitude + $0.0 * lat, longitude: longitude + $0.1 * lng)
-        }
-    }
 }

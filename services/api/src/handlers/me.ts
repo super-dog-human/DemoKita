@@ -1,6 +1,6 @@
 import { accountId, type Call, noContent, ok } from "../http.ts";
 import { invalid, parseJson, str } from "../input.ts";
-import { type History, keys } from "../model.ts";
+import { type History, keys, participations } from "../model.ts";
 import { profileOf } from "./auth.ts";
 
 const histories = (call: Call, account: string) =>
@@ -28,7 +28,7 @@ export async function updateProfile(call: Call) {
   const { store } = call.ctx;
   await store.put({ ...profile, displayName, hideDemoCount });
   // 参加中のデモの一覧と、投稿済みのメッセージにも反映する
-  for (const h of await histories(call, account)) {
+  for (const h of await participations(store, account)) {
     const pk = keys.demo(h.demoId);
     const member = await store.get(pk, `MEMBER#${h.participantId}`);
     if (member) await store.put({ ...member, displayName, hideDemoCount });
@@ -53,7 +53,7 @@ export async function deleteAccount(call: Call) {
   const account = accountId(call);
   const { store } = call.ctx;
   const profile = await profileOf(call, account);
-  for (const h of await histories(call, account)) {
+  for (const h of await participations(store, account)) {
     const pk = keys.demo(h.demoId);
     await store.delete(pk, `MEMBER#${h.participantId}`);
     await store.delete(pk, `PRESENCE#${h.participantId}`);

@@ -67,7 +67,7 @@ struct TimelineTab: View {
                     .foregroundStyle(message.category.color)
                     .accessibilityLabel(message.category.label)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(message.body).foregroundStyle(.primary)
+                    Text(message.text).foregroundStyle(.primary)
                     HStack {
                         Text(message.author)
                         Text(message.postedAt, style: .time)
@@ -84,39 +84,35 @@ struct TimelineTab: View {
     }
 
     private var composer: some View {
-        HStack {
-            Menu {
-                ForEach(MessageTemplate.allCases, id: \.self) { template in
-                    Button(template.text) { Task { _ = await model.post(template: template, text: nil) } }
-                }
-            } label: {
-                Image(systemName: "text.badge.plus").font(.title2)
-            }
-            .accessibilityLabel("定型文")
-            TextField("メッセージ（100文字まで）", text: $text)
-                .textFieldStyle(.roundedBorder)
+        VStack(spacing: 8) {
+            TextField("メッセージ（100文字まで）", text: $text, axis: .vertical)
+                .lineLimit(3...6)
+                .padding(10)
+                .background(.background, in: RoundedRectangle(cornerRadius: 12))
                 .focused($typing)
                 .accessibilityIdentifier("messageField")
                 .onChange(of: text) { _, new in
                     if new.count > 100 { text = String(new.prefix(100)) }
                 }
-            Button {
-                category = category == .info ? .urgent : .info
-            } label: {
-                Label(category.label, systemImage: category.symbol).labelStyle(.iconOnly).font(.title2)
-            }
-            .tint(category.color)
-            .accessibilityLabel("種類: \(category.label)")
-            Button("送信") {
-                Task {
-                    if await model.post(template: nil, text: text, category: category) {
-                        text = ""
-                        category = .info
-                        typing = false
+            HStack {
+                Picker("種類", selection: $category) {
+                    ForEach(MessageCategory.allCases, id: \.self) { Text($0.label) }
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 160)
+                Spacer()
+                Button("送信") {
+                    Task {
+                        if await model.post(text: text, category: category) {
+                            text = ""
+                            category = .info
+                            typing = false
+                        }
                     }
                 }
+                .buttonStyle(.borderedProminent)
+                .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
         }
         .padding()
         .background(.bar)

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct RootView: View {
-    private enum Page { case map, timeline, record }
+    private enum Page { case map, timeline, record, settings }
 
     @Environment(AppModel.self) private var model
     @State private var page = Page.map
@@ -25,6 +25,7 @@ struct RootView: View {
                 Tab("タイムライン", systemImage: "list.bullet", value: Page.timeline) { TimelineTab() }
                     .disabled(!joined)
                 Tab("参加記録", systemImage: "clock.arrow.circlepath", value: Page.record) { RecordTab() }
+                Tab("設定", systemImage: "gearshape", value: Page.settings) { SettingsView() }
             }
         } else {
             // 古い iOS ではタブを無効の見た目にできないため、選べないようにするだけにする
@@ -32,6 +33,7 @@ struct RootView: View {
                 MapTab().tabItem { Label("マップ", systemImage: "map") }.tag(Page.map)
                 TimelineTab().tabItem { Label("タイムライン", systemImage: "list.bullet") }.tag(Page.timeline)
                 RecordTab().tabItem { Label("参加記録", systemImage: "clock.arrow.circlepath") }.tag(Page.record)
+                SettingsView().tabItem { Label("設定", systemImage: "gearshape") }.tag(Page.settings)
             }
         }
     }

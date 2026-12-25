@@ -37,7 +37,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("設定")
-            .navigationBarTitleDisplayMode(.inline)
+            .scrollDismissesKeyboard(.immediately)
             .task {
                 guard let profile = await model.profile() else { return }
                 name = profile.displayName ?? ""

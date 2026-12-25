@@ -1,6 +1,6 @@
 import { ApiError, type ErrorCode } from "../errors.ts";
 import { cellCenter, distanceMeters } from "../geo.ts";
-import { accountId, type Call, newId, ok } from "../http.ts";
+import { accountId, type Call, newId, noContent, ok } from "../http.ts";
 import { id, invalid, type Location, location, parseJson } from "../input.ts";
 import { type Demo, demosBetween, findDemo, type History, isEventDay, keys, type Profile } from "../model.ts";
 import { DAY_MS, epochSeconds, jstDate, jstDayEnd, slotOf } from "../time.ts";
@@ -125,6 +125,36 @@ export async function joined(call: Call, account: string, demoId: string): Promi
   return history;
 }
 
+/** 開催日のうちは取り消せる。認証ログは消せないので、取り消したことを書き足す */
+export async function cancelCheckIn(call: Call) {
+  const account = accountId(call);
+  const demo = await findDemo(call.ctx.store, call.params.demoId);
+  const now = call.ctx.now();
+  if (!isEventDay(demo, now)) throw new ApiError("not_event_day");
+  const { participantId } = await joined(call, account, demo.id);
+  const { store } = call.ctx;
+  const cancelledAt = slotOf(now);
+  const pk = keys.demo(demo.id);
+  await store.transact([
+    // 表示名の変更、制限、退会が、取り消した参加の投稿にも効くように残す
+    { item: { pk: keys.device(account), sk: `CANCELLED#${demo.id}#${participantId}`, demoId: demo.id, participantId } },
+    {
+      item: {
+        pk,
+        sk: `CANCEL#${cancelledAt}#${participantId}`,
+        participantId,
+        cancelledAt,
+        expiresAt: epochSeconds(jstDayEnd(jstDate(Date.parse(demo.endAt))) + CHECKIN_DAYS * DAY_MS),
+      },
+    },
+  ]);
+  await store.delete(pk, `MEMBER#${participantId}`);
+  await store.delete(pk, `PRESENCE#${participantId}`);
+  // 最後に消す。途中で失敗しても、やり直せる
+  await store.delete(keys.device(account), `HISTORY#${demo.id}`);
+  return noContent();
+}
+
 export async function ping(call: Call) {
   const account = accountId(call);
   const demo = await findDemo(call.ctx.store, call.params.demoId);
@@ -133,7 +163,9 @@ export async function ping(call: Call) {
   const now = call.ctx.now();
 
   const trusted = call.ctx.allowSimulatedLocation || (!at.simulated && !at.externalAccessory);
-  if (isEventDay(demo, now) && trusted && at.horizontalAccuracy <= MAX_ACCURACY_M) {
+  if (isEventDay(demo, now) && trusted && at.horizontalAccuracy <= MAX_ACCURACY_M
+      // 会場を離れた後の移動は記録しない
+      && distanceMeters(at, demo.startPoint) <= demo.radiusMeters) {
     await call.ctx.store.put({
       pk: keys.demo(demo.id),
       sk: `PRESENCE#${history.participantId}`,

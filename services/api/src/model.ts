@@ -35,6 +35,13 @@ export interface History extends Item {
   joinedAt: string;
 }
 
+/** 参加したことのあるデモと、そのときの参加 ID。取り消した分も含む */
+export async function participations(store: Store, accountId: string): Promise<{ demoId: string; participantId: string }[]> {
+  const pk = keys.device(accountId);
+  const [joined, cancelled] = await Promise.all(["HISTORY#", "CANCELLED#"].map((prefix) => store.query(pk, { prefix })));
+  return [...joined, ...cancelled].map((i) => ({ demoId: i.demoId as string, participantId: i.participantId as string }));
+}
+
 export const keys = {
   device: (accountId: string) => `DEVICE#${accountId}`,
   demo: (demoId: string) => `DEMO#${demoId}`,

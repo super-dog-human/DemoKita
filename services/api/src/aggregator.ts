@@ -34,18 +34,24 @@ async function cursorOf(ctx: Context, demoId: string): Promise<ExportCursor> {
  */
 export async function exportLog(ctx: Context, demo: Demo): Promise<ExportCursor> {
   const cursor = await cursorOf(ctx, demo.id);
-  const all = await ctx.store.query(keys.demo(demo.id), { prefix: "CHECKIN#" });
-  const fresh = all.filter((i) => {
-    const slot = i.joinedAt as string;
-    return slot > cursor.lastSlot && Date.parse(slot) + SLOT_MS + GRACE_MS <= ctx.now();
-  });
+  const [checkins, cancels] = await Promise.all(
+    ["CHECKIN#", "CANCEL#"].map((prefix) => ctx.store.query(keys.demo(demo.id), { prefix })),
+  );
+  const fresh = [...checkins, ...cancels]
+    .map((item) => ({ item, slot: (item.joinedAt ?? item.cancelledAt) as string }))
+    .filter(({ slot }) => slot > cursor.lastSlot && Date.parse(slot) + SLOT_MS + GRACE_MS <= ctx.now())
+    .sort((a, b) => a.slot.localeCompare(b.slot));
   if (fresh.length === 0) return cursor;
 
   const seq = cursor.seq + 1;
-  const lastSlot = fresh.at(-1)!.joinedAt as string;
+  const lastSlot = fresh.at(-1)!.slot;
   const lines = [
     { type: "header", demoId: demo.id, seq, previousHash: cursor.lastHash, lastSlot },
-    ...fresh.map((i) => Object.fromEntries(LOG_FIELDS.map((f) => [f, i[f]]))),
+    ...fresh.map(({ item }) =>
+      item.cancelledAt
+        ? { type: "cancel", participantId: item.participantId, cancelledAt: item.cancelledAt }
+        : Object.fromEntries(LOG_FIELDS.map((f) => [f, item[f]])),
+    ),
   ];
   let body = lines.map((l) => JSON.stringify(l)).join("\n") + "\n";
   const key = `logs/${demo.id}/${String(seq).padStart(6, "0")}.jsonl`;
@@ -94,7 +100,9 @@ export async function finalize(ctx: Context, demo: Demo): Promise<void> {
   const pk = keys.demo(demo.id);
   if (await ctx.store.get(pk, "SUMMARY")) return;
   const cursor = await exportLog(ctx, demo);
-  const checkins = await ctx.store.query(pk, { prefix: "CHECKIN#" });
+  const cancels = new Set((await ctx.store.query(pk, { prefix: "CANCEL#" })).map((c) => c.participantId));
+  const all = await ctx.store.query(pk, { prefix: "CHECKIN#" });
+  const checkins = all.filter((c) => !cancels.has(c.participantId));
   const first = checkins.filter((c) => !c.reRegistered);
   const rejected = await ctx.store.get(pk, "REJECTED");
   const summary = {
@@ -102,6 +110,7 @@ export async function finalize(ctx: Context, demo: Demo): Promise<void> {
     total: first.length,
     duringEventHours: first.filter((c) => c.duringEvent).length,
     reRegistered: checkins.length - first.length,
+    cancelled: all.length - checkins.length,
     rejected: Object.fromEntries(Object.entries(rejected ?? {}).filter(([k]) => k !== "pk" && k !== "sk")),
     lastLogHash: cursor.lastHash,
   };

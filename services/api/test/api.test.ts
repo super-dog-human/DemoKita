@@ -256,8 +256,8 @@ test("集計、認証ログの連鎖、確定、公開ヒートマップ", async
   s.clock.now += 6 * 60_000;
   await aggregate(s.ctx);
   await b.checkIn();
-  // b は会場から 1km 以上離れた
-  await b.request("POST", "/demos/demo1/ping", { location: b.location({ latitude: PLACE.latitude + 0.012 }) });
+  // b は会場の中で 300m ほど離れている
+  await b.request("POST", "/demos/demo1/ping", { location: b.location({ latitude: PLACE.latitude + 0.0027 }) });
   await a.request("POST", "/demos/demo1/ping", { location: a.location() });
   s.clock.now += 6 * 60_000;
   await aggregate(s.ctx);
@@ -280,7 +280,16 @@ test("集計、認証ログの連鎖、確定、公開ヒートマップ", async
   const summary = await s.logs.get("logs/demo1/summary.json");
   assert.equal(count.body.logHash, createHash("sha256").update(summary!).digest("hex"));
   const heatmap = await call(s, "GET", "/public/demos/demo1/heatmap");
-  assert.ok(heatmap.body.frames.every((f: any) => f.cells.length === 1), "範囲外のマスは公開しない");
+  assert.ok(heatmap.body.frames.length > 0);
+});
+
+test("会場の外から送った位置は、ヒートマップに載せない", async () => {
+  const s = setup();
+  await seed(s);
+  const a = await member(s);
+  await a.checkIn();
+  await a.request("POST", "/demos/demo1/ping", { location: a.location({ latitude: PLACE.latitude + 0.012 }) });
+  assert.equal((await s.ctx.store.query("DEMO#demo1", { prefix: "PRESENCE#" })).length, 0);
 });
 
 test("メッセージの投稿、削除、通報", async () => {
@@ -295,7 +304,7 @@ test("メッセージの投稿、削除、通報", async () => {
   const post = (d: Device, body: object) => d.request("POST", "/demos/demo1/messages", { location: d.location(), ...body });
   assert.equal((await post(a, {})).status, 400);
   assert.equal((await post(a, { text: "あ".repeat(101) })).status, 400);
-  const mine = await post(a, { templateId: "kairo" });
+  const mine = await post(a, { text: "カイロがあると嬉しい" });
   assert.equal(mine.status, 201);
   assert.equal((await post(a, { text: "連投" })).body.code, "rate_limited");
 
@@ -313,7 +322,7 @@ test("メッセージの投稿、削除、通報", async () => {
   assert.equal((await a.request("GET", "/demos/demo1/messages")).body.messages.length, 0);
 });
 
-test("メッセージの種類は、定型文では固定し、自由入力では投稿者が選ぶ", async () => {
+test("メッセージの種類は投稿者が選ぶ。改行は使えて、空行の連続はまとめる", async () => {
   const s = setup();
   await seed(s);
   const a = await member(s);
@@ -322,10 +331,57 @@ test("メッセージの種類は、定型文では固定し、自由入力で�
     s.clock.now += 31_000;
     return (await a.request("POST", "/demos/demo1/messages", { location: a.location(), ...body })).body;
   };
-  assert.equal((await post({ templateId: "sick", category: "info" })).category, "urgent");
   assert.equal((await post({ text: "通路があいています" })).category, "info");
   assert.equal((await post({ text: "人が倒れています", category: "urgent" })).category, "urgent");
   assert.equal((await post({ text: "x", category: "other" })).code, "invalid_request");
+  assert.equal((await post({ text: " \n\n " })).code, "invalid_request");
+  assert.equal((await post({ text: "1行目\r\n\n\n\n2行目\n" })).text, "1行目\n\n2行目");
+});
+
+test("参加を取り消すと、人数と一覧から除き、ログには取り消しを書き足す", async () => {
+  const s = setup();
+  await seed(s);
+  const a = await member(s);
+  const b = await member(s);
+  await a.checkIn();
+  await b.checkIn();
+  await a.request("POST", "/demos/demo1/ping", { location: a.location() });
+  const posted = (await a.request("POST", "/demos/demo1/messages", { location: a.location(), text: "取り消す前の投稿" })).body;
+  s.clock.now += 6 * 60_000;
+  await aggregate(s.ctx);
+
+  assert.equal((await a.request("DELETE", "/demos/demo1/checkin")).status, 204);
+  assert.equal((await a.request("DELETE", "/demos/demo1/checkin")).body.code, "not_joined");
+  assert.equal((await a.request("GET", "/me/history")).body.items.length, 0);
+  assert.equal((await s.ctx.store.query("DEMO#demo1", { prefix: "PRESENCE#" })).length, 0);
+  assert.equal((await s.ctx.store.query("DEMO#demo1", { prefix: "MEMBER#" })).length, 1);
+  // 投稿は残り、本人は自分のものとして消せる
+  const mine = (await a.request("GET", "/demos/demo1/messages")).body.messages;
+  assert.deepEqual([mine.length, mine[0].mine], [1, true]);
+  assert.equal((await a.request("DELETE", `/demos/demo1/messages/${posted.id}`)).status, 204);
+
+  s.clock.now = Date.parse("2027-03-08T00:10:00+09:00");
+  await aggregate(s.ctx);
+  const log = (await s.logs.get("logs/demo1/000002.jsonl"))!.trim().split("\n").map((l) => JSON.parse(l));
+  assert.equal(log[1].type, "cancel");
+  const summary = JSON.parse((await s.logs.get("logs/demo1/summary.json"))!);
+  assert.deepEqual([summary.total, summary.cancelled], [1, 1]);
+  await a.login();
+  assert.equal((await a.request("DELETE", "/demos/demo1/checkin")).body.code, "not_event_day");
+});
+
+test("取り消した後、もう一度参加できる。退会すると、取り消した参加の投稿も消える", async () => {
+  const s = setup();
+  await seed(s);
+  const a = await member(s);
+  const first = await a.checkIn();
+  await a.request("POST", "/demos/demo1/messages", { location: a.location(), text: "残る投稿" });
+  await a.request("DELETE", "/demos/demo1/checkin");
+  assert.equal((await a.checkIn()).status, 200);
+  assert.equal((await a.request("GET", "/me/history")).body.items.length, 1);
+  assert.equal(first.status, 200);
+  await a.request("DELETE", "/me");
+  assert.equal((await s.ctx.store.query("DEMO#demo1", { prefix: "MSG#" })).length, 0);
 });
 
 test("参加回数を隠すと、投稿済みのメッセージからも消える。表示名の変更は他の設定を変えない", async () => {
@@ -335,7 +391,7 @@ test("参加回数を隠すと、投稿済みのメッセージからも消え�
   const b = await member(s);
   await a.checkIn();
   await b.checkIn();
-  await a.request("POST", "/demos/demo1/messages", { location: a.location(), templateId: "kairo" });
+  await a.request("POST", "/demos/demo1/messages", { location: a.location(), text: "カイロがあると嬉しい" });
   const seen = async () => (await b.request("GET", "/demos/demo1/messages")).body.messages[0];
   assert.equal((await seen()).authorDemoCount, 1);
   assert.equal((await a.request("PATCH", "/me", { hideDemoCount: true })).status, 204);
@@ -354,10 +410,10 @@ test("参加していなくても、開催日はメッセージを読んで通�
   const a = await member(s);
   const viewer = await member(s);
   await a.checkIn();
-  const posted = (await a.request("POST", "/demos/demo1/messages", { location: a.location(), templateId: "water" })).body;
+  const posted = (await a.request("POST", "/demos/demo1/messages", { location: a.location(), text: "水があると嬉しい" })).body;
   const list = () => viewer.request("GET", "/demos/demo1/messages");
   assert.deepEqual((await list()).body.messages.map((m: any) => [m.id, m.mine]), [[posted.id, false]]);
-  const post = await viewer.request("POST", "/demos/demo1/messages", { location: viewer.location(), templateId: "water" });
+  const post = await viewer.request("POST", "/demos/demo1/messages", { location: viewer.location(), text: "水があると嬉しい" });
   assert.equal(post.body.code, "not_joined");
   const target = { demoId: "demo1", messageId: posted.id };
   assert.equal((await viewer.request("POST", "/reports", { ...target, reason: "spam" })).status, 202);

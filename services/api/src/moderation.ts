@@ -1,5 +1,5 @@
 // 管理者による制限。本人には知らせない
-import { keys, type History, type Profile } from "./model.ts";
+import { keys, participations, type Profile } from "./model.ts";
 import type { Store } from "./store.ts";
 
 /** 通報されたメッセージの投稿者を調べる。投稿が消えていれば、通報の控えから調べる */
@@ -16,7 +16,7 @@ export async function setRestricted(store: Store, accountId: string, restricted:
   const profile = await store.get<Profile>(keys.device(accountId), "PROFILE");
   if (!profile) throw new Error("アカウントがありません（退会済みの可能性があります）");
   await store.put({ ...profile, restricted });
-  for (const history of await store.query<History>(keys.device(accountId), { prefix: "HISTORY#" })) {
+  for (const history of await participations(store, accountId)) {
     const pk = keys.demo(history.demoId);
     const member = await store.get(pk, `MEMBER#${history.participantId}`);
     if (member) await store.put({ ...member, restricted });

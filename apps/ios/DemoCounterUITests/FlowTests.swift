@@ -49,15 +49,26 @@ final class FlowTests: XCTestCase {
         let joined = app.staticTexts["参加中です"]
         XCTAssertTrue(joined.waitForExistence(timeout: 20), "参加認証できない")
         shot(app, "3-joined")
+        // 取り消して、もう一度参加する
+        app.buttons["参加を取り消す"].tap()
+        sleep(2)
+        shot(app, "3-cancel")
+        // 確認のダイアログが前に出ている間は、元の行のボタンは押せない
+        let confirm = app.buttons.matching(identifier: "参加を取り消す").allElementsBoundByIndex.first { $0.isHittable }
+        XCTAssertNotNil(confirm, "確認が出ない")
+        confirm?.tap()
+        XCTAssertTrue(join.waitForExistence(timeout: 20), "参加を取り消せない")
+        join.tap()
+        XCTAssertTrue(joined.waitForExistence(timeout: 20), "もう一度参加できない")
         dismissSheet(app)
 
         app.tabBars.buttons["タイムライン"].tap()
-        let field = app.textFields["messageField"]
+        let field = app.descendants(matching: .any)["messageField"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
-        field.typeText("Hello")
+        field.typeText("Hello\nWorld")
         app.buttons["送信"].tap()
-        let posted = app.buttons.containing(.staticText, identifier: "Hello").firstMatch
+        let posted = app.buttons.containing(.staticText, identifier: "Hello\nWorld").firstMatch
         XCTAssertTrue(posted.waitForExistence(timeout: 10), "投稿が表示されない")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "送信後にキーボードが閉じない")
         shot(app, "4-timeline")
@@ -78,12 +89,18 @@ final class FlowTests: XCTestCase {
         sleep(8)
         shot(app, "6-map")
 
-        app.buttons["設定"].tap()
-        let toggle = app.switches["参加回数を隠す"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "設定が開かない")
+        // 起動し直して集計を受け取り、ヒートマップと方位磁針を確かめる
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["参加中: 今日のテストデモ"].waitForExistence(timeout: 20))
+        sleep(8)
+        app.windows.firstMatch.rotate(0.8, withVelocity: 1)
+        sleep(3)
+        shot(app, "6-map-rotated")
+
+        app.tabBars.buttons["設定"].tap()
+        XCTAssertTrue(app.switches["参加回数を隠す"].waitForExistence(timeout: 5), "設定が開かない")
         shot(app, "8-settings")
-        dismissSheet(app)
-        XCTAssertTrue(toggle.waitForNonExistence(timeout: 5), "下スワイプで閉じない")
 
         app.tabBars.buttons["参加記録"].tap()
         XCTAssertTrue(app.staticTexts["今日のテストデモ"].waitForExistence(timeout: 5))

@@ -101,15 +101,18 @@ public actor APIClient {
         }
     }
 
-    public func post(demoId: String, template: MessageTemplate?, text: String?, category: MessageCategory? = nil, location: LocationSample) async throws {
+    public func post(demoId: String, text: String, category: MessageCategory, location: LocationSample) async throws {
         struct Body: Encodable {
-            var templateId: String?
-            var text: String?
-            var category: MessageCategory?
+            var text: String
+            var category: MessageCategory
             var location: LocationSample
         }
-        let body = Body(templateId: template?.rawValue, text: text, category: category, location: location)
+        let body = Body(text: text, category: category, location: location)
         let _: Message = try await authorized("POST", "demos/\(demoId)/messages", body: body)
+    }
+
+    public func cancelCheckIn(demoId: String) async throws {
+        _ = try await send("DELETE", "demos/\(demoId)/checkin", token: currentToken())
     }
 
     public func delete(demoId: String, messageId: String) async throws {

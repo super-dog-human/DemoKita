@@ -34,9 +34,10 @@ final class AppModel {
                         appVersion: info["CFBundleShortVersionString"] as? String ?? "0")
     }
 
-    /// 今日参加認証したデモ（複数あれば、最後に参加したもの）
+    /// 参加中のデモ。今日参加したもののうち、いる会場を優先し、どこにもいなければ最後に参加したもの
     var current: Demo? {
-        history.lazy.compactMap { item in self.demos.first { $0.id == item.demoId && $0.isEventDay() } }.first
+        let joined = history.compactMap { item in demos.first { $0.id == item.demoId && $0.isEventDay() } }
+        return joined.first { demo in here.map { demo.distance(to: $0) <= demo.radiusMeters } ?? false } ?? joined.first
     }
 
     var today: [Demo] { demos.filter { $0.isEventDay() } }
@@ -111,14 +112,24 @@ final class AppModel {
         }
     }
 
-    func post(template: MessageTemplate?, text: String?, category: MessageCategory? = nil) async -> Bool {
+    func post(text: String, category: MessageCategory) async -> Bool {
         guard let demo = current else { return false }
         let sent = await perform {
-            try await api.post(demoId: demo.id, template: template, text: text, category: category,
-                               location: try await locate())
+            try await api.post(demoId: demo.id, text: text, category: category, location: try await locate())
         }
         await loadMessages()
         return sent
+    }
+
+    func cancel(_ demo: Demo) async {
+        await perform {
+            busy = true
+            defer { busy = false }
+            try await api.cancelCheckIn(demoId: demo.id)
+            history = try await api.history()
+        }
+        await sendPing()
+        await loadMessages()
     }
 
     func delete(_ message: Message) async {

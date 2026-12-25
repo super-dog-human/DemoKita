@@ -88,8 +88,7 @@ public struct Snapshot: Codable, Sendable {
 
 public struct Message: Codable, Identifiable, Hashable, Sendable {
     public var id: String
-    public var templateId: String?
-    public var text: String?
+    public var text: String
     public var category: MessageCategory
     /// 投稿した時点で、投稿者が参加認証したことのあるデモの数
     /// 投稿者が隠している場合は nil
@@ -103,9 +102,6 @@ public struct Message: Codable, Identifiable, Hashable, Sendable {
 
     public var author: String { label(displayName, authorDemoCount) }
 
-    public var body: String {
-        text ?? MessageTemplate(rawValue: templateId ?? "")?.text ?? "（未対応の定型文です）"
-    }
 }
 
 public struct Profile: Codable, Sendable {
@@ -120,22 +116,6 @@ public enum MessageCategory: String, Codable, CaseIterable, Sendable {
         switch self {
         case .info: "情報"
         case .urgent: "緊急"
-        }
-    }
-}
-
-public enum MessageTemplate: String, CaseIterable, Sendable {
-    case kairo, water, toilet
-    case needHelp = "need_help"
-    case sick
-
-    public var text: String {
-        switch self {
-        case .kairo: "冷えてきたのでカイロがあると嬉しいです"
-        case .water: "水があると嬉しいです"
-        case .toilet: "近くのトイレを教えてください"
-        case .needHelp: "手を貸してください"
-        case .sick: "体調が悪い人がいます"
         }
     }
 }

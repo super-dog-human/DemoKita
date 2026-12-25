@@ -20,7 +20,7 @@ struct MessageDetail: View {
                     Label(message.category.label, systemImage: message.category.symbol)
                         .font(.subheadline.bold())
                         .foregroundStyle(message.category.color)
-                    Text(message.body).font(.title3)
+                    Text(message.text).font(.title3)
                     Text("\(message.author)\(message.mine ? "・自分" : "")・\(message.postedAt.formatted(date: .omitted, time: .shortened))")
                         .font(.footnote)
                         .foregroundStyle(.secondary)

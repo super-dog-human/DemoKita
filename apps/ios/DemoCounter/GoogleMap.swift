@@ -62,18 +62,19 @@ struct GoogleMap: UIViewRepresentable {
         coordinator.drawn = drawn
         map.clear()
 
+        // ヒートマップ。1 人でも見えるように、縮尺に関係なく一定の大きさの丸にし、人数が多いほど大きくする
         for cell in cells {
-            let path = GMSMutablePath()
-            cell.center.square(side: 50).forEach { path.add($0) }
-            let polygon = GMSPolygon(path: path)
-            polygon.fillColor = .systemOrange.withAlphaComponent(min(0.3 + Double(cell.count) * 0.08, 0.85))
-            polygon.strokeWidth = 0
-            polygon.map = map
+            let marker = GMSMarker(position: cell.center.coordinate)
+            marker.icon = ImageRenderer.pin(HeatDot(count: cell.count))
+            marker.groundAnchor = CGPoint(x: 0.5, y: 0.5)
+            marker.isTappable = false
+            marker.zIndex = 0
+            marker.map = map
         }
         for message in messages {
             let marker = GMSMarker(position: message.position.coordinate)
             marker.icon = ImageRenderer.pin(MessagePin(category: message.category))
-            marker.title = "\(message.category.label): \(message.body)"
+            marker.title = "\(message.category.label): \(message.text)"
             marker.userData = message.id
             marker.zIndex = 1
             marker.map = map
@@ -132,6 +133,20 @@ extension ImageRenderer where Content == AnyView {
         let renderer = ImageRenderer(content: AnyView(view))
         renderer.scale = UITraitCollection.current.displayScale
         return renderer.uiImage
+    }
+}
+
+private struct HeatDot: View {
+    var count: Int
+
+    var body: some View {
+        // 1 人でも、現在地の青い点より大きくする
+        let size = min(30 + 8 * log2(Double(max(count, 1))), 72)
+        Circle()
+            .fill(.orange.opacity(min(0.4 + Double(count) * 0.04, 0.75)))
+            .overlay(Circle().stroke(.orange, lineWidth: 1.5))
+            .frame(width: size, height: size)
+            .padding(1)
     }
 }
 

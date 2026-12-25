@@ -30,7 +30,7 @@ final class IntegrationTests: XCTestCase {
         let history = try await a.history()
         XCTAssertEqual(history, [joined])
 
-        try await a.post(demoId: demo.id, template: .kairo, text: nil, location: here())
+        try await a.post(demoId: demo.id, text: "カイロがあると\n嬉しい", category: .info, location: here())
         // 参加していなくても読める
         let c = client()
         let visible = try await c.messages(demoId: demo.id)
@@ -38,7 +38,7 @@ final class IntegrationTests: XCTestCase {
         try await c.deleteAccount()
         let seen = try await b.messages(demoId: demo.id)
         let message = try XCTUnwrap(seen.first { !$0.mine })
-        XCTAssertEqual(message.body, MessageTemplate.kairo.text)
+        XCTAssertEqual(message.text, "カイロがあると\n嬉しい")
         XCTAssertEqual(message.category, .info)
         XCTAssertEqual(message.authorDemoCount, 1)
         try await a.setHideDemoCount(true)
@@ -48,6 +48,11 @@ final class IntegrationTests: XCTestCase {
         XCTAssertTrue(profile.hideDemoCount)
         try await b.report(demoId: demo.id, messageId: message.id, reason: .spam)
         try await a.delete(demoId: demo.id, messageId: message.id)
+
+        try await b.cancelCheckIn(demoId: demo.id)
+        let remaining = try await b.history()
+        XCTAssertTrue(remaining.isEmpty)
+        _ = try await b.checkIn(demoId: demo.id, location: here())
 
         try await a.setDisplayName("テスト")
         try await a.setDisplayName(nil)

@@ -147,6 +147,16 @@ paths:
       - $ref: "#/components/parameters/DemoId"
       - $ref: "#/components/parameters/Platform"
       - $ref: "#/components/parameters/AppVersion"
+    delete:
+      tags: [demos]
+      operationId: cancelCheckIn
+      summary: 参加を取り消す
+      description: |
+        開催日のうちだけ取り消せる。人数、一覧、ヒートマップから除き、認証ログには取り消しの行を書き足す。
+        投稿したメッセージは残る。
+      responses:
+        "204": { description: 取り消した }
+        default: { $ref: "#/components/responses/Error" }
     post:
       tags: [demos]
       operationId: checkIn
@@ -231,28 +241,24 @@ paths:
     post:
       tags: [messages]
       operationId: postMessage
-      summary: 投稿する。templateId か text のどちらか一方を指定する
+      summary: 投稿する
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [location]
+              required: [location, text]
               properties:
-                templateId:
+                text:
                   type: string
-                  enum: [kairo, water, toilet, need_help, sick]
-                  description: need_help と sick は緊急、それ以外は情報
+                  maxLength: 100
+                  description: 改行を含められる。空行の連続は 1 つにまとめる
                 category:
                   type: string
                   enum: [urgent, info]
-                  description: 自由入力の種類。省略時は info。定型文では無視する
-                text: { type: string, maxLength: 100 }
+                  description: 省略時は info
                 location: { $ref: "#/components/schemas/Location" }
-              oneOf:
-                - required: [templateId]
-                - required: [text]
       responses:
         "201":
           description: 投稿したメッセージ
@@ -576,7 +582,6 @@ components:
       required: [id, category, postedAt, position, mine]
       properties:
         id: { type: string }
-        templateId: { type: string }
         category: { type: string, enum: [urgent, info] }
         authorDemoCount:
           type: integer

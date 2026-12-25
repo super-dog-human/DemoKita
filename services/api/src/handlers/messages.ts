@@ -3,29 +3,20 @@ import { ApiError } from "../errors.ts";
 import { cellCenter } from "../geo.ts";
 import { accountId, type Call, newId, noContent, ok } from "../http.ts";
 import { id, invalid, location, parseJson, str } from "../input.ts";
-import { findDemo, type History, isEventDay, keys, type Profile } from "../model.ts";
+import { findDemo, type History, isEventDay, keys, participations, type Profile } from "../model.ts";
 import type { Item } from "../store.ts";
 import { DAY_MS, epochSeconds, jstDate, jstDayEnd, slotOf } from "../time.ts";
 import { profileOf } from "./auth.ts";
 import { joined } from "./demos.ts";
 
 export type Category = "urgent" | "info";
-/** 定型文の種類はサーバーで決める */
-export const TEMPLATES: Record<string, Category> = {
-  kairo: "info",
-  water: "info",
-  toilet: "info",
-  need_help: "urgent",
-  sick: "urgent",
-};
 const MAX_TEXT = 100;
 const POST_INTERVAL_SECONDS = 30;
 const REPORT_DAYS = 30;
 
 export interface Message extends Item {
   id: string;
-  templateId?: string;
-  text?: string;
+  text: string;
   category: Category;
   /** 投稿した時点で参加認証したことのあるデモの数 */
   authorDemoCount: number;
@@ -42,7 +33,6 @@ export interface Message extends Item {
 
 const view = (m: Message, mine: boolean) => ({
   id: m.id,
-  templateId: m.templateId,
   text: m.text,
   category: m.category,
   authorDemoCount: m.hideDemoCount ? undefined : m.authorDemoCount,
@@ -61,6 +51,10 @@ async function findMessage(call: Call, demoId: string, messageId: string): Promi
   return message;
 }
 
+/** このデモで自分が使った参加 ID。取り消した参加の投稿も、自分のものとして扱う */
+const ownIds = async (call: Call, account: string, demoId: string) =>
+  new Set((await participations(call.ctx.store, account)).filter((p) => p.demoId === demoId).map((p) => p.participantId));
+
 /**
  * 読むと通報は、参加していなくてもできる（開催日のうちだけ）。
  * 参加していれば、開催日の後も使える
@@ -69,18 +63,18 @@ async function reader(call: Call, account: string, demoId: string) {
   const demo = await findDemo(call.ctx.store, demoId);
   const history = await call.ctx.store.get<History>(keys.device(account), `HISTORY#${demo.id}`);
   if (!history && !isEventDay(demo, call.ctx.now())) throw new ApiError("not_joined");
-  return { demoId: demo.id, participantId: history?.participantId };
+  return { demoId: demo.id, own: await ownIds(call, account, demo.id) };
 }
 
 export async function listMessages(call: Call) {
   const account = accountId(call);
-  const { demoId, participantId } = await reader(call, account, call.params.demoId);
+  const { demoId, own } = await reader(call, account, call.params.demoId);
   const messages = await call.ctx.store.query<Message>(keys.demo(demoId), { prefix: "MSG#", reverse: true, limit: 50 });
   return ok({
     messages: messages
       // 管理者が制限した人の投稿は、本人にだけ見せる（本人には制限が分からない）
-      .filter((m) => !m.restricted || m.participantId === participantId)
-      .map((m) => view(m, m.participantId === participantId)),
+      .filter((m) => !m.restricted || own.has(m.participantId))
+      .map((m) => view(m, own.has(m.participantId))),
   });
 }
 
@@ -92,13 +86,11 @@ export async function postMessage(call: Call) {
   const at = location(body.location);
   const now = call.ctx.now();
   if (!isEventDay(demo, now)) throw new ApiError("not_event_day");
-  if ((body.templateId === undefined) === (body.text === undefined)) invalid("specify templateId or text");
-  const templateId = body.templateId === undefined ? undefined : str(body.templateId, "templateId");
-  if (templateId && !Object.hasOwn(TEMPLATES, templateId)) invalid("unknown templateId");
   if (body.category !== undefined && body.category !== "urgent" && body.category !== "info") invalid("unknown category");
-  const category = templateId ? TEMPLATES[templateId] : ((body.category as Category | undefined) ?? "info");
-  const text = body.text === undefined ? undefined : str(body.text, "text", 1000).trim();
-  if (text !== undefined && (text.length === 0 || [...text].length > MAX_TEXT)) invalid("invalid text");
+  const category = (body.category as Category | undefined) ?? "info";
+  // 改行は使えるが、空行の連続は 1 つにまとめる
+  const text = str(body.text, "text", 1000).replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (text.length === 0 || [...text].length > MAX_TEXT) invalid("invalid text");
 
   const cooldown = {
     pk: keys.device(account),
@@ -114,7 +106,6 @@ export async function postMessage(call: Call) {
     pk: keys.demo(demo.id),
     sk: messageKey(messageId),
     id: messageId,
-    templateId,
     text,
     category,
     authorDemoCount: joinedDemos.length,
@@ -133,9 +124,11 @@ export async function postMessage(call: Call) {
 
 export async function deleteMessage(call: Call) {
   const account = accountId(call);
-  const history = await joined(call, account, call.params.demoId);
-  const message = await findMessage(call, history.demoId, id(call.params.messageId, "messageId"));
-  if (message.participantId !== history.participantId) throw new ApiError("not_found", "message not found");
+  const demoId = call.params.demoId;
+  const own = await ownIds(call, account, demoId);
+  if (own.size === 0) throw new ApiError("not_joined");
+  const message = await findMessage(call, demoId, id(call.params.messageId, "messageId"));
+  if (!own.has(message.participantId)) throw new ApiError("not_found", "message not found");
   await call.ctx.store.delete(message.pk, message.sk);
   return noContent();
 }
@@ -158,7 +151,7 @@ export async function reportMessage(call: Call) {
       detail,
       // 投稿が消えた後でも制限できるように残す
       authorAccountId: message.accountId,
-      message: { id: message.id, text: message.text, templateId: message.templateId },
+      message: { id: message.id, text: message.text },
       expiresAt: epochSeconds(call.ctx.now() + REPORT_DAYS * DAY_MS),
     },
     { notExists: true },
@@ -166,7 +159,7 @@ export async function reportMessage(call: Call) {
   if (isNew) {
     await call.ctx.notify(
       "DemoCounter: メッセージの通報",
-      JSON.stringify({ demoId, messageId: message.id, reason, detail, text: message.text, templateId: message.templateId }, null, 2),
+      JSON.stringify({ demoId, messageId: message.id, reason, detail, text: message.text }, null, 2),
     );
   }
   return noContent(202);
