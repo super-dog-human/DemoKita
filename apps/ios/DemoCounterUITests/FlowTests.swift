@@ -131,7 +131,6 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(app.switches["参加回数を隠す"].waitForExistence(timeout: 5), "設定が開かない")
         shot(app, "8-settings")
         // 見た目の変更は、地図に戻るとすぐ反映される
-        app.buttons["地図の見た目"].tap()
         app.buttons["ライトグレー"].tap()
         shot(app, "8-styles")
         app.tabBars.buttons["マップ"].tap()

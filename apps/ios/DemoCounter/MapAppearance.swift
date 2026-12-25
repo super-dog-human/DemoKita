@@ -15,12 +15,10 @@ struct MapAppearance: Equatable {
     }
 
     var preset = Preset.standard
-    var traffic = false
     /// 施設（店舗、病院、公園、官公庁など）の名前とアイコン。地図の画面のボタンで切り替える
     var shops = true
 
     @MainActor func apply(to map: GMSMapView) {
-        map.isTrafficEnabled = traffic
         var json: String? = switch preset {
         case .standard: nil
         case .lightGray: MapPresets.lightGray
@@ -37,30 +35,9 @@ struct MapAppearance: Equatable {
 /// 保存している設定
 struct MapSettings: DynamicProperty {
     @AppStorage("mapPreset") var preset = MapAppearance.Preset.standard
-    @AppStorage("mapTraffic") var traffic = false
     @AppStorage("mapShops") var shops = true
 
     var appearance: MapAppearance {
-        MapAppearance(preset: preset, traffic: traffic, shops: shops)
-    }
-}
-
-struct MapAppearanceView: View {
-    private var settings = MapSettings()
-
-    var body: some View {
-        List {
-            Section {
-                Picker("スタイル", selection: settings.$preset) {
-                    ForEach(MapAppearance.Preset.allCases, id: \.self) { Text($0.label) }
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
-            }
-            Section {
-                Toggle("交通状況", isOn: settings.$traffic)
-            }
-        }
-        .navigationTitle("地図の見た目")
+        MapAppearance(preset: preset, shops: shops)
     }
 }
