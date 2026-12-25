@@ -6,14 +6,6 @@ extension MessageCategory {
     var symbol: String { self == .urgent ? "exclamationmark.triangle.fill" : "info.circle.fill" }
 }
 
-extension Message {
-    /// 名前の後ろの数字は、参加認証したことのあるデモの数。隠している人には付かない
-    var author: String {
-        let name = displayName ?? "匿名"
-        return authorDemoCount.map { "\(name)（\($0)）" } ?? name
-    }
-}
-
 struct MessageDetail: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -23,42 +15,45 @@ struct MessageDetail: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
                     Label(message.category.label, systemImage: message.category.symbol)
+                        .font(.subheadline.bold())
                         .foregroundStyle(message.category.color)
-                    Text(message.body)
+                    Text(message.body).font(.title3)
+                    Text("\(message.author)\(message.mine ? "・自分" : "")・\(message.postedAt.formatted(date: .omitted, time: .shortened))")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
-                Section {
-                    LabeledContent("投稿者", value: message.mine ? "\(message.author)・自分" : message.author)
-                    LabeledContent("投稿時刻") { Text(message.postedAt, style: .time) }
-                } footer: {
-                    if message.authorDemoCount != nil {
-                        Text("名前の後ろの数字は、投稿者が参加認証したデモの数です。")
-                    }
-                }
-                Section {
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+            }
+            .navigationTitle("メッセージ")
+            .navigationBarTitleDisplayMode(.inline)
+            // 通報などはめったに使わないので、メニューにまとめる
+            .toolbar {
+                Menu {
                     if message.mine {
-                        Button("削除", role: .destructive) {
+                        Button("削除", systemImage: "trash", role: .destructive) {
                             Task {
                                 await model.delete(message)
                                 dismiss()
                             }
                         }
                     } else {
-                        Button(reported ? "通報しました" : "管理者に通報") { reporting = true }
+                        Button(reported ? "通報しました" : "管理者に通報", systemImage: "flag") { reporting = true }
                             .disabled(reported)
-                        Button("この投稿者をブロック", role: .destructive) {
+                        Button("この投稿者をブロック", systemImage: "hand.raised", role: .destructive) {
                             Task {
                                 await model.block(message)
                                 dismiss()
                             }
                         }
                     }
+                } label: {
+                    Label("その他", systemImage: "ellipsis")
                 }
             }
-            .navigationTitle("メッセージ")
-            .navigationBarTitleDisplayMode(.inline)
             .confirmationDialog("通報の理由", isPresented: $reporting, titleVisibility: .visible) {
                 ForEach(ReportReason.allCases, id: \.self) { reason in
                     Button(reason.label) {

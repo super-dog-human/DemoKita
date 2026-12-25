@@ -67,7 +67,11 @@ export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
   ]);
   const cells = countCells(presence.map((p) => p.cell as Point));
   const participants = members
-    .map((m) => ({ displayName: m.displayName as string | null, joinedAt: m.joinedAt as string }))
+    .map((m) => ({
+      displayName: m.displayName as string | null,
+      demoCount: m.hideDemoCount ? undefined : (m.demoCount as number),
+      joinedAt: m.joinedAt as string,
+    }))
     .sort((a, b) => b.joinedAt.localeCompare(a.joinedAt))
     .slice(0, PARTICIPANT_LIMIT);
   const generatedAt = slotOf(ctx.now());

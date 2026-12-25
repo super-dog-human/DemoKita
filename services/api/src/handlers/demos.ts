@@ -69,6 +69,8 @@ export async function checkIn(call: Call) {
   const joinedAt = slotOf(now);
   const participantId = newId();
   const endOfDemo = jstDayEnd(jstDate(Date.parse(demo.endAt)));
+  // この参加を含めた、参加認証したデモの数
+  const demoCount = (await store.query(keys.device(account), { prefix: "HISTORY#" })).length + 1;
   const history: History = {
     pk: keys.device(account),
     sk: `HISTORY#${demo.id}`,
@@ -85,6 +87,8 @@ export async function checkIn(call: Call) {
         pk,
         sk: `MEMBER#${participantId}`,
         displayName: profile.displayName,
+        demoCount,
+        hideDemoCount: profile.hideDemoCount,
         joinedAt,
         expiresAt: epochSeconds(endOfDemo + DAY_MS),
       },

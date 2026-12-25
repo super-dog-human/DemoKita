@@ -59,10 +59,16 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(posted.waitForExistence(timeout: 10), "投稿が表示されない")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "送信後にキーボードが閉じない")
         shot(app, "4-timeline")
-        XCTAssertTrue(app.staticTexts["匿名さんがデモに参加しました"].firstMatch.waitForExistence(timeout: 10), "参加のお知らせがない")
+        XCTAssertTrue(app.staticTexts["匿名（1）さんがデモに参加しました"].firstMatch.waitForExistence(timeout: 10), "参加のお知らせがない")
         posted.tap()
-        XCTAssertTrue(app.buttons["削除"].waitForExistence(timeout: 5), "メッセージの詳細が開かない")
+        let more = app.buttons["その他"]
+        XCTAssertTrue(more.waitForExistence(timeout: 5), "メッセージの詳細が開かない")
         shot(app, "5-message")
+        more.tap()
+        XCTAssertTrue(app.buttons["削除"].waitForExistence(timeout: 5), "メニューに削除がない")
+        // メニューの外を押して閉じる
+        app.navigationBars["メッセージ"].staticTexts["メッセージ"].tap()
+        XCTAssertTrue(app.buttons["削除"].waitForNonExistence(timeout: 5))
         dismissSheet(app)
 
         app.tabBars.buttons["マップ"].tap()

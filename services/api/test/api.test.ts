@@ -371,6 +371,20 @@ test("参加していなくても、開催日はメッセージを読んで通�
   assert.equal((await a.request("GET", "/demos/demo1/messages")).status, 200, "参加者は後から読める");
 });
 
+test("参加者の一覧にも参加回数を付け、隠した人には付けない", async () => {
+  const s = setup();
+  await seed(s);
+  const a = await member(s);
+  await a.checkIn();
+  const first = async () => {
+    await aggregate(s.ctx);
+    return (await a.request("POST", "/demos/demo1/ping", { location: a.location() })).body.participants[0];
+  };
+  assert.equal((await first()).demoCount, 1);
+  await a.request("PATCH", "/me", { hideDemoCount: true });
+  assert.equal((await first()).demoCount, undefined);
+});
+
 test("表示名の変更と退会", async () => {
   const s = setup();
   await seed(s);

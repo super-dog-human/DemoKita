@@ -588,6 +588,9 @@ components:
             required: [displayName, joinedAt]
             properties:
               displayName: { type: [string, "null"], description: null は匿名 }
+              demoCount:
+                type: integer
+                description: 参加認証したデモの数。本人が隠している場合は省略
               joinedAt: { type: string, format: date-time }
     Message:
       type: object

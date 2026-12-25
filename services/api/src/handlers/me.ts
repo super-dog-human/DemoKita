@@ -31,7 +31,7 @@ export async function updateProfile(call: Call) {
   for (const h of await histories(call, account)) {
     const pk = keys.demo(h.demoId);
     const member = await store.get(pk, `MEMBER#${h.participantId}`);
-    if (member) await store.put({ ...member, displayName });
+    if (member) await store.put({ ...member, displayName, hideDemoCount });
     for (const message of await store.query(pk, { prefix: "MSG#" })) {
       if (message.participantId === h.participantId) await store.put({ ...message, displayName, hideDemoCount });
     }

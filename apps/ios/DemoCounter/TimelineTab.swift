@@ -26,7 +26,7 @@ struct TimelineTab: View {
     private var entries: [Entry] {
         let messages = model.currentMessages.map { Entry(id: $0.id, time: $0.postedAt, content: .message($0)) }
         let joins = (model.snapshot?.participants ?? []).enumerated().map { index, p in
-            Entry(id: "join-\(index)", time: p.joinedAt, content: .join(p.displayName ?? "匿名"))
+            Entry(id: "join-\(index)", time: p.joinedAt, content: .join(p.name))
         }
         return (messages + joins).sorted { $0.time > $1.time }
     }

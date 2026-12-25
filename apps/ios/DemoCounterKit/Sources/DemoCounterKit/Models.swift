@@ -67,8 +67,16 @@ public struct Cell: Codable, Hashable, Sendable {
     public var count: Int
 }
 
+/// 画面に出す名前。参加回数（参加認証したデモの数）は、隠している人には付かない
+private func label(_ name: String?, _ count: Int?) -> String {
+    let name = name ?? "匿名"
+    return count.map { "\(name)（\($0)）" } ?? name
+}
+
 public struct Participant: Codable, Hashable, Sendable {
     public var displayName: String?
+    public var demoCount: Int?
+    public var name: String { label(displayName, demoCount) }
     public var joinedAt: Date
 }
 
@@ -92,6 +100,8 @@ public struct Message: Codable, Identifiable, Hashable, Sendable {
     public var mine: Bool
     /// API の応答にはない。取得した側が入れる
     public var demoId: String?
+
+    public var author: String { label(displayName, authorDemoCount) }
 
     public var body: String {
         text ?? MessageTemplate(rawValue: templateId ?? "")?.text ?? "（未対応の定型文です）"
