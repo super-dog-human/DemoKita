@@ -66,6 +66,8 @@ struct TimelineTab: View {
                     .foregroundStyle(.secondary)
                 }
             }
+            // 余白を押しても開くように、行の幅いっぱいを当たり判定にする
+            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

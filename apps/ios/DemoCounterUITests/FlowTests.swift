@@ -27,13 +27,6 @@ final class FlowTests: XCTestCase {
             }
         }
 
-        let demoPin = app.buttons["demoPin"].firstMatch
-        XCTAssertTrue(demoPin.waitForExistence(timeout: 15), "今日のデモのピンがない")
-        demoPin.tap()
-        let join = app.buttons["join"]
-        XCTAssertTrue(join.waitForExistence(timeout: 10), "デモの詳細が開かない")
-        shot(app, "2-demo")
-        join.tap()
         // システムの許可ダイアログは端末の言語で表示される
         for label in ["アプリの使用中は許可", "Allow While Using App"] {
             let allow = board.buttons[label]
@@ -42,6 +35,13 @@ final class FlowTests: XCTestCase {
                 break
             }
         }
+        let demoPin = app.buttons["demoPin"].firstMatch
+        XCTAssertTrue(demoPin.waitForExistence(timeout: 15), "今日のデモのピンがない")
+        demoPin.tap()
+        let join = app.buttons["join"]
+        XCTAssertTrue(join.waitForExistence(timeout: 10), "デモの詳細が開かない")
+        shot(app, "2-demo")
+        join.tap()
         let joined = app.staticTexts["参加認証しました"]
         XCTAssertTrue(joined.waitForExistence(timeout: 20), "参加認証できない")
         shot(app, "3-joined")

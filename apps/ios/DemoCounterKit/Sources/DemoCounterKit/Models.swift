@@ -20,6 +20,15 @@ public struct Demo: Codable, Identifiable, Hashable, Sendable {
     public var radiusMeters: Double
     public var sourceUrl: String?
 
+    /// 開始地点からの距離（m）。参加できるかの目安で、判定するのはサーバー
+    public func distance(to point: Point) -> Double {
+        let rad = Double.pi / 180
+        let h = pow(sin((point.latitude - startPoint.latitude) * rad / 2), 2)
+            + cos(point.latitude * rad) * cos(startPoint.latitude * rad)
+            * pow(sin((point.longitude - startPoint.longitude) * rad / 2), 2)
+        return 2 * 6_371_000 * asin(sqrt(h))
+    }
+
     /// 開催日（日本時間）かどうか
     public func isEventDay(_ now: Date = .now) -> Bool {
         var calendar = Calendar(identifier: .gregorian)

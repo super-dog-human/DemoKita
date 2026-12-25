@@ -10,6 +10,8 @@ final class AppModel {
     var messages: [Message] = []
     var errorMessage: String?
     var busy = false
+    /// 直近の現在地。地図の表示と、参加ボタンを有効にするかの判断に使う
+    var here: Point?
     /// シートを開いている間は、お知らせをシート側に出す
     var sheetOpen = false
 
@@ -40,6 +42,7 @@ final class AppModel {
 
     /// 画面を開いている間、5 分ごとに更新する
     func run() async {
+        await perform { _ = try await locate() }
         while !Task.isCancelled {
             await refresh()
             await sendPing()
@@ -63,7 +66,7 @@ final class AppModel {
         await perform {
             busy = true
             defer { busy = false }
-            _ = try await api.checkIn(demoId: demo.id, location: try await location.current())
+            _ = try await api.checkIn(demoId: demo.id, location: try await locate())
             history = try await api.history()
         }
         await refresh()
@@ -76,7 +79,18 @@ final class AppModel {
             snapshot = nil
             return
         }
-        await perform { snapshot = try await api.ping(demoId: demo.id, location: try await location.current()) }
+        await perform { snapshot = try await api.ping(demoId: demo.id, location: try await locate()) }
+    }
+
+    /// 失敗しても知らせない。繰り返し呼ぶ場所で使う
+    func updateLocation() async {
+        _ = try? await locate()
+    }
+
+    private func locate() async throws -> LocationSample {
+        let sample = try await location.current()
+        here = Point(latitude: sample.latitude, longitude: sample.longitude)
+        return sample
     }
 
     func loadMessages() async {
@@ -91,7 +105,7 @@ final class AppModel {
         guard let demo = current else { return false }
         let sent = await perform {
             try await api.post(demoId: demo.id, template: template, text: text, category: category,
-                               location: try await location.current())
+                               location: try await locate())
         }
         await loadMessages()
         return sent

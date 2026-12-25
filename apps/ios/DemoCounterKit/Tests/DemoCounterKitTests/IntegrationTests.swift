@@ -49,6 +49,13 @@ final class IntegrationTests: XCTestCase {
         try await b.deleteAccount()
     }
 
+    func testDistanceFromStartPoint() {
+        let demo = Demo(id: "a", title: "t", startAt: .now, endAt: .now,
+                        startPoint: Point(latitude: 35.675888, longitude: 139.744858), radiusMeters: 500)
+        XCTAssertEqual(demo.distance(to: demo.startPoint), 0, accuracy: 0.1)
+        XCTAssertEqual(demo.distance(to: Point(latitude: 35.685888, longitude: 139.744858)), 1112, accuracy: 2)
+    }
+
     func testDecodesDatesWithAndWithoutFraction() throws {
         let json = #"[{"demoId":"a","title":"t","joinedAt":"2027-03-07T03:05:00Z"},{"demoId":"b","title":"t","joinedAt":"2027-03-07T03:05:00.000Z"}]"#
         let items = try APIClient.decoder.decode([Participation].self, from: Data(json.utf8))

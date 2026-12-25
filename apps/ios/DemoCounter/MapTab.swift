@@ -8,6 +8,7 @@ struct MapTab: View {
     @State private var openedDemo: Demo?
     @State private var openedMessage: Message?
     @State private var showingSettings = false
+    @State private var centered = false
 
     /// ピンは投稿から 60 分で消す
     private var pins: [Message] {
@@ -43,6 +44,12 @@ struct MapTab: View {
             }
         }
         .mapControls { MapUserLocationButton() }
+        // 最初に現在地が分かったときだけ、周辺を表示する。以後は利用者の操作を優先する
+        .onChange(of: model.here, initial: true) { _, here in
+            guard !centered, let here else { return }
+            centered = true
+            camera = .region(MKCoordinateRegion(center: here.coordinate, latitudinalMeters: 1500, longitudinalMeters: 1500))
+        }
         .safeAreaInset(edge: .top) {
             HStack {
                 if let demo = model.current {
