@@ -1,7 +1,7 @@
 import type { Context } from "./context.ts";
 import { ApiError } from "./errors.ts";
 import { createChallenge, createSession, registerDevice } from "./handlers/auth.ts";
-import { checkIn, leave, listDemos, ping } from "./handlers/demos.ts";
+import { checkIn, heatmap, leave, listDemos, ping } from "./handlers/demos.ts";
 import { deleteAccount, getProfile, listHistory, updateProfile } from "./handlers/me.ts";
 import { deleteMessage, listMessages, postMessage, reportMessage } from "./handlers/messages.ts";
 import { publicCount, publicHeatmap } from "./handlers/public.ts";
@@ -22,6 +22,7 @@ const routes: [string, string, Handler][] = [
   ["POST", "/demos/{demoId}/checkin", checkIn],
   ["POST", "/demos/{demoId}/leave", leave],
   ["POST", "/demos/{demoId}/ping", ping],
+  ["GET", "/demos/{demoId}/heatmap", authenticated(heatmap)],
   ["GET", "/demos/{demoId}/messages", listMessages],
   ["POST", "/demos/{demoId}/messages", postMessage],
   ["DELETE", "/demos/{demoId}/messages/{messageId}", deleteMessage],

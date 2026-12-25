@@ -117,6 +117,13 @@ public actor APIClient {
         return try await authorized("POST", "demos/\(demoId)/ping", body: Body(location: location))
     }
 
+    /// 開催日のデモの人数の分布。参加していなくても取れる
+    public func heatmap(demoId: String) async throws -> [Cell] {
+        struct Response: Decodable { var cells: [Cell] }
+        let response: Response = try await authorized("GET", "demos/\(demoId)/heatmap")
+        return response.cells
+    }
+
     public func messages(demoId: String) async throws -> [Message] {
         struct Response: Decodable { var messages: [Message] }
         let response: Response = try await authorized("GET", "demos/\(demoId)/messages")

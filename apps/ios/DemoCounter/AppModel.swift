@@ -6,6 +6,10 @@ final class AppModel: ObservableObject {
     @Published var demos: [Demo] = []
     @Published var history: [Participation] = []
     @Published var snapshot: Snapshot?
+    /// 地図に出す人数の分布。参加中のデモと、地図に表示しているデモの分
+    @Published var heatmap: [Cell] = []
+    /// 分布を読み込むデモ。縮尺によらず、地図の表示範囲にあるもの
+    private var heatmapDemoIDs: Set<String> = []
     /// 地図に出すメッセージ。参加中のデモと、地図に表示しているデモの分
     @Published var messages: [Message] = []
     /// 地図を十分に拡大して表示しているデモ
@@ -56,6 +60,7 @@ final class AppModel: ObservableObject {
             await refresh()
             await sendPing()
             await loadMessages()
+            await loadHeatmap()
             try? await Task.sleep(nanoseconds: 300_000_000_000)
         }
     }
@@ -81,6 +86,7 @@ final class AppModel: ObservableObject {
         await refresh()
         await sendPing()
         await loadMessages()
+        await loadHeatmap()
     }
 
     func sendPing() async {
@@ -114,6 +120,24 @@ final class AppModel: ObservableObject {
                 loaded += try await api.messages(demoId: id)
             }
             messages = loaded
+        }
+    }
+
+    func showHeatmap(of ids: Set<String>) async {
+        guard ids != heatmapDemoIDs else { return }
+        heatmapDemoIDs = ids
+        await loadHeatmap()
+    }
+
+    func loadHeatmap() async {
+        var ids = heatmapDemoIDs
+        if let current { ids.insert(current.id) }
+        await perform {
+            var loaded: [Cell] = []
+            for id in ids.sorted() {
+                loaded += try await api.heatmap(demoId: id)
+            }
+            heatmap = loaded
         }
     }
 
@@ -172,6 +196,8 @@ final class AppModel: ObservableObject {
             snapshot = nil
             messages = []
             visibleDemoIDs = []
+            heatmap = []
+            heatmapDemoIDs = []
         }
     }
 

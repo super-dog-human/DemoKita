@@ -221,6 +221,29 @@ paths:
               schema: { $ref: "#/components/schemas/Snapshot" }
         default: { $ref: "#/components/responses/Error" }
 
+  /demos/{demoId}/heatmap:
+    parameters:
+      - $ref: "#/components/parameters/DemoId"
+      - $ref: "#/components/parameters/Platform"
+      - $ref: "#/components/parameters/AppVersion"
+    get:
+      tags: [demos]
+      operationId: getHeatmap
+      summary: 開催日のデモの人数の分布。参加していなくても見られる
+      responses:
+        "200":
+          description: 直近の集計。開催日でなければ空
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cells]
+                properties:
+                  cells:
+                    type: array
+                    items: { $ref: "#/components/schemas/Cell" }
+        default: { $ref: "#/components/responses/Error" }
+
   /demos/{demoId}/messages:
     parameters:
       - $ref: "#/components/parameters/DemoId"

@@ -22,7 +22,7 @@ struct MapTab: View {
         Group {
             if GoogleMap.available {
                 GoogleMap(
-                    cells: showHeatmap ? model.snapshot?.cells ?? [] : [], messages: pins, demos: model.today,
+                    cells: showHeatmap ? model.heatmap : [], messages: pins, demos: model.today,
                     joinedIDs: model.activeIDs, here: model.here, appearance: settings.appearance,
                     onRegion: showMessages, onDemo: { openedDemo = $0 }, onMessage: { openedMessage = $0 },
                     onMyLocation: compose
@@ -37,10 +37,7 @@ struct MapTab: View {
         }
         .safeAreaInset(edge: .top) {
             HStack {
-                if model.current != nil {
-                    // ヒートマップは参加中だけ出るので、切り替えも参加中だけ
-                    toggleButton("ヒートマップ", isOn: $showHeatmap, symbol: showHeatmap ? "flame.fill" : "flame", color: .orange)
-                }
+                toggleButton("ヒートマップ", isOn: $showHeatmap, symbol: showHeatmap ? "flame.fill" : "flame", color: .orange)
                 toggleButton("施設名", isOn: settings.$shops, symbol: settings.shops ? "bag.fill" : "bag", color: .blue)
                 if model.current != nil {
                     // 集計は 5 分ごとなので、最初の集計までは人数を出さない
@@ -91,6 +88,17 @@ struct MapTab: View {
     /// 南北がおよそ 5km 以内の表示なら、画面内のデモのメッセージを読み込む
     private func showMessages(in region: MapRegion) {
         self.region = region
+        // 分布は、画面の中心に近いデモから 20 件まで読み込む
+        let near = model.today
+            .filter {
+                abs($0.startPoint.latitude - region.center.latitude) < region.latitudeSpan
+                    && abs($0.startPoint.longitude - region.center.longitude) < region.longitudeSpan
+            }
+            .sorted {
+                hypot($0.startPoint.latitude - region.center.latitude, $0.startPoint.longitude - region.center.longitude)
+                    < hypot($1.startPoint.latitude - region.center.latitude, $1.startPoint.longitude - region.center.longitude)
+            }
+        Task { await model.showHeatmap(of: Set(near.prefix(20).map(\.id))) }
         zoomedIn = region.latitudeSpan < 0.045
         let visible = model.today.filter {
             zoomedIn && abs($0.startPoint.latitude - region.center.latitude) < region.latitudeSpan

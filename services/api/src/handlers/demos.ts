@@ -171,6 +171,13 @@ export async function leave(call: Call) {
   return ok(participation(left));
 }
 
+/** 開催日のデモの人数の分布。参加していなくても見られる */
+export async function heatmap(call: Call) {
+  const demo = await findDemo(call.ctx.store, call.params.demoId);
+  const snapshot = isEventDay(demo, call.ctx.now()) ? await call.ctx.store.get(keys.demo(demo.id), "SNAPSHOT") : undefined;
+  return ok({ cells: snapshot?.cells ?? [] });
+}
+
 export async function ping(call: Call) {
   const account = accountId(call);
   const demo = await findDemo(call.ctx.store, call.params.demoId);

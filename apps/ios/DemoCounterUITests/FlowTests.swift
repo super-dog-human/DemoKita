@@ -6,14 +6,14 @@ final class FlowTests: XCTestCase {
     @MainActor
     func testJoinAndPost() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-consented", "NO"]
+        app.launchArguments = ["-consentedV2", "NO"]
         app.launch()
         let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
         shot(app, "1-consent")
         XCTAssertTrue(app.buttons["agree"].waitForExistence(timeout: 10))
         app.terminate()
-        app.launchArguments = ["-consented", "YES"]
+        app.launchArguments = ["-consentedV2", "YES"]
         app.launch()
 
         // 実機で LAN の開発サーバーにつなぐときは、初回に許可が要る
@@ -39,6 +39,7 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(demoPin.waitForExistence(timeout: 15), "今日のデモのピンがない")
         sleep(4)
         shot(app, "1-map-before-join")
+        XCTAssertTrue(app.buttons["ヒートマップ"].exists, "参加前にもヒートマップを切り替えられる")
         app.tabBars.buttons["タイムライン"].tap()
         XCTAssertFalse(app.navigationBars["タイムライン"].waitForExistence(timeout: 2), "参加前はタイムラインを選べない")
         demoPin.tap()

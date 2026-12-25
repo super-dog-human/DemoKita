@@ -3,7 +3,7 @@ import SwiftUI
 @main
 struct DemoCounterApp: App {
     @StateObject private var model = AppModel()
-    @AppStorage("consented") private var consented = false
+    @AppStorage("consentedV2") private var consented = false
     @Environment(\.scenePhase) private var phase
 
     init() {
@@ -25,7 +25,11 @@ struct DemoCounterApp: App {
                         if phase == .active { await model.run() }
                     }
             } else {
-                ConsentView { consented = true }
+                ConsentView { name in
+                    consented = true
+                    // 空欄なら変えない。iCloud で引き継いだ名前を消さないため
+                    if !name.isEmpty { Task { await model.setDisplayName(name) } }
+                }
             }
         }
     }

@@ -390,12 +390,17 @@ test("参加していなくても、開催日はメッセージを読んで通�
   assert.deepEqual((await list()).body.messages.map((m: any) => [m.id, m.mine]), [[posted.id, false]]);
   const post = await viewer.request("POST", "/demos/demo1/messages", { location: viewer.location(), text: "水があると嬉しい" });
   assert.equal(post.body.code, "not_joined");
+  await a.request("POST", "/demos/demo1/ping", { location: a.location() });
+  await aggregate(s.ctx);
+  const heat = () => viewer.request("GET", "/demos/demo1/heatmap");
+  assert.deepEqual((await heat()).body.cells.map((c: any) => c.count), [1], "1 人でも、参加していない人に見える");
   const target = { demoId: "demo1", messageId: posted.id };
   assert.equal((await viewer.request("POST", "/reports", { ...target, reason: "spam" })).status, 202);
   s.clock.now = NOON + 86_400_000;
   await viewer.login();
   await a.login();
   assert.equal((await list()).body.code, "not_joined");
+  assert.deepEqual((await heat()).body.cells, [], "開催日の後は出さない");
   assert.equal((await a.request("GET", "/demos/demo1/messages")).status, 200, "参加者は後から読める");
 });
 
