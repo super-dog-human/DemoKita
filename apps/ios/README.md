@@ -33,3 +33,14 @@ API_BASE_URL[config=Debug][sdk=iphoneos*] = http:/$()/（Mac の名前）.local:
 xcrun simctl location booted set 35.6774,139.7462
 xcodebuild -project DemoCounter.xcodeproj -scheme DemoCounter -destination 'platform=iOS Simulator,name=iPhone 17' test
 ```
+
+## Google Maps の API キー
+
+地図には Google Maps SDK for iOS を使う。Google Cloud で「Maps SDK for iOS」を有効にして API キーを作り、`Local.xcconfig` に書く（コミットしない）。
+
+```
+GOOGLE_MAPS_API_KEY = （キー）
+```
+
+キーはアプリに埋め込まれるので、必ず「iOS アプリ」（使うバンドル ID）と「Maps SDK for iOS」に制限する。キーがなければ、地図の代わりに説明を表示する。
+SDK は端末の識別子などを Google に送る（同梱の `PrivacyInfo.xcprivacy` を参照）。

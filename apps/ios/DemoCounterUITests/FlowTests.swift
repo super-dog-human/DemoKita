@@ -35,7 +35,7 @@ final class FlowTests: XCTestCase {
                 break
             }
         }
-        let demoPin = app.buttons["demoPin"].firstMatch
+        let demoPin = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "デモ: ")).firstMatch
         XCTAssertTrue(demoPin.waitForExistence(timeout: 15), "今日のデモのピンがない")
         sleep(4)
         shot(app, "1-map-before-join")

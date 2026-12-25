@@ -8,4 +8,7 @@ API_BASE_URL[config=Release] = https:/$()/api.democounter.jp/v1
 ATTESTATION = dev
 CODE_SIGN_ENTITLEMENTS[config=Release] = DemoCounter.entitlements
 
+// Google Maps の API キー。各自のキーを Local.xcconfig に書く
+GOOGLE_MAPS_API_KEY =
+
 #include? "Local.xcconfig"

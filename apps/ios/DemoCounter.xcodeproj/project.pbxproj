@@ -4,6 +4,9 @@
 	classes = {};
 	objectVersion = 77;
 	objects = {
+		DCA000000000000000000001 = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/googlemaps/ios-maps-sdk"; requirement = {kind = exactVersion; version = 11.4.0; }; };
+		DCA000000000000000000002 = {isa = XCSwiftPackageProductDependency; package = DCA000000000000000000001; productName = GoogleMaps; };
+		DCA000000000000000000003 = {isa = PBXBuildFile; productRef = DCA000000000000000000002; };
 		DC0000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 		DC0000000000000000000005 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DemoCounter.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		DC0000000000000000000011 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DemoCounterUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -15,16 +18,16 @@
 		DC0000000000000000000013 = {isa = XCSwiftPackageProductDependency; productName = DemoCounterKit; };
 		DC0000000000000000000012 = {isa = PBXBuildFile; productRef = DC0000000000000000000013; };
 		DC000000000000000000000A = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-		DC000000000000000000000B = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (DC0000000000000000000012, ); runOnlyForDeploymentPostprocessing = 0; };
+		DC000000000000000000000B = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (DC0000000000000000000012, DCA000000000000000000003, ); runOnlyForDeploymentPostprocessing = 0; };
 		DC000000000000000000000C = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		DC000000000000000000000D = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		DC000000000000000000000E = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		DC000000000000000000000F = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		DC0000000000000000000014 = {isa = PBXContainerItemProxy; containerPortal = DC0000000000000000000001; proxyType = 1; remoteGlobalIDString = DC0000000000000000000006; remoteInfo = DemoCounter; };
 		DC000000000000000000001E = {isa = PBXTargetDependency; target = DC0000000000000000000006; targetProxy = DC0000000000000000000014; };
-		DC0000000000000000000006 = {isa = PBXNativeTarget; buildConfigurationList = DC0000000000000000000016; buildPhases = (DC000000000000000000000A, DC000000000000000000000B, DC000000000000000000000C, ); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (DC0000000000000000000008, ); name = DemoCounter; packageProductDependencies = (DC0000000000000000000013, ); productName = DemoCounter; productReference = DC0000000000000000000005; productType = "com.apple.product-type.application"; };
+		DC0000000000000000000006 = {isa = PBXNativeTarget; buildConfigurationList = DC0000000000000000000016; buildPhases = (DC000000000000000000000A, DC000000000000000000000B, DC000000000000000000000C, ); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (DC0000000000000000000008, ); name = DemoCounter; packageProductDependencies = (DC0000000000000000000013, DCA000000000000000000002, ); productName = DemoCounter; productReference = DC0000000000000000000005; productType = "com.apple.product-type.application"; };
 		DC0000000000000000000007 = {isa = PBXNativeTarget; buildConfigurationList = DC0000000000000000000017; buildPhases = (DC000000000000000000000D, DC000000000000000000000E, DC000000000000000000000F, ); buildRules = (); dependencies = (DC000000000000000000001E, ); fileSystemSynchronizedGroups = (DC0000000000000000000009, ); name = DemoCounterUITests; productName = DemoCounterUITests; productReference = DC0000000000000000000011; productType = "com.apple.product-type.bundle.ui-testing"; };
-		DC0000000000000000000001 = {isa = PBXProject; buildConfigurationList = DC0000000000000000000015; compatibilityVersion = "Xcode 16.0"; developmentRegion = ja; hasScannedForEncodings = 0; knownRegions = (ja, Base, ); mainGroup = DC0000000000000000000002; minimizedProjectReferenceProxies = 1; packageReferences = (DC0000000000000000000010, ); preferredProjectObjectVersion = 77; productRefGroup = DC0000000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (DC0000000000000000000006, DC0000000000000000000007, ); };
+		DC0000000000000000000001 = {isa = PBXProject; buildConfigurationList = DC0000000000000000000015; compatibilityVersion = "Xcode 16.0"; developmentRegion = ja; hasScannedForEncodings = 0; knownRegions = (ja, Base, ); mainGroup = DC0000000000000000000002; minimizedProjectReferenceProxies = 1; packageReferences = (DC0000000000000000000010, DCA000000000000000000001, ); preferredProjectObjectVersion = 77; productRefGroup = DC0000000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (DC0000000000000000000006, DC0000000000000000000007, ); };
 		DC0000000000000000000018 = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = DC0000000000000000000004;
@@ -63,6 +66,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
+				OTHER_LDFLAGS = "-ObjC";
 				TARGETED_DEVICE_FAMILY = 1;
 				CODE_SIGN_STYLE = Automatic;
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "デモの開始地点の近くにいることを確かめ、参加者の分布を表示するために使います。";
@@ -80,6 +84,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
+				OTHER_LDFLAGS = "-ObjC";
 				TARGETED_DEVICE_FAMILY = 1;
 				CODE_SIGN_STYLE = Automatic;
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "デモの開始地点の近くにいることを確かめ、参加者の分布を表示するために使います。";
