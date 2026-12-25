@@ -89,14 +89,14 @@ final class FlowTests: XCTestCase {
         dismissSheet(app)
 
         app.tabBars.buttons["マップ"].tap()
-        XCTAssertTrue(app.staticTexts["参加中: 今日のテストデモ"].waitForExistence(timeout: 10), "マップに切り替わらない")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "参加中：")).firstMatch.waitForExistence(timeout: 10), "総参加人数が出ない")
         sleep(8)
         shot(app, "6-map")
 
         // 起動し直して集計を受け取り、ヒートマップと方位磁針を確かめる
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.staticTexts["参加中: 今日のテストデモ"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "参加中")).firstMatch.waitForExistence(timeout: 20))
         sleep(8)
         app.windows.firstMatch.rotate(0.8, withVelocity: 1)
         sleep(3)

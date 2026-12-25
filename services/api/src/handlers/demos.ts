@@ -111,6 +111,7 @@ export async function checkIn(call: Call) {
         demoCount,
         hideDemoCount: profile.hideDemoCount,
         restricted: profile.restricted,
+        reRegistered: profile.reRegistered,
         joinedAt,
         expiresAt: epochSeconds(endOfDemo + DAY_MS),
       },
@@ -191,6 +192,7 @@ export async function ping(call: Call) {
   const snapshot = await call.ctx.store.get(keys.demo(demo.id), "SNAPSHOT");
   return ok({
     generatedAt: snapshot?.generatedAt ?? new Date(now).toISOString(),
+    total: snapshot?.total ?? 0,
     cells: snapshot?.cells ?? [],
     participants: snapshot?.participants ?? [],
   });

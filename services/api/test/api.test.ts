@@ -267,6 +267,7 @@ test("集計、認証ログの連鎖、確定、公開ヒートマップ", async
   const snapshot = await a.request("POST", "/demos/demo1/ping", { location: a.location() });
   assert.equal(snapshot.body.cells.length, 2, "1 人のマスも出す");
   assert.equal(snapshot.body.participants.length, 2);
+  assert.equal(snapshot.body.total, 2);
 
   const [first, second] = await Promise.all(["000001", "000002"].map((n) => s.logs.get(`logs/demo1/${n}.jsonl`)));
   assert.equal(JSON.parse(second!.split("\n")[0]).previousHash, createHash("sha256").update(first!).digest("hex"));

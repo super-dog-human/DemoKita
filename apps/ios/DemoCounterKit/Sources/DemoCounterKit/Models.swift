@@ -86,6 +86,8 @@ public struct Snapshot: Codable, Sendable {
     public var generatedAt: Date
     public var cells: [Cell]
     public var participants: [Participant]
+    /// このデモの現在までの総参加人数
+    public var total: Int
 }
 
 public struct Message: Codable, Identifiable, Hashable, Sendable {

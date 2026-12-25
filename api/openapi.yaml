@@ -570,9 +570,10 @@ components:
         leftAt: { type: string, format: date-time, description: 参加を終えた時刻（5 分刻み）。参加中は省略 }
     Snapshot:
       type: object
-      required: [generatedAt, cells, participants]
+      required: [generatedAt, total, cells, participants]
       properties:
         generatedAt: { type: string, format: date-time }
+        total: { type: integer, description: このデモの現在までの総参加人数。再登録の端末は除く。5 分ごとに更新 }
         cells:
           type: array
           description: 約 50m 四方のマス。1 人のマスも含む

@@ -84,6 +84,8 @@ export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
     pk,
     sk: "SNAPSHOT",
     generatedAt,
+    // 総参加人数。確定して公開する人数と同じく、再登録の端末は除く
+    total: members.filter((m) => !m.reRegistered).length,
     cells,
     participants,
     expiresAt: epochSeconds(ctx.now() + DAY_MS),

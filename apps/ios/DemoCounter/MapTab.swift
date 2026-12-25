@@ -37,7 +37,7 @@ struct MapTab: View {
         }
         .safeAreaInset(edge: .top) {
             HStack {
-                if let demo = model.current {
+                if model.current != nil {
                     // ヒートマップは参加中だけ出るので、切り替えも参加中だけ
                     Button { showHeatmap.toggle() } label: {
                         Image(systemName: showHeatmap ? "flame.fill" : "flame")
@@ -48,7 +48,8 @@ struct MapTab: View {
                     }
                     .accessibilityLabel("ヒートマップ")
                     .accessibilityValue(showHeatmap ? "表示" : "非表示")
-                    Text("参加中: \(demo.title)")
+                    // 集計は 5 分ごとなので、最初の集計までは人数を出さない
+                    Text(model.snapshot.map { $0.total > 0 ? "参加中：\($0.total.formatted())人" : "参加中" } ?? "参加中")
                         .font(.headline)
                         .lineLimit(1)
                         .padding(8)
