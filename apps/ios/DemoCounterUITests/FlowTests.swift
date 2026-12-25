@@ -118,6 +118,13 @@ final class FlowTests: XCTestCase {
         shot(app, "8-settings")
         // 見た目の変更は、地図に戻るとすぐ反映される
         app.buttons["地図の見た目"].tap()
+        app.buttons["ライトグレー"].tap()
+        shot(app, "8-styles")
+        app.tabBars.buttons["マップ"].tap()
+        sleep(3)
+        shot(app, "9-map-lightgray")
+        app.tabBars.buttons["設定"].tap()
+        app.buttons["自分で調整"].tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "配色")).firstMatch.tap()
         app.buttons["暗い"].tap()
         app.tabBars.buttons["マップ"].tap()

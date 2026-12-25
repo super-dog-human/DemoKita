@@ -3,6 +3,17 @@ import SwiftUI
 
 /// 地図の見た目の設定。端末にだけ保存する
 struct MapAppearance: Equatable {
+    enum Preset: String, CaseIterable {
+        case standard, lightGray, custom
+        var label: String {
+            switch self {
+            case .standard: "標準"
+            case .lightGray: "ライトグレー"
+            case .custom: "自分で調整"
+            }
+        }
+    }
+
     enum Base: String, CaseIterable {
         case normal, satellite, terrain
         var label: String {
@@ -36,6 +47,7 @@ struct MapAppearance: Equatable {
         }
     }
 
+    var preset = Preset.standard
     var base = Base.normal
     var palette = Palette.standard
     var roads = Roads.standard
@@ -87,19 +99,25 @@ struct MapAppearance: Equatable {
     }
 
     @MainActor func apply(to map: GMSMapView) {
-        map.mapType = switch base {
+        map.isTrafficEnabled = traffic
+        // プリセットは地図の種類も含めて固定し、細かい指定は「自分で調整」のときだけ使う
+        map.mapType = switch preset == .custom ? base : .normal {
         case .normal: .normal
         case .satellite: .hybrid
         case .terrain: .terrain
         }
-        map.isTrafficEnabled = traffic
-        let json = (try? JSONSerialization.data(withJSONObject: rules)).map { String(decoding: $0, as: UTF8.self) }
+        let json: String? = switch preset {
+        case .standard: nil
+        case .lightGray: MapPresets.lightGray
+        case .custom: (try? JSONSerialization.data(withJSONObject: rules)).map { String(decoding: $0, as: UTF8.self) }
+        }
         map.mapStyle = json.flatMap { try? GMSMapStyle(jsonString: $0) }
     }
 }
 
 /// 保存している設定
 struct MapSettings: DynamicProperty {
+    @AppStorage("mapPreset") var preset = MapAppearance.Preset.standard
     @AppStorage("mapBase") var base = MapAppearance.Base.normal
     @AppStorage("mapPalette") var palette = MapAppearance.Palette.standard
     @AppStorage("mapRoads") var roads = MapAppearance.Roads.standard
@@ -108,7 +126,7 @@ struct MapSettings: DynamicProperty {
     @AppStorage("mapTraffic") var traffic = false
 
     var appearance: MapAppearance {
-        MapAppearance(base: base, palette: palette, roads: roads, places: places, transit: transit, traffic: traffic)
+        MapAppearance(preset: preset, base: base, palette: palette, roads: roads, places: places, transit: transit, traffic: traffic)
     }
 }
 
@@ -118,19 +136,28 @@ struct MapAppearanceView: View {
     var body: some View {
         List {
             Section {
-                Picker("種類", selection: settings.$base) {
-                    ForEach(MapAppearance.Base.allCases, id: \.self) { Text($0.label) }
+                Picker("スタイル", selection: settings.$preset) {
+                    ForEach(MapAppearance.Preset.allCases, id: \.self) { Text($0.label) }
                 }
-                Picker("配色", selection: settings.$palette) {
-                    ForEach(MapAppearance.Palette.allCases, id: \.self) { Text($0.label) }
-                }
-                Picker("道路", selection: settings.$roads) {
-                    ForEach(MapAppearance.Roads.allCases, id: \.self) { Text($0.label) }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            }
+            if settings.preset == .custom {
+                Section {
+                    Picker("種類", selection: settings.$base) {
+                        ForEach(MapAppearance.Base.allCases, id: \.self) { Text($0.label) }
+                    }
+                    Picker("配色", selection: settings.$palette) {
+                        ForEach(MapAppearance.Palette.allCases, id: \.self) { Text($0.label) }
+                    }
+                    Picker("道路", selection: settings.$roads) {
+                        ForEach(MapAppearance.Roads.allCases, id: \.self) { Text($0.label) }
+                    }
+                    Toggle("施設の名前", isOn: settings.$places)
+                    Toggle("駅と路線", isOn: settings.$transit)
                 }
             }
             Section {
-                Toggle("施設の名前", isOn: settings.$places)
-                Toggle("駅と路線", isOn: settings.$transit)
                 Toggle("交通状況", isOn: settings.$traffic)
             }
         }
