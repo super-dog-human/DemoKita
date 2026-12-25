@@ -5,6 +5,7 @@ import SwiftUI
 struct ComposeView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @State private var text = ""
     @State private var category = MessageCategory.info
     @State private var sending = false
@@ -25,6 +26,10 @@ struct ComposeView: View {
                     ForEach(MessageCategory.allCases, id: \.self) { Text($0.label) }
                 }
                 .pickerStyle(.segmented)
+                // 書いた内容を X の投稿画面に写す。投稿するかは X の側で決める。下書きは残す
+                Button("Xに投稿") { openURL(xPostURL) }
+                    .buttonStyle(.bordered)
+                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 Spacer()
             }
             .padding()
@@ -49,6 +54,15 @@ struct ComposeView: View {
             }
         }
         .halfSheet()
+    }
+
+    /// X の投稿画面を、本文とハッシュタグを入れた状態で開く URL。
+    /// X のアプリがあればアプリで、なければ普段のブラウザで開く
+    private var xPostURL: URL {
+        let body = "\(text.trimmingCharacters(in: .whitespacesAndNewlines))\n#デモカウンター"
+        // 「+」や「&」が本文のまま届くように、英数字以外はすべて符号化する
+        let encoded = body.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
+        return URL(string: "https://x.com/intent/post?text=\(encoded)")!
     }
 
     @ViewBuilder private var field: some View {
