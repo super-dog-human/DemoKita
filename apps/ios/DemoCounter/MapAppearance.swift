@@ -4,10 +4,11 @@ import SwiftUI
 /// 地図の見た目の設定。端末にだけ保存する
 struct MapAppearance: Equatable {
     enum Preset: String, CaseIterable {
-        case standard, lightGray, night
+        case standard, light, lightGray, night
         var label: String {
             switch self {
             case .standard: "標準"
+            case .light: "ライト"
             case .lightGray: "ライトグレー"
             case .night: "ナイトビジョン"
             }
@@ -21,6 +22,7 @@ struct MapAppearance: Equatable {
         map.isTrafficEnabled = traffic
         let json: String? = switch preset {
         case .standard: nil
+        case .light: MapPresets.light
         case .lightGray: MapPresets.lightGray
         case .night: MapPresets.night
         }
