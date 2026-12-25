@@ -16,6 +16,17 @@ final class FlowTests: XCTestCase {
         app.launchArguments = ["-consented", "YES"]
         app.launch()
 
+        // 実機で LAN の開発サーバーにつなぐときは、初回に許可が要る
+        for label in ["許可", "Allow"] {
+            let allow = board.buttons[label]
+            if allow.waitForExistence(timeout: 3) {
+                allow.tap()
+                app.terminate()
+                app.launch()
+                break
+            }
+        }
+
         app.tabBars.buttons["参加記録"].tap()
         let join = app.buttons["join"]
         XCTAssertTrue(join.waitForExistence(timeout: 15), "今日のデモが表示されない")

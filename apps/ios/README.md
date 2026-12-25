@@ -11,7 +11,7 @@ DEVELOPMENT_TEAM = （チーム ID）
 // 無料の Personal Team で試すときは、本番と別のバンドル ID にする
 APP_BUNDLE_ID = （例: com.example.democounter.dev）
 // 実機から Mac の開発サーバーにつなぐとき
-API_BASE_URL[config=Debug] = http:/$()/（Mac の名前）.local:8787/v1
+API_BASE_URL[config=Debug][sdk=iphoneos*] = http:/$()/（Mac の名前）.local:8787/v1
 ```
 
 ## 署名方式
