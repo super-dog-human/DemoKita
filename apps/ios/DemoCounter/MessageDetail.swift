@@ -7,8 +7,11 @@ extension MessageCategory {
 }
 
 extension Message {
-    /// 名前の後ろの数字は、参加認証したことのあるデモの数
-    var author: String { "\(displayName ?? "匿名")（\(authorDemoCount)）" }
+    /// 名前の後ろの数字は、参加認証したことのあるデモの数。隠している人には付かない
+    var author: String {
+        let name = displayName ?? "匿名"
+        return authorDemoCount.map { "\(name)（\($0)）" } ?? name
+    }
 }
 
 struct MessageDetail: View {
@@ -30,7 +33,9 @@ struct MessageDetail: View {
                     LabeledContent("投稿者", value: message.mine ? "\(message.author)・自分" : message.author)
                     LabeledContent("投稿時刻") { Text(message.postedAt, style: .time) }
                 } footer: {
-                    Text("名前の後ろの数字は、投稿者が参加認証したデモの数です。")
+                    if message.authorDemoCount != nil {
+                        Text("名前の後ろの数字は、投稿者が参加認証したデモの数です。")
+                    }
                 }
                 Section {
                     if message.mine {
@@ -54,7 +59,6 @@ struct MessageDetail: View {
             }
             .navigationTitle("メッセージ")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("閉じる") { dismiss() } }
             .confirmationDialog("通報の理由", isPresented: $reporting, titleVisibility: .visible) {
                 ForEach(ReportReason.allCases, id: \.self) { reason in
                     Button(reason.label) {
@@ -67,5 +71,6 @@ struct MessageDetail: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 }

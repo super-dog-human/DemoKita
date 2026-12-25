@@ -321,19 +321,37 @@ paths:
     parameters:
       - $ref: "#/components/parameters/Platform"
       - $ref: "#/components/parameters/AppVersion"
+    get:
+      tags: [me]
+      operationId: getProfile
+      summary: 表示名などの設定を返す
+      responses:
+        "200":
+          description: 現在の設定
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [displayName, hideDemoCount]
+                properties:
+                  displayName: { type: [string, "null"] }
+                  hideDemoCount: { type: boolean }
+        default: { $ref: "#/components/responses/Error" }
     patch:
       tags: [me]
       operationId: updateProfile
-      summary: 表示名を変える。null にすると匿名になる
+      summary: 設定を変える。指定した項目だけが変わる。displayName は null にすると匿名になる
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [displayName]
               properties:
                 displayName: { type: [string, "null"], maxLength: 30 }
+                hideDemoCount:
+                  type: boolean
+                  description: メッセージに参加デモ数を表示しない。投稿済みのメッセージにも反映する
       responses:
         "204": { description: 変更した }
         default: { $ref: "#/components/responses/Error" }
@@ -570,14 +588,14 @@ components:
               joinedAt: { type: string, format: date-time }
     Message:
       type: object
-      required: [id, category, authorDemoCount, postedAt, position, mine]
+      required: [id, category, postedAt, position, mine]
       properties:
         id: { type: string }
         templateId: { type: string }
         category: { type: string, enum: [urgent, info] }
         authorDemoCount:
           type: integer
-          description: 投稿した時点で、投稿者が参加認証したことのあるデモの数
+          description: 投稿した時点で、投稿者が参加認証したことのあるデモの数。投稿者が隠している場合は省略
         text: { type: string }
         displayName: { type: [string, "null"] }
         postedAt: { type: string, format: date-time, description: 5 分刻み }

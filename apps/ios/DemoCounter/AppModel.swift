@@ -133,6 +133,18 @@ final class AppModel {
         return await perform { try await api.setDisplayName(trimmed.isEmpty ? nil : trimmed) }
     }
 
+    func profile() async -> Profile? {
+        var profile: Profile?
+        await perform { profile = try await api.profile() }
+        return profile
+    }
+
+    func setHideDemoCount(_ hidden: Bool) async -> Bool {
+        let saved = await perform { try await api.setHideDemoCount(hidden) }
+        await loadMessages()
+        return saved
+    }
+
     func deleteAccount() async {
         await perform {
             try await api.deleteAccount()

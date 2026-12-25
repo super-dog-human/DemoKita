@@ -2,7 +2,7 @@ import type { Context } from "./context.ts";
 import { ApiError } from "./errors.ts";
 import { createChallenge, createSession, registerDevice } from "./handlers/auth.ts";
 import { checkIn, listDemos, ping } from "./handlers/demos.ts";
-import { deleteAccount, listHistory, updateProfile } from "./handlers/me.ts";
+import { deleteAccount, getProfile, listHistory, updateProfile } from "./handlers/me.ts";
 import { blockAuthor, deleteMessage, listMessages, postMessage, reportMessage } from "./handlers/messages.ts";
 import { publicCount, publicHeatmap } from "./handlers/public.ts";
 import { accountId, type Call, type Request, type Response } from "./http.ts";
@@ -26,6 +26,7 @@ const routes: [string, string, Handler][] = [
   ["DELETE", "/demos/{demoId}/messages/{messageId}", deleteMessage],
   ["POST", "/reports", reportMessage],
   ["POST", "/blocks", blockAuthor],
+  ["GET", "/me", getProfile],
   ["PATCH", "/me", updateProfile],
   ["DELETE", "/me", deleteAccount],
   ["GET", "/me/history", listHistory],

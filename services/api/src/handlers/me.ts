@@ -6,18 +6,35 @@ import { profileOf } from "./auth.ts";
 const histories = (call: Call, account: string) =>
   call.ctx.store.query<History>(keys.device(account), { prefix: "HISTORY#" });
 
+export async function getProfile(call: Call) {
+  const { displayName, hideDemoCount } = await profileOf(call, accountId(call));
+  return ok({ displayName, hideDemoCount });
+}
+
+/** 指定した項目だけを変える */
 export async function updateProfile(call: Call) {
   const account = accountId(call);
-  const { displayName } = parseJson(call.body);
-  const name = displayName === null ? null : str(displayName, "displayName", 100).trim();
-  if (name !== null && (name.length === 0 || [...name].length > 30)) invalid("invalid displayName");
+  const body = parseJson(call.body);
   const profile = await profileOf(call, account);
-  await call.ctx.store.put({ ...profile, displayName: name });
-  // 参加中のデモの一覧にも反映する
+  let { displayName, hideDemoCount } = profile;
+  if (body.displayName !== undefined) {
+    displayName = body.displayName === null ? null : str(body.displayName, "displayName", 100).trim();
+    if (displayName !== null && (displayName.length === 0 || [...displayName].length > 30)) invalid("invalid displayName");
+  }
+  if (body.hideDemoCount !== undefined) {
+    if (typeof body.hideDemoCount !== "boolean") invalid("invalid hideDemoCount");
+    hideDemoCount = body.hideDemoCount as boolean;
+  }
+  const { store } = call.ctx;
+  await store.put({ ...profile, displayName, hideDemoCount });
+  // 参加中のデモの一覧と、投稿済みのメッセージにも反映する
   for (const h of await histories(call, account)) {
     const pk = keys.demo(h.demoId);
-    const member = await call.ctx.store.get(pk, `MEMBER#${h.participantId}`);
-    if (member) await call.ctx.store.put({ ...member, displayName: name });
+    const member = await store.get(pk, `MEMBER#${h.participantId}`);
+    if (member) await store.put({ ...member, displayName });
+    for (const message of await store.query(pk, { prefix: "MSG#" })) {
+      if (message.participantId === h.participantId) await store.put({ ...message, displayName, hideDemoCount });
+    }
   }
   return noContent();
 }

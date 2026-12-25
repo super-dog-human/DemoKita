@@ -28,6 +28,8 @@ export interface Message extends Item {
   category: Category;
   /** 投稿した時点で参加認証したことのあるデモの数 */
   authorDemoCount: number;
+  /** 投稿者が参加回数を隠している */
+  hideDemoCount: boolean;
   displayName: string | null;
   participantId: string;
   postedAt: string;
@@ -39,7 +41,7 @@ const view = (m: Message, mine: boolean) => ({
   templateId: m.templateId,
   text: m.text,
   category: m.category,
-  authorDemoCount: m.authorDemoCount,
+  authorDemoCount: m.hideDemoCount ? undefined : m.authorDemoCount,
   displayName: m.displayName,
   postedAt: m.postedAt,
   position: m.position,
@@ -108,6 +110,7 @@ export async function postMessage(call: Call) {
     text,
     category,
     authorDemoCount: joinedDemos.length,
+    hideDemoCount: profile.hideDemoCount,
     displayName: profile.displayName,
     participantId: history.participantId,
     postedAt: slotOf(now),

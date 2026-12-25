@@ -330,6 +330,26 @@ test("メッセージの種類は、定型文では固定し、自由入力で�
   assert.equal((await post({ text: "x", category: "other" })).code, "invalid_request");
 });
 
+test("参加回数を隠すと、投稿済みのメッセージからも消える。表示名の変更は他の設定を変えない", async () => {
+  const s = setup();
+  await seed(s);
+  const a = await member(s);
+  const b = await member(s);
+  await a.checkIn();
+  await b.checkIn();
+  await a.request("POST", "/demos/demo1/messages", { location: a.location(), templateId: "kairo" });
+  const seen = async () => (await b.request("GET", "/demos/demo1/messages")).body.messages[0];
+  assert.equal((await seen()).authorDemoCount, 1);
+  assert.equal((await a.request("PATCH", "/me", { hideDemoCount: true })).status, 204);
+  assert.equal((await seen()).authorDemoCount, undefined);
+  await a.request("PATCH", "/me", { displayName: "はなこ" });
+  assert.deepEqual((await a.request("GET", "/me")).body, { displayName: "はなこ", hideDemoCount: true });
+  assert.deepEqual([(await seen()).displayName, (await seen()).authorDemoCount], ["はなこ", undefined]);
+  await a.request("PATCH", "/me", { hideDemoCount: false });
+  assert.equal((await seen()).authorDemoCount, 1);
+  assert.equal((await a.request("PATCH", "/me", { hideDemoCount: "yes" })).status, 400);
+});
+
 test("表示名の変更と退会", async () => {
   const s = setup();
   await seed(s);

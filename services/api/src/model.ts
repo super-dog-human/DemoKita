@@ -21,6 +21,7 @@ export interface Profile extends Item {
   counter: number;
   secretHash: string;
   displayName: string | null;
+  hideDemoCount: boolean;
   reRegistered: boolean;
   appVersion: string;
 }

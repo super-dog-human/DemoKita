@@ -122,6 +122,14 @@ public actor APIClient {
         _ = try await send("POST", "blocks", body: Self.encoder.encode(body), token: currentToken())
     }
 
+    public func profile() async throws -> Profile {
+        try await authorized("GET", "me")
+    }
+
+    public func setHideDemoCount(_ hidden: Bool) async throws {
+        _ = try await send("PATCH", "me", body: Self.encoder.encode(["hideDemoCount": hidden]), token: currentToken())
+    }
+
     public func setDisplayName(_ name: String?) async throws {
         // nil は匿名。JSON の null を明示して送る
         let body = try JSONSerialization.data(withJSONObject: ["displayName": name as Any? ?? NSNull()])

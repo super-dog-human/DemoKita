@@ -84,7 +84,8 @@ public struct Message: Codable, Identifiable, Hashable, Sendable {
     public var text: String?
     public var category: MessageCategory
     /// 投稿した時点で、投稿者が参加認証したことのあるデモの数
-    public var authorDemoCount: Int
+    /// 投稿者が隠している場合は nil
+    public var authorDemoCount: Int?
     public var displayName: String?
     public var postedAt: Date
     public var position: Point
@@ -93,6 +94,11 @@ public struct Message: Codable, Identifiable, Hashable, Sendable {
     public var body: String {
         text ?? MessageTemplate(rawValue: templateId ?? "")?.text ?? "（未対応の定型文です）"
     }
+}
+
+public struct Profile: Codable, Sendable {
+    public var displayName: String?
+    public var hideDemoCount: Bool
 }
 
 public enum MessageCategory: String, Codable, CaseIterable, Sendable {

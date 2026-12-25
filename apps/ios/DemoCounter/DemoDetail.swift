@@ -3,7 +3,6 @@ import SwiftUI
 
 struct DemoDetail: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     let demo: Demo
 
     private var distance: Double? { model.here.map { demo.distance(to: $0) } }
@@ -47,9 +46,9 @@ struct DemoDetail: View {
             }
             .navigationTitle("デモの詳細")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("閉じる") { dismiss() } }
         }
         .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
         // 開いている間は、近づいたら押せるようになる
         .task {
             while !Task.isCancelled {

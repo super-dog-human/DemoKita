@@ -13,7 +13,7 @@ struct TimelineTab: View {
             Group {
                 if model.current == nil {
                     ContentUnavailableView("参加認証すると表示されます", systemImage: "lock",
-                                           description: Text("「参加記録」タブから参加してください"))
+                                           description: Text("地図のデモのピンから参加してください"))
                 } else {
                     list
                 }
@@ -22,20 +22,27 @@ struct TimelineTab: View {
         }
     }
 
+    /// メッセージと参加を、新しい順に 1 本に並べる
+    private var entries: [Entry] {
+        let messages = model.messages.map { Entry(id: $0.id, time: $0.postedAt, content: .message($0)) }
+        let joins = (model.snapshot?.participants ?? []).enumerated().map { index, p in
+            Entry(id: "join-\(index)", time: p.joinedAt, content: .join(p.displayName ?? "匿名"))
+        }
+        return (messages + joins).sorted { $0.time > $1.time }
+    }
+
     private var list: some View {
         List {
-            Section("メッセージ") {
-                if model.messages.isEmpty { Text("まだありません").foregroundStyle(.secondary) }
-                ForEach(model.messages) { row($0) }
-            }
             Section {
-                ForEach(Array((model.snapshot?.participants ?? []).enumerated()), id: \.offset) { _, p in
-                    LabeledContent(p.displayName ?? "匿名") { Text(p.joinedAt, style: .time) }
+                if entries.isEmpty { Text("まだありません").foregroundStyle(.secondary) }
+                ForEach(entries) { entry in
+                    switch entry.content {
+                    case .message(let message): row(message)
+                    case .join(let name): joinRow(name, at: entry.time)
+                    }
                 }
-            } header: {
-                Text("参加者")
             } footer: {
-                Text("参加者の一覧と地図の分布は、5分ごとに更新されます。")
+                Text("参加のお知らせは、5分ごとに更新されます。")
             }
         }
         .scrollDismissesKeyboard(.immediately)
@@ -48,6 +55,16 @@ struct TimelineTab: View {
     private func reload() async {
         await model.sendPing()
         await model.loadMessages()
+    }
+
+    private func joinRow(_ name: String, at time: Date) -> some View {
+        HStack(alignment: .top) {
+            Image(systemName: "person.fill.checkmark").foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(name)さんがデモに参加しました").foregroundStyle(.secondary)
+                Text(time, style: .time).font(.caption).foregroundStyle(.secondary)
+            }
+        }
     }
 
     private func row(_ message: Message) -> some View {
@@ -111,4 +128,15 @@ struct TimelineTab: View {
         .padding()
         .background(.bar)
     }
+}
+
+private struct Entry: Identifiable {
+    enum Content {
+        case message(Message)
+        case join(String)
+    }
+
+    let id: String
+    let time: Date
+    let content: Content
 }

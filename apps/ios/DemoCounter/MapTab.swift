@@ -19,9 +19,6 @@ struct MapTab: View {
         Map(position: $camera) {
             UserAnnotation()
             ForEach(model.today) { demo in
-                MapCircle(center: demo.startPoint.coordinate, radius: demo.radiusMeters)
-                    .foregroundStyle(.purple.opacity(0.08))
-                    .stroke(.purple, lineWidth: 1)
                 Annotation(demo.title, coordinate: demo.startPoint.coordinate, anchor: .bottom) {
                     Button { openedDemo = demo } label: {
                         pin("megaphone.fill", color: .purple)
@@ -68,7 +65,7 @@ struct MapTab: View {
         }
         .sheet(item: $openedDemo) { DemoDetail(demo: $0).sheetContent() }
         .sheet(item: $openedMessage) { MessageDetail(message: $0).sheetContent() }
-        .sheet(isPresented: $showingSettings) { SettingsView().sheetContent() }
+        .sheet(isPresented: $showingSettings) { SettingsView().presentationDragIndicator(.visible).sheetContent() }
         .task {
             await model.sendPing()
             await model.loadMessages()

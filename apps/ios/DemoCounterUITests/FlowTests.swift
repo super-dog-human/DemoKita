@@ -45,7 +45,7 @@ final class FlowTests: XCTestCase {
         let joined = app.staticTexts["参加認証しました"]
         XCTAssertTrue(joined.waitForExistence(timeout: 20), "参加認証できない")
         shot(app, "3-joined")
-        app.buttons["閉じる"].tap()
+        dismissSheet(app)
 
         app.tabBars.buttons["タイムライン"].tap()
         let field = app.textFields["messageField"]
@@ -57,19 +57,35 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(posted.waitForExistence(timeout: 10), "投稿が表示されない")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "送信後にキーボードが閉じない")
         shot(app, "4-timeline")
+        XCTAssertTrue(app.staticTexts["匿名さんがデモに参加しました"].firstMatch.waitForExistence(timeout: 10), "参加のお知らせがない")
         posted.tap()
         XCTAssertTrue(app.buttons["削除"].waitForExistence(timeout: 5), "メッセージの詳細が開かない")
         shot(app, "5-message")
-        app.buttons["閉じる"].tap()
+        dismissSheet(app)
 
         app.tabBars.buttons["マップ"].tap()
         XCTAssertTrue(app.staticTexts["参加中: 今日のテストデモ"].waitForExistence(timeout: 10), "マップに切り替わらない")
         sleep(8)
         shot(app, "6-map")
 
+        app.buttons["設定"].tap()
+        let toggle = app.switches["参加回数を隠す"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "設定が開かない")
+        shot(app, "8-settings")
+        dismissSheet(app)
+        XCTAssertTrue(toggle.waitForNonExistence(timeout: 5), "下スワイプで閉じない")
+
         app.tabBars.buttons["参加記録"].tap()
         XCTAssertTrue(app.staticTexts["今日のテストデモ"].waitForExistence(timeout: 5))
         shot(app, "7-record")
+    }
+
+    /// シートの上端を下へ引いて閉じる
+    @MainActor
+    private func dismissSheet(_ app: XCUIApplication) {
+        let bar = app.navigationBars.allElementsBoundByIndex.last!
+        bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
     }
 
     @MainActor
