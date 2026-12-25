@@ -1,0 +1,277 @@
+import Foundation
+
+public struct APIError: Error, Equatable, LocalizedError {
+    public var status: Int
+    public var code: String
+
+    public var errorDescription: String? {
+        switch code {
+        case "not_event_day": "このデモの開催日ではありません"
+        case "outside_area": "開始地点から 500m 以内で参加してください"
+        case "low_accuracy": "位置の精度が足りません。空の見える場所でもう一度お試しください"
+        case "stale_location": "位置の取得に時間がかかりました。端末の時刻を確認してもう一度お試しください"
+        case "simulated_location": "シミュレートされた位置では参加できません"
+        case "rate_limited": "投稿の間隔が短すぎます。少し待ってください"
+        case "upgrade_required": "アプリを最新版に更新してください"
+        case "not_joined": "参加認証後に利用できます"
+        case "not_found": "見つかりませんでした"
+        default: "通信に失敗しました（\(code)）"
+        }
+    }
+}
+
+private struct Credentials: Codable {
+    var accountId: String
+    var recoverySecret: String
+    var keyId: String
+}
+
+private struct Token: Codable {
+    var token: String
+    var expiresAt: Date
+}
+
+/// 端末の登録とトークンの更新は、必要になったときに自動で行う
+public actor APIClient {
+    private let baseURL: URL
+    private let attestor: Attestor
+    private let store: SecretStore
+    private let session: URLSession
+    private let appVersion: String
+    private var token: Token?
+    private var signingIn: Task<Token, Error>?
+
+    public init(baseURL: URL, attestor: Attestor, store: SecretStore, appVersion: String, session: URLSession = .shared) {
+        self.baseURL = baseURL
+        self.attestor = attestor
+        self.store = store
+        self.appVersion = appVersion
+        self.session = session
+    }
+
+    static let encoder: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        return encoder
+    }()
+
+    static let decoder: JSONDecoder = {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let text = try decoder.singleValueContainer().decode(String.self)
+            // サーバーは秒の小数があるものとないものの両方を返す
+            let style = Date.ISO8601FormatStyle(includingFractionalSeconds: text.contains("."))
+            return try style.parse(text)
+        }
+        return decoder
+    }()
+
+    // MARK: - 公開する操作
+
+    public func demos(from: String, to: String) async throws -> [Demo] {
+        struct Response: Decodable { var demos: [Demo] }
+        let response: Response = try await authorized("GET", "demos?from=\(from)&to=\(to)")
+        return response.demos
+    }
+
+    public func checkIn(demoId: String, location: LocationSample) async throws -> Participation {
+        struct Body: Encodable {
+            var challenge: String
+            var demoId: String
+            var location: LocationSample
+        }
+        let token = try await currentToken()
+        return try await signed("demos/\(demoId)/checkin", token: token) {
+            Body(challenge: $0, demoId: demoId, location: location)
+        }
+    }
+
+    public func ping(demoId: String, location: LocationSample) async throws -> Snapshot {
+        struct Body: Encodable { var location: LocationSample }
+        return try await authorized("POST", "demos/\(demoId)/ping", body: Body(location: location))
+    }
+
+    public func messages(demoId: String) async throws -> [Message] {
+        struct Response: Decodable { var messages: [Message] }
+        let response: Response = try await authorized("GET", "demos/\(demoId)/messages")
+        return response.messages
+    }
+
+    public func post(demoId: String, template: MessageTemplate?, text: String?, location: LocationSample) async throws {
+        struct Body: Encodable {
+            var templateId: String?
+            var text: String?
+            var location: LocationSample
+        }
+        let body = Body(templateId: template?.rawValue, text: text, location: location)
+        let _: Message = try await authorized("POST", "demos/\(demoId)/messages", body: body)
+    }
+
+    public func delete(demoId: String, messageId: String) async throws {
+        _ = try await send("DELETE", "demos/\(demoId)/messages/\(messageId)", token: currentToken())
+    }
+
+    public func report(demoId: String, messageId: String, reason: ReportReason) async throws {
+        let body = ["demoId": demoId, "messageId": messageId, "reason": reason.rawValue]
+        _ = try await send("POST", "reports", body: Self.encoder.encode(body), token: currentToken())
+    }
+
+    public func block(demoId: String, messageId: String) async throws {
+        let body = ["demoId": demoId, "messageId": messageId]
+        _ = try await send("POST", "blocks", body: Self.encoder.encode(body), token: currentToken())
+    }
+
+    public func setDisplayName(_ name: String?) async throws {
+        // nil は匿名。JSON の null を明示して送る
+        let body = try JSONSerialization.data(withJSONObject: ["displayName": name as Any? ?? NSNull()])
+        _ = try await send("PATCH", "me", body: body, token: currentToken())
+    }
+
+    public func history() async throws -> [Participation] {
+        struct Response: Decodable { var items: [Participation] }
+        let response: Response = try await authorized("GET", "me/history")
+        return response.items
+    }
+
+    public func deleteAccount() async throws {
+        _ = try await send("DELETE", "me", token: currentToken())
+        store.set(nil, for: "credentials")
+        store.set(nil, for: "token")
+        token = nil
+    }
+
+    // MARK: - 認証
+
+    private var credentials: Credentials? {
+        get { store.data(for: "credentials").flatMap { try? Self.decoder.decode(Credentials.self, from: $0) } }
+    }
+
+    private func save(_ credentials: Credentials) throws {
+        store.set(try Self.encoder.encode(credentials), for: "credentials")
+    }
+
+    private func currentToken() async throws -> String {
+        if token == nil {
+            token = store.data(for: "token").flatMap { try? Self.decoder.decode(Token.self, from: $0) }
+        }
+        if let token, token.expiresAt > Date.now.addingTimeInterval(30) { return token.token }
+        // 同時に呼ばれても、登録とログインは 1 回だけにする
+        if let signingIn { return try await signingIn.value.token }
+        let task = Task { try await signIn() }
+        signingIn = task
+        defer { signingIn = nil }
+        let new = try await task.value
+        token = new
+        store.set(try Self.encoder.encode(new), for: "token")
+        return new.token
+    }
+
+    private func signIn() async throws -> Token {
+        if credentials == nil { try await register(recovering: nil) }
+        do {
+            return try await createSession()
+        } catch AttestorError.keyUnavailable {
+            try await register(recovering: credentials)
+            return try await createSession()
+        } catch let error as APIError where error.code == "invalid_proof" {
+            // サーバー側にアカウントがない（退会済み、開発サーバーの再起動など）。作り直す
+            store.set(nil, for: "credentials")
+            try await register(recovering: nil)
+            return try await createSession()
+        }
+    }
+
+    private func createSession() async throws -> Token {
+        struct Body: Encodable {
+            var challenge: String
+            var accountId: String
+        }
+        guard let accountId = credentials?.accountId else { throw AttestorError.keyUnavailable }
+        return try await signed("sessions", token: nil) { Body(challenge: $0, accountId: accountId) }
+    }
+
+    private func register(recovering old: Credentials?) async throws {
+        struct Recovery: Encodable {
+            var accountId: String
+            var secret: String
+        }
+        struct Body: Encodable {
+            var challenge: String
+            var provider: String
+            var keyId: String
+            var attestation: String
+            var deviceToken: String?
+            var recovery: Recovery?
+        }
+        struct Response: Decodable {
+            var accountId: String
+            var recoverySecret: String
+        }
+        let challenge = try await newChallenge()
+        let key = try await attestor.register(challenge: challenge)
+        let body = Body(
+            challenge: challenge, provider: attestor.provider, keyId: key.keyId,
+            attestation: key.attestation.base64EncodedString(), deviceToken: await attestor.deviceToken(),
+            recovery: old.map { Recovery(accountId: $0.accountId, secret: $0.recoverySecret) })
+        let data = try await send("POST", "devices", body: Self.encoder.encode(body))
+        let response = try Self.decoder.decode(Response.self, from: data)
+        try save(Credentials(accountId: response.accountId, recoverySecret: response.recoverySecret, keyId: key.keyId))
+    }
+
+    private func newChallenge() async throws -> String {
+        struct Response: Decodable { var challenge: String }
+        return try Self.decoder.decode(Response.self, from: await send("POST", "challenge")).challenge
+    }
+
+    // MARK: - 通信
+
+    private func signed<Body: Encodable, Result: Decodable>(
+        _ path: String, token: String?, _ makeBody: (String) -> Body
+    ) async throws -> Result {
+        let body = try Self.encoder.encode(makeBody(try await newChallenge()))
+        guard let keyId = credentials?.keyId else { throw AttestorError.keyUnavailable }
+        let proof = try await attestor.sign(body: body, keyId: keyId)
+        let data = try await send("POST", path, body: body, token: token, proof: proof.base64EncodedString())
+        return try Self.decoder.decode(Result.self, from: data)
+    }
+
+    private func authorized<Result: Decodable>(_ method: String, _ path: String) async throws -> Result {
+        try Self.decoder.decode(Result.self, from: await withFreshToken { try await self.send(method, path, token: $0) })
+    }
+
+    private func authorized<Body: Encodable, Result: Decodable>(_ method: String, _ path: String, body: Body) async throws -> Result {
+        let encoded = try Self.encoder.encode(body)
+        return try Self.decoder.decode(Result.self, from: await withFreshToken {
+            try await self.send(method, path, body: encoded, token: $0)
+        })
+    }
+
+    /// トークンがサーバーに拒否されたら、一度だけ取り直す
+    private func withFreshToken(_ request: (String) async throws -> Data) async throws -> Data {
+        do {
+            return try await request(try await currentToken())
+        } catch let error as APIError where error.code == "invalid_proof" {
+            token = nil
+            store.set(nil, for: "token")
+            return try await request(try await currentToken())
+        }
+    }
+
+    private func send(_ method: String, _ path: String, body: Data? = nil, token: String? = nil, proof: String? = nil) async throws -> Data {
+        var request = URLRequest(url: URL(string: "\(baseURL.absoluteString)/\(path)")!, timeoutInterval: 15)
+        request.httpMethod = method
+        request.httpBody = body
+        request.setValue("ios", forHTTPHeaderField: "X-Platform")
+        request.setValue(appVersion, forHTTPHeaderField: "X-App-Version")
+        if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let proof { request.setValue(proof, forHTTPHeaderField: "X-Integrity-Proof") }
+        let (data, response) = try await session.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else {
+            struct Failure: Decodable { var code: String }
+            throw APIError(status: status, code: (try? Self.decoder.decode(Failure.self, from: data))?.code ?? "http_\(status)")
+        }
+        return data
+    }
+}

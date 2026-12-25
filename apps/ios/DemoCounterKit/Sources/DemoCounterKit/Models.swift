@@ -1,0 +1,112 @@
+import Foundation
+
+// api/openapi.yaml の型
+
+public struct Point: Codable, Hashable, Sendable {
+    public var latitude: Double
+    public var longitude: Double
+    public init(latitude: Double, longitude: Double) {
+        self.latitude = latitude
+        self.longitude = longitude
+    }
+}
+
+public struct Demo: Codable, Identifiable, Hashable, Sendable {
+    public var id: String
+    public var title: String
+    public var startAt: Date
+    public var endAt: Date
+    public var startPoint: Point
+    public var radiusMeters: Double
+    public var sourceUrl: String?
+
+    /// 開催日（日本時間）かどうか
+    public func isEventDay(_ now: Date = .now) -> Bool {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        let today = calendar.startOfDay(for: now)
+        return today >= calendar.startOfDay(for: startAt) && today <= calendar.startOfDay(for: endAt)
+    }
+}
+
+public struct LocationSample: Codable, Sendable {
+    public var latitude: Double
+    public var longitude: Double
+    public var horizontalAccuracy: Double
+    public var capturedAt: Date
+    public var simulated: Bool
+    public var externalAccessory: Bool
+    public init(latitude: Double, longitude: Double, horizontalAccuracy: Double, capturedAt: Date, simulated: Bool, externalAccessory: Bool) {
+        self.latitude = latitude
+        self.longitude = longitude
+        self.horizontalAccuracy = horizontalAccuracy
+        self.capturedAt = capturedAt
+        self.simulated = simulated
+        self.externalAccessory = externalAccessory
+    }
+}
+
+public struct Participation: Codable, Identifiable, Hashable, Sendable {
+    public var demoId: String
+    public var title: String
+    public var joinedAt: Date
+    public var id: String { demoId }
+}
+
+public struct Cell: Codable, Hashable, Sendable {
+    public var center: Point
+    public var count: Int
+}
+
+public struct Participant: Codable, Hashable, Sendable {
+    public var displayName: String?
+    public var joinedAt: Date
+}
+
+public struct Snapshot: Codable, Sendable {
+    public var generatedAt: Date
+    public var cells: [Cell]
+    public var participants: [Participant]
+}
+
+public struct Message: Codable, Identifiable, Hashable, Sendable {
+    public var id: String
+    public var templateId: String?
+    public var text: String?
+    public var displayName: String?
+    public var postedAt: Date
+    public var position: Point
+    public var mine: Bool
+
+    public var body: String {
+        text ?? MessageTemplate(rawValue: templateId ?? "")?.text ?? "（未対応の定型文です）"
+    }
+}
+
+public enum MessageTemplate: String, CaseIterable, Sendable {
+    case kairo, water, toilet
+    case needHelp = "need_help"
+
+    public var text: String {
+        switch self {
+        case .kairo: "冷えてきたのでカイロがあると嬉しいです"
+        case .water: "水があると嬉しいです"
+        case .toilet: "近くのトイレを教えてください"
+        case .needHelp: "手を貸してください"
+        }
+    }
+}
+
+public enum ReportReason: String, CaseIterable, Sendable {
+    case spam, harassment, other
+    case personalInfo = "personal_info"
+
+    public var label: String {
+        switch self {
+        case .spam: "宣伝・迷惑な投稿"
+        case .harassment: "嫌がらせ"
+        case .personalInfo: "個人情報が含まれる"
+        case .other: "その他"
+        }
+    }
+}

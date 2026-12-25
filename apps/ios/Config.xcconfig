@@ -1,0 +1,11 @@
+// チーム ID などの個人の設定は Local.xcconfig に書く（コミットしない）
+APP_BUNDLE_ID = jp.democounter.app
+
+API_BASE_URL[config=Debug] = http:/$()/127.0.0.1:8787/v1
+API_BASE_URL[config=Release] = https:/$()/api.democounter.jp/v1
+
+// Debug は開発用の署名方式。有料の Apple Developer Program があれば appattest にできる
+ATTESTATION = dev
+CODE_SIGN_ENTITLEMENTS[config=Release] = DemoCounter.entitlements
+
+#include? "Local.xcconfig"

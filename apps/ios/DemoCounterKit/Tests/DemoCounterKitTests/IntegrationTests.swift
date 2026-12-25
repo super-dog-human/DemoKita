@@ -1,0 +1,55 @@
+import XCTest
+@testable import DemoCounterKit
+
+/// ローカル開発サーバーを相手にした結合テスト。
+///   cd services/api && ALLOW_SIMULATED=1 DEMOS=<今日のデモ> npm run dev
+///   DEMOCOUNTER_URL=http://127.0.0.1:8787/v1 swift test
+final class IntegrationTests: XCTestCase {
+    func testJoinPostReportAndDelete() async throws {
+        guard let text = ProcessInfo.processInfo.environment["DEMOCOUNTER_URL"], let url = URL(string: text) else {
+            throw XCTSkip("DEMOCOUNTER_URL がないので省略")
+        }
+        func client() -> APIClient {
+            let store = MemorySecretStore()
+            return APIClient(baseURL: url, attestor: DevAttestor(store: store), store: store, appVersion: "1.0")
+        }
+        let a = client(), b = client()
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        formatter.timeZone = TimeZone(identifier: "Asia/Tokyo")
+        let today = formatter.string(from: .now)
+        let demos = try await a.demos(from: today, to: today)
+        let demo = try XCTUnwrap(demos.first)
+        func here() -> LocationSample {
+            LocationSample(latitude: demo.startPoint.latitude, longitude: demo.startPoint.longitude,
+                           horizontalAccuracy: 5, capturedAt: .now, simulated: false, externalAccessory: false)
+        }
+
+        let joined = try await a.checkIn(demoId: demo.id, location: here())
+        _ = try await b.checkIn(demoId: demo.id, location: here())
+        let history = try await a.history()
+        XCTAssertEqual(history, [joined])
+
+        try await a.post(demoId: demo.id, template: .kairo, text: nil, location: here())
+        let seen = try await b.messages(demoId: demo.id)
+        let message = try XCTUnwrap(seen.first { !$0.mine })
+        XCTAssertEqual(message.body, MessageTemplate.kairo.text)
+        try await b.report(demoId: demo.id, messageId: message.id, reason: .spam)
+        try await b.block(demoId: demo.id, messageId: message.id)
+        let afterBlock = try await b.messages(demoId: demo.id)
+        XCTAssertFalse(afterBlock.contains { $0.id == message.id })
+        try await a.delete(demoId: demo.id, messageId: message.id)
+
+        try await a.setDisplayName("テスト")
+        try await a.setDisplayName(nil)
+        _ = try await a.ping(demoId: demo.id, location: here())
+        try await a.deleteAccount()
+        try await b.deleteAccount()
+    }
+
+    func testDecodesDatesWithAndWithoutFraction() throws {
+        let json = #"[{"demoId":"a","title":"t","joinedAt":"2027-03-07T03:05:00Z"},{"demoId":"b","title":"t","joinedAt":"2027-03-07T03:05:00.000Z"}]"#
+        let items = try APIClient.decoder.decode([Participation].self, from: Data(json.utf8))
+        XCTAssertEqual(items[0].joinedAt, items[1].joinedAt)
+    }
+}
