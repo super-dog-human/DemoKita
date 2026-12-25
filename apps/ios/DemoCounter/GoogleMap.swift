@@ -66,6 +66,7 @@ struct GoogleMap: UIViewRepresentable {
         coordinator.drawn = drawn
         map.clear()
         coordinator.messageMarkers = []
+        coordinator.demoMarkers = []
 
         if !cells.isEmpty {
             HeatmapLayer(cells: cells).map = map
@@ -80,15 +81,15 @@ struct GoogleMap: UIViewRepresentable {
             coordinator.messageMarkers.append(marker)
         }
         // デモのピンは手前に置いて、メッセージに隠れないようにする
-        for demo in demos {
+        coordinator.demoMarkers = demos.map { demo in
             let marker = GMSMarker(position: demo.startPoint.coordinate)
-            marker.icon = PinImage.demo(title: demo.title, joined: joinedIDs.contains(demo.id))
-            marker.groundAnchor = CGPoint(x: 0.5, y: PinImage.anchorHeight / (marker.icon?.size.height ?? PinImage.anchorHeight))
             marker.title = "\(joinedIDs.contains(demo.id) ? "参加中の" : "")デモ: \(demo.title)"
             marker.userData = demo.id
             marker.zIndex = 2
             marker.map = map
+            return marker
         }
+        coordinator.styleDemos(on: map)
         coordinator.spreadMessages(on: map)
     }
 
@@ -105,16 +106,39 @@ struct GoogleMap: UIViewRepresentable {
         var appearance: MapAppearance?
         var centered = false
         var messageMarkers: [GMSMarker] = []
+        var demoMarkers: [GMSMarker] = []
+        /// 拡大しているときは、デモのピンを小さくして、下のヒートマップが見えるようにする
+        private var compact = false
+
+        /// 縮尺に合わせて、デモのピンの絵を選ぶ
+        func styleDemos(on map: GMSMapView) {
+            compact = map.camera.zoom >= 16
+            for marker in demoMarkers {
+                guard let demo = parent.demos.first(where: { $0.id == marker.userData as? String }) else { continue }
+                let joined = parent.joinedIDs.contains(demo.id)
+                if compact {
+                    // 開始地点の真上に置いて、地点そのものは隠さない
+                    marker.icon = PinImage.smallDemo(joined: joined)
+                    marker.groundAnchor = CGPoint(x: 0.5, y: 1)
+                } else {
+                    let icon = PinImage.demo(title: demo.title, joined: joined)
+                    marker.icon = icon
+                    marker.groundAnchor = CGPoint(x: 0.5, y: PinImage.anchorHeight / icon.size.height)
+                }
+            }
+        }
 
         init(_ parent: GoogleMap) { self.parent = parent }
 
         /// メッセージのピンが、デモのピンやほかのメッセージに重なるときは、画面上で横にずらす。
         /// 地図上の位置は変えず、アイコンの置き方だけを変える
         func spreadMessages(on map: GMSMapView) {
-            // デモのピン（四角と名前）が占める範囲
+            // デモのピン（拡大時は小さな四角、それ以外は四角と名前）が占める範囲
             let demoAreas = parent.demos.map { demo in
                 let point = map.projection.point(for: demo.startPoint.coordinate)
-                return CGRect(x: point.x - 34, y: point.y - PinImage.anchorHeight, width: 68, height: PinImage.anchorHeight + 22)
+                return compact
+                    ? CGRect(x: point.x - 16, y: point.y - 32, width: 32, height: 32)
+                    : CGRect(x: point.x - 34, y: point.y - PinImage.anchorHeight, width: 68, height: PinImage.anchorHeight + 22)
             }
             // 自分の位置は押して投稿するので、ピンで隠さない
             var placed: [CGPoint] = parent.here.map { [map.projection.point(for: $0.coordinate)] } ?? []
@@ -141,6 +165,7 @@ struct GoogleMap: UIViewRepresentable {
 
         func mapView(_ mapView: GMSMapView, idleAt position: GMSCameraPosition) {
             // 縮尺や向きが変わると重なり方も変わる
+            styleDemos(on: mapView)
             spreadMessages(on: mapView)
             let bounds = GMSCoordinateBounds(region: mapView.projection.visibleRegion())
             parent.onRegion(MapRegion(
@@ -201,6 +226,20 @@ enum PinImage {
             UIColor.white.withAlphaComponent(0.85).setFill()
             UIBezierPath(roundedRect: label, cornerRadius: label.height / 2).fill()
             (title as NSString).draw(in: label.insetBy(dx: 4, dy: 0), withAttributes: attributes)
+        }
+    }
+
+    /// 拡大したときのデモのピン。名前はなく、少し透かす
+    static func smallDemo(joined: Bool) -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: 32, height: 32)).image { _ in
+            let square = CGRect(x: 4, y: 4, width: 24, height: 24)
+            let shape = UIBezierPath(roundedRect: square, cornerRadius: 7)
+            (joined ? UIColor.systemGreen : .systemGray).withAlphaComponent(0.8).setFill()
+            shape.fill()
+            UIColor.white.setStroke()
+            shape.lineWidth = 1.5
+            shape.stroke()
+            draw("megaphone.fill", size: 11, at: square)
         }
     }
 
