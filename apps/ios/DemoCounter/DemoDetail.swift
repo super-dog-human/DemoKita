@@ -42,8 +42,12 @@ struct DemoDetail: View {
                             Text(model.busy ? "確認しています…" : "参加する").frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
                         .disabled(model.busy || !demo.isEventDay() || !inRange)
                         .accessibilityIdentifier("join")
+                        // 行の枠を出さず、ボタンだけを置く
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
                     }
                 } footer: {
                     if !model.hasJoined(demo) { Text(note) }

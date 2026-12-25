@@ -21,7 +21,8 @@ struct MapTab: View {
         Group {
             if GoogleMap.available {
                 GoogleMap(
-                    cells: model.snapshot?.cells ?? [], messages: pins, demos: model.today, here: model.here, appearance: settings.appearance,
+                    cells: model.snapshot?.cells ?? [], messages: pins, demos: model.today,
+                    joinedIDs: Set(model.history.map(\.demoId)), here: model.here, appearance: settings.appearance,
                     onRegion: showMessages, onDemo: { openedDemo = $0 }, onMessage: { openedMessage = $0 }
                 )
                 .ignoresSafeArea(edges: .top)

@@ -96,21 +96,12 @@ final class AppModel {
         return sample
     }
 
-    /// 今日のデモのうち、現在地からおよそ 5km 以内のもの
-    private var nearbyIDs: Set<String> {
-        guard let here else { return [] }
-        return Set(today.filter { $0.distance(to: here) <= 5000 }.map(\.id))
-    }
-
-    /// タイムラインに出すメッセージ。参加中はそのデモの分、参加前は近くのデモの分
-    var timelineMessages: [Message] {
-        let ids = current.map { [$0.id] } ?? nearbyIDs
-        return messages.filter { ids.contains($0.demoId ?? "") }
-    }
+    /// タイムラインに出すのは、参加中のデモの分だけ
+    var currentMessages: [Message] { messages.filter { $0.demoId == current?.id } }
 
     func loadMessages() async {
         var ids = visibleDemoIDs
-        if let current { ids.insert(current.id) } else { ids.formUnion(nearbyIDs) }
+        if let current { ids.insert(current.id) }
         await perform {
             var loaded: [Message] = []
             for id in ids.sorted() {

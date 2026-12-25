@@ -17,7 +17,7 @@ struct TimelineTab: View {
 
     /// メッセージと参加を、新しい順に 1 本に並べる
     private var entries: [Entry] {
-        let messages = model.timelineMessages.map { Entry(id: $0.id, time: $0.postedAt, content: .message($0)) }
+        let messages = model.currentMessages.map { Entry(id: $0.id, time: $0.postedAt, content: .message($0)) }
         let joins = (model.snapshot?.participants ?? []).enumerated().map { index, p in
             Entry(id: "join-\(index)", time: p.joinedAt, content: .join(p.name))
         }
@@ -35,17 +35,13 @@ struct TimelineTab: View {
                     }
                 }
             } footer: {
-                Text(model.current == nil
-                    ? "近くのデモのメッセージです。地図のデモのピンから参加すると、投稿できます。"
-                    : "参加のお知らせは、5分ごとに更新されます。")
+                Text("参加のお知らせは、5分ごとに更新されます。")
             }
         }
         .scrollDismissesKeyboard(.immediately)
         .refreshable { await reload() }
         .task { await reload() }
-        .safeAreaInset(edge: .bottom) {
-            if model.current != nil { composer }
-        }
+        .safeAreaInset(edge: .bottom) { composer }
         .sheet(item: $opened) { MessageDetail(message: $0).sheetContent() }
     }
 

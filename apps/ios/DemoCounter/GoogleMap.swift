@@ -20,6 +20,8 @@ struct GoogleMap: UIViewRepresentable {
     var cells: [Cell]
     var messages: [Message]
     var demos: [Demo]
+    /// 参加しているデモ。ピンの見た目を変える
+    var joinedIDs: Set<String>
     var here: Point?
     var appearance: MapAppearance
     var onRegion: (MapRegion) -> Void
@@ -55,7 +57,7 @@ struct GoogleMap: UIViewRepresentable {
             map.camera = GMSCameraPosition(target: here.coordinate, zoom: 15)
         }
 
-        let drawn = Drawn(cells: cells, messages: messages.map(\.id), demos: demos.map(\.id))
+        let drawn = Drawn(cells: cells, messages: messages.map(\.id), demos: demos.map(\.id), joined: joinedIDs)
         guard drawn != coordinator.drawn else { return }
         coordinator.drawn = drawn
         map.clear()
@@ -73,17 +75,17 @@ struct GoogleMap: UIViewRepresentable {
             marker.icon = ImageRenderer.pin(MessagePin(category: message.category))
             marker.title = "\(message.category.label): \(message.body)"
             marker.userData = message.id
-            // 小さな丸なので、デモのピンの上に重ねても両方見える
-            marker.zIndex = 2
+            marker.zIndex = 1
             marker.map = map
         }
+        // デモのピンは手前に置いて、メッセージに隠れないようにする
         for demo in demos {
             let marker = GMSMarker(position: demo.startPoint.coordinate)
-            marker.icon = ImageRenderer.pin(DemoPin(title: demo.title))
+            marker.icon = ImageRenderer.pin(DemoPin(title: demo.title, joined: joinedIDs.contains(demo.id)))
             marker.groundAnchor = CGPoint(x: 0.5, y: DemoPin.anchorHeight / (marker.icon?.size.height ?? DemoPin.anchorHeight))
-            marker.title = "デモ: \(demo.title)"
+            marker.title = "\(joinedIDs.contains(demo.id) ? "参加中の" : "")デモ: \(demo.title)"
             marker.userData = demo.id
-            marker.zIndex = 1
+            marker.zIndex = 2
             marker.map = map
         }
     }
@@ -92,6 +94,7 @@ struct GoogleMap: UIViewRepresentable {
         var cells: [Cell]
         var messages: [String]
         var demos: [String]
+        var joined: Set<String>
     }
 
     @MainActor final class Coordinator: NSObject, @preconcurrency GMSMapViewDelegate {
@@ -132,18 +135,19 @@ extension ImageRenderer where Content == AnyView {
     }
 }
 
-/// デモは大きな角丸の四角
+/// デモは大きな角丸の四角。参加中は緑のチェックにする
 private struct DemoPin: View {
     static let anchorHeight: CGFloat = 52
     var title: String
+    var joined: Bool
 
     var body: some View {
         VStack(spacing: 2) {
-            Image(systemName: "megaphone.fill")
+            Image(systemName: joined ? "checkmark" : "megaphone.fill")
                 .font(.system(size: 22, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(width: 48, height: 48)
-                .background(.purple, in: RoundedRectangle(cornerRadius: 12))
+                .background(joined ? Color.green : .purple, in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white, lineWidth: 3))
                 .padding(2)
             Text(title)

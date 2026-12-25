@@ -1,15 +1,39 @@
 import SwiftUI
 
 struct RootView: View {
+    private enum Page { case map, timeline, record }
+
     @Environment(AppModel.self) private var model
+    @State private var page = Page.map
+
+    private var joined: Bool { model.current != nil }
 
     var body: some View {
-        TabView {
-            MapTab().tabItem { Label("マップ", systemImage: "map") }
-            TimelineTab().tabItem { Label("タイムライン", systemImage: "list.bullet") }
-            RecordTab().tabItem { Label("参加記録", systemImage: "checkmark.circle") }
+        tabs
+            // 参加していない状態になったら、使えないタブから移る
+            .onChange(of: joined) { _, joined in
+                if !joined, page == .timeline { page = .map }
+            }
+            .errorAlert(enabled: !model.sheetOpen)
+    }
+
+    /// タイムラインは、参加していない間は選べない
+    @ViewBuilder private var tabs: some View {
+        if #available(iOS 18.4, *) {
+            TabView(selection: $page) {
+                Tab("マップ", systemImage: "map", value: Page.map) { MapTab() }
+                Tab("タイムライン", systemImage: "list.bullet", value: Page.timeline) { TimelineTab() }
+                    .disabled(!joined)
+                Tab("参加記録", systemImage: "clock.arrow.circlepath", value: Page.record) { RecordTab() }
+            }
+        } else {
+            // 古い iOS ではタブを無効の見た目にできないため、選べないようにするだけにする
+            TabView(selection: Binding(get: { page }, set: { if $0 != .timeline || joined { page = $0 } })) {
+                MapTab().tabItem { Label("マップ", systemImage: "map") }.tag(Page.map)
+                TimelineTab().tabItem { Label("タイムライン", systemImage: "list.bullet") }.tag(Page.timeline)
+                RecordTab().tabItem { Label("参加記録", systemImage: "clock.arrow.circlepath") }.tag(Page.record)
+            }
         }
-        .errorAlert(enabled: !model.sheetOpen)
     }
 }
 

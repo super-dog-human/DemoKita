@@ -40,10 +40,7 @@ final class FlowTests: XCTestCase {
         sleep(4)
         shot(app, "1-map-before-join")
         app.tabBars.buttons["タイムライン"].tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "近くのデモのメッセージです")).firstMatch.waitForExistence(timeout: 10))
-        XCTAssertFalse(app.textFields["messageField"].exists, "参加前は投稿欄を出さない")
-        shot(app, "1-timeline-before-join")
-        app.tabBars.buttons["マップ"].tap()
+        XCTAssertFalse(app.navigationBars["タイムライン"].waitForExistence(timeout: 2), "参加前はタイムラインを選べない")
         demoPin.tap()
         let join = app.buttons["join"]
         XCTAssertTrue(join.waitForExistence(timeout: 10), "デモの詳細が開かない")
