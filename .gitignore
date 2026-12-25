@@ -12,6 +12,7 @@ crash.log
 
 # Node
 node_modules/
+dist/
 
 # Xcode
 xcuserdata/

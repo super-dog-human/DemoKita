@@ -40,3 +40,23 @@ variable "dns_zone_name" {
   type        = string
   default     = "democounter.jp"
 }
+
+variable "apple_team_id" {
+  description = "Apple Developer のチーム ID。App Attest には有料の Apple Developer Program が必要"
+  type        = string
+}
+
+variable "apple_bundle_id" {
+  type    = string
+  default = "jp.democounter.app"
+}
+
+variable "apple_environment" {
+  description = "App Attest と DeviceCheck の環境（development, production）"
+  type        = string
+}
+
+variable "devicecheck_key_id" {
+  description = "DeviceCheck 用の鍵の ID（秘密鍵の中身は SSM に登録する）"
+  type        = string
+}

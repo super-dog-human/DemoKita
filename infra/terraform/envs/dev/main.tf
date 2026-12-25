@@ -26,6 +26,14 @@ provider "aws" {
   }
 }
 
+variable "apple_team_id" {
+  type = string
+}
+
+variable "devicecheck_key_id" {
+  type = string
+}
+
 module "backend" {
   source = "../../modules/backend"
 
@@ -34,6 +42,9 @@ module "backend" {
   log_retention_days   = 1
   throttle_rate_limit  = 50
   throttle_burst_limit = 100
+  apple_team_id        = var.apple_team_id
+  apple_environment    = "development"
+  devicecheck_key_id   = var.devicecheck_key_id
 
   # ドメインを取得してホストゾーンを作ったら有効にする
   # api_domain_name = "api.dev.democounter.jp"

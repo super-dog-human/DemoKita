@@ -31,7 +31,10 @@ Terraform 1.10 以上が必要。環境は `envs/dev` と `envs/prod` に分け�
 
 ### 適用
 
+`terraform.tfvars.example` を `terraform.tfvars` にコピーして値を書いてから実行する。
+
 ```sh
+(cd services/api && npm ci && npm run build)
 cd infra/terraform/envs/dev
 terraform init -backend-config=backend.hcl
 terraform plan

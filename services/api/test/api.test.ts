@@ -1,0 +1,331 @@
+import assert from "node:assert/strict";
+import { createHash, generateKeyPairSync, type KeyObject, sign } from "node:crypto";
+import { test } from "node:test";
+import { aggregate } from "../src/aggregator.ts";
+import { devVerifier } from "../src/attest/dev.ts";
+import type { DeviceRegistry } from "../src/attest/types.ts";
+import type { Context } from "../src/context.ts";
+import { saveDemo } from "../src/model.ts";
+import { MemoryObjects } from "../src/objects.ts";
+import { handle } from "../src/router.ts";
+import { MemoryStore } from "../src/store.ts";
+
+const PLACE = { latitude: 35.6759, longitude: 139.7448 };
+const NOON = Date.parse("2027-03-07T12:00:00+09:00");
+
+function setup(devices?: DeviceRegistry) {
+  const clock = { now: NOON };
+  const notices: string[] = [];
+  const logs = new MemoryObjects();
+  const heatmap = new MemoryObjects();
+  const ctx: Context = {
+    store: new MemoryStore(() => clock.now),
+    logs,
+    heatmap,
+    verifiers: [devVerifier()],
+    devices,
+    tokenSecret: "test",
+    now: () => clock.now,
+    notify: async (_, message) => void notices.push(message),
+  };
+  return { ctx, clock, notices, logs, heatmap };
+}
+
+type Setup = ReturnType<typeof setup>;
+
+async function seed({ ctx }: Setup) {
+  await saveDemo(ctx.store, {
+    id: "demo1",
+    title: "テストのデモ",
+    startAt: new Date("2027-03-07T14:00:00+09:00").toISOString(),
+    endAt: new Date("2027-03-07T16:00:00+09:00").toISOString(),
+    startPoint: PLACE,
+    radiusMeters: 500,
+  });
+}
+
+async function call(s: Setup, method: string, path: string, options: { body?: unknown; token?: string; proof?: (body: Buffer) => string } = {}) {
+  const url = new URL(path, "http://x");
+  const body = Buffer.from(options.body === undefined ? "" : JSON.stringify(options.body));
+  const response = await handle(s.ctx, {
+    method,
+    path: `/v1${url.pathname}`,
+    query: Object.fromEntries(url.searchParams),
+    headers: {
+      "x-app-version": "1.0",
+      "x-platform": "ios",
+      authorization: options.token && `Bearer ${options.token}`,
+      "x-integrity-proof": options.proof?.(body),
+    },
+    body,
+  });
+  return { status: response.status, body: response.body as any };
+}
+
+/** アプリ側の開発用の鍵と同じ動き */
+class Device {
+  private key: KeyObject;
+  readonly attestation: Buffer;
+  private counter = 0;
+  accountId = "";
+  secret = "";
+  token = "";
+  private s: Setup;
+
+  constructor(s: Setup) {
+    this.s = s;
+    const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+    this.key = privateKey;
+    const jwk = publicKey.export({ format: "jwk" });
+    this.attestation = Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x!, "base64url"), Buffer.from(jwk.y!, "base64url")]);
+  }
+
+  proof = (body: Buffer) => {
+    const counter = Buffer.alloc(4);
+    counter.writeUInt32BE(++this.counter);
+    return Buffer.concat([counter, sign("sha256", Buffer.concat([counter, body]), this.key)]).toString("base64");
+  };
+
+  async challenge() {
+    return (await call(this.s, "POST", "/challenge")).body.challenge as string;
+  }
+
+  async register(extra: object = {}) {
+    const res = await call(this.s, "POST", "/devices", {
+      body: {
+        challenge: await this.challenge(),
+        provider: "dev",
+        keyId: createHash("sha256").update(this.attestation).digest("base64"),
+        attestation: this.attestation.toString("base64"),
+        ...extra,
+      },
+    });
+    if (res.status === 200) ({ accountId: this.accountId, recoverySecret: this.secret } = res.body);
+    return res;
+  }
+
+  async login() {
+    const res = await call(this.s, "POST", "/sessions", {
+      body: { challenge: await this.challenge(), accountId: this.accountId },
+      proof: this.proof,
+    });
+    this.token = res.body.token;
+    return res;
+  }
+
+  location(patch: object = {}) {
+    return { ...PLACE, horizontalAccuracy: 10, capturedAt: new Date(this.s.clock.now).toISOString(), simulated: false, externalAccessory: false, ...patch };
+  }
+
+  async checkIn(patch: object = {}) {
+    return call(this.s, "POST", "/demos/demo1/checkin", {
+      token: this.token,
+      proof: this.proof,
+      body: { challenge: await this.challenge(), demoId: "demo1", location: this.location(patch) },
+    });
+  }
+
+  request(method: string, path: string, body?: unknown) {
+    return call(this.s, method, path, { token: this.token, body });
+  }
+}
+
+async function member(s: Setup) {
+  const device = new Device(s);
+  await device.register();
+  await device.login();
+  return device;
+}
+
+test("参加認証して、履歴と 5 分刻みの時刻が残る", async () => {
+  const s = setup();
+  await seed(s);
+  const a = await member(s);
+  s.clock.now = NOON + 7 * 60_000 + 12_345;
+  const res = await a.checkIn();
+  assert.equal(res.status, 200);
+  assert.equal(res.body.joinedAt, "2027-03-07T03:05:00Z");
+  assert.deepEqual((await a.request("GET", "/me/history")).body.items, [res.body]);
+});
+
+test("同じアカウントの 2 回目は、最初の記録を返すだけ", async () => {
+  const s = setup();
+  await seed(s);
+  const a = await member(s);
+  const first = await a.checkIn();
+  s.clock.now += 10 * 60_000;
+  assert.deepEqual((await a.checkIn()).body, first.body);
+  assert.equal((await s.ctx.store.query("DEMO#demo1", { prefix: "CHECKIN#" })).length, 1);
+});
+
+test("条件を満たさない参加認証は理由を返し、件数を数える", async () => {
+  const s = setup();
+  await seed(s);
+  const a = await member(s);
+  const cases: [object, string][] = [
+    [{ latitude: PLACE.latitude + 0.01 }, "outside_area"],
+    [{ horizontalAccuracy: 150 }, "low_accuracy"],
+    [{ simulated: true }, "simulated_location"],
+    [{ externalAccessory: true }, "simulated_location"],
+    [{ capturedAt: new Date(NOON - 60_000).toISOString() }, "stale_location"],
+  ];
+  for (const [patch, code] of cases) assert.equal((await a.checkIn(patch)).body.code, code);
+  s.clock.now = NOON + 86_400_000;
+  await a.login();
+  assert.equal((await a.checkIn()).body.code, "not_event_day");
+  const rejected = await s.ctx.store.get("DEMO#demo1", "REJECTED");
+  assert.equal(rejected!.simulated_location, 2);
+  assert.equal(rejected!.outside_area, 1);
+});
+
+test("開催日なら開催時間の外でも認証できる", async () => {
+  const s = setup();
+  await seed(s);
+  s.clock.now = Date.parse("2027-03-07T00:01:00+09:00");
+  const a = await member(s);
+  assert.equal((await a.checkIn()).status, 200);
+});
+
+test("署名の使い回し、改ざん、challenge の再利用は拒否する", async () => {
+  const s = setup();
+  await seed(s);
+  const a = await member(s);
+  const challenge = await a.challenge();
+  const body = { challenge, accountId: a.accountId };
+  let used = "";
+  const first = await call(s, "POST", "/sessions", { body, proof: (b) => (used = a.proof(b)) });
+  assert.equal(first.status, 200);
+  assert.equal((await call(s, "POST", "/sessions", { body, proof: () => used })).status, 401);
+  const tampered = await call(s, "POST", "/sessions", {
+    body: { challenge: await a.challenge(), accountId: a.accountId },
+    proof: () => a.proof(Buffer.from("{}")),
+  });
+  assert.equal(tampered.status, 401);
+  const other = await member(s);
+  const stolen = await call(s, "POST", "/sessions", {
+    body: { challenge: await a.challenge(), accountId: a.accountId },
+    proof: other.proof,
+  });
+  assert.equal(stolen.status, 401);
+});
+
+test("同じ鍵で別のアカウントは作れない。復旧は秘密値が必要", async () => {
+  const s = setup();
+  const a = await member(s);
+  const { accountId, secret } = a;
+  assert.equal((await a.register()).status, 401);
+  const next = new Device(s);
+  assert.equal((await next.register({ recovery: { accountId, secret: "wrong" } })).status, 401);
+  assert.equal((await next.register({ recovery: { accountId, secret } })).status, 200);
+  assert.equal(next.accountId, accountId);
+  assert.equal((await next.login()).status, 200);
+});
+
+test("再登録した端末は、主な人数から除いて別に数える", async () => {
+  const registered = new Set<string>();
+  const s = setup({
+    async markRegistered(token) {
+      const wasRegistered = registered.has(token);
+      registered.add(token);
+      return { wasRegistered };
+    },
+  });
+  await seed(s);
+  assert.equal((await new Device(s).register()).status, 400, "端末トークンがなければ登録できない");
+  for (const token of ["phone-a", "phone-a", "phone-b"]) {
+    const d = new Device(s);
+    await d.register({ deviceToken: token });
+    await d.login();
+    await d.checkIn();
+  }
+  s.clock.now = Date.parse("2027-03-08T00:10:00+09:00");
+  await aggregate(s.ctx);
+  const count = await call(s, "GET", "/public/demos/demo1/count");
+  assert.deepEqual([count.body.total, count.body.reRegistered], [2, 1]);
+  assert.equal(count.body.duringEventHours, 0);
+});
+
+test("集計、認証ログの連鎖、確定、公開ヒートマップ", async () => {
+  const s = setup();
+  await seed(s);
+  const a = await member(s);
+  const b = await member(s);
+  await a.checkIn();
+  await a.request("POST", "/demos/demo1/ping", { location: a.location() });
+  s.clock.now += 6 * 60_000;
+  await aggregate(s.ctx);
+  await b.checkIn();
+  // b は会場から 1km 以上離れた
+  await b.request("POST", "/demos/demo1/ping", { location: b.location({ latitude: PLACE.latitude + 0.012 }) });
+  await a.request("POST", "/demos/demo1/ping", { location: a.location() });
+  s.clock.now += 6 * 60_000;
+  await aggregate(s.ctx);
+
+  const snapshot = await a.request("POST", "/demos/demo1/ping", { location: a.location() });
+  assert.equal(snapshot.body.cells.length, 2, "1 人のマスも出す");
+  assert.equal(snapshot.body.participants.length, 2);
+
+  const [first, second] = await Promise.all(["000001", "000002"].map((n) => s.logs.get(`logs/demo1/${n}.jsonl`)));
+  assert.equal(JSON.parse(second!.split("\n")[0]).previousHash, createHash("sha256").update(first!).digest("hex"));
+  assert.ok(!first!.includes(a.accountId), "ログにアカウント ID を入れない");
+  assert.ok(!first!.includes(String(PLACE.latitude)), "ログに正確な座標を入れない");
+
+  assert.equal((await call(s, "GET", "/public/demos/demo1/count")).status, 404);
+  s.clock.now = Date.parse("2027-03-08T00:10:00+09:00");
+  await aggregate(s.ctx);
+  await aggregate(s.ctx);
+  const count = await call(s, "GET", "/public/demos/demo1/count");
+  assert.equal(count.body.total, 2);
+  const summary = await s.logs.get("logs/demo1/summary.json");
+  assert.equal(count.body.logHash, createHash("sha256").update(summary!).digest("hex"));
+  const heatmap = await call(s, "GET", "/public/demos/demo1/heatmap");
+  assert.ok(heatmap.body.frames.every((f: any) => f.cells.length === 1), "範囲外のマスは公開しない");
+});
+
+test("メッセージの投稿、削除、通報、ブロック", async () => {
+  const s = setup();
+  await seed(s);
+  const a = await member(s);
+  const b = await member(s);
+  const outsider = await member(s);
+  await a.checkIn();
+  await b.checkIn();
+  assert.equal((await outsider.request("GET", "/demos/demo1/messages")).status, 403);
+
+  const post = (d: Device, body: object) => d.request("POST", "/demos/demo1/messages", { location: d.location(), ...body });
+  assert.equal((await post(a, {})).status, 400);
+  assert.equal((await post(a, { text: "あ".repeat(101) })).status, 400);
+  const mine = await post(a, { templateId: "kairo" });
+  assert.equal(mine.status, 201);
+  assert.equal((await post(a, { text: "連投" })).body.code, "rate_limited");
+
+  const seen = (await b.request("GET", "/demos/demo1/messages")).body.messages;
+  assert.deepEqual([seen.length, seen[0].mine], [1, false]);
+  assert.equal((await b.request("DELETE", `/demos/demo1/messages/${mine.body.id}`)).status, 404);
+
+  const report = { demoId: "demo1", messageId: mine.body.id, reason: "spam" };
+  assert.equal((await b.request("POST", "/reports", report)).status, 202);
+  await b.request("POST", "/reports", report);
+  assert.equal(s.notices.length, 1, "同じ人の同じ通報は 1 回だけ知らせる");
+
+  await b.request("POST", "/blocks", { demoId: "demo1", messageId: mine.body.id });
+  assert.equal((await b.request("GET", "/demos/demo1/messages")).body.messages.length, 0);
+  assert.equal((await a.request("DELETE", `/demos/demo1/messages/${mine.body.id}`)).status, 204);
+  assert.equal((await a.request("GET", "/demos/demo1/messages")).body.messages.length, 0);
+});
+
+test("表示名の変更と退会", async () => {
+  const s = setup();
+  await seed(s);
+  const a = await member(s);
+  await a.checkIn();
+  await a.request("PATCH", "/me", { displayName: "たろう" });
+  await aggregate(s.ctx);
+  const ping = await a.request("POST", "/demos/demo1/ping", { location: a.location() });
+  assert.equal(ping.body.participants[0].displayName, "たろう");
+  assert.equal((await a.request("DELETE", "/me")).status, 204);
+  assert.equal((await a.request("GET", "/me/history")).body.items.length, 0);
+  assert.equal((await a.login()).status, 401);
+  assert.equal((await s.ctx.store.query("DEMO#demo1", { prefix: "MEMBER#" })).length, 0);
+  assert.equal((await s.ctx.store.query("DEMO#demo1", { prefix: "CHECKIN#" })).length, 1, "参加の記録は残る");
+});

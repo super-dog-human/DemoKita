@@ -1,7 +1,7 @@
 locals {
   functions = {
     api        = { timeout = 10 }
-    aggregator = { timeout = 50 }
+    aggregator = { timeout = 120 }
   }
 
   table_actions = [
@@ -13,34 +13,78 @@ locals {
     "dynamodb:ConditionCheckItem",
   ]
 
+  # ListBucket がないと、存在しないオブジェクトの取得が 404 ではなく 403 になる
+  list_heatmap = {
+    Effect   = "Allow"
+    Action   = ["s3:ListBucket"]
+    Resource = aws_s3_bucket.heatmap.arn
+  }
+
   # 関数ごとの追加権限
   extra_statements = {
-    api = [{
-      Effect   = "Allow"
-      Action   = ["ssm:GetParameter"]
-      Resource = local.ssm_parameter_arn
-      }, {
-      Effect   = "Allow"
-      Action   = ["sns:Publish"]
-      Resource = aws_sns_topic.reports.arn
-    }]
-    aggregator = [{
-      Effect   = "Allow"
-      Action   = ["s3:PutObject"]
-      Resource = "${aws_s3_bucket.logs.arn}/logs/*"
-      }, {
-      Effect   = "Allow"
-      Action   = ["s3:PutObject"]
-      Resource = "${aws_s3_bucket.heatmap.arn}/snapshots/*"
-    }]
+    api = [
+      {
+        Effect   = "Allow"
+        Action   = ["ssm:GetParameter"]
+        Resource = local.ssm_parameter_arn
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["sns:Publish"]
+        Resource = aws_sns_topic.reports.arn
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = "${aws_s3_bucket.heatmap.arn}/timelines/*"
+      },
+      local.list_heatmap,
+    ]
+    aggregator = [
+      {
+        Effect   = "Allow"
+        Action   = ["s3:PutObject", "s3:GetObject"]
+        Resource = "${aws_s3_bucket.logs.arn}/logs/*"
+      },
+      {
+        Effect = "Allow"
+        Action = ["s3:PutObject", "s3:GetObject"]
+        Resource = [
+          "${aws_s3_bucket.heatmap.arn}/snapshots/*",
+          "${aws_s3_bucket.heatmap.arn}/timelines/*",
+        ]
+      },
+      local.list_heatmap,
+    ]
+  }
+
+  common_environment = {
+    TABLE_NAME     = aws_dynamodb_table.app.name
+    LOG_BUCKET     = aws_s3_bucket.logs.bucket
+    HEATMAP_BUCKET = aws_s3_bucket.heatmap.bucket
+  }
+
+  environments = {
+    api = merge(local.common_environment, {
+      SSM_PREFIX         = "/democounter/${var.env}"
+      REPORT_TOPIC_ARN   = aws_sns_topic.reports.arn
+      APPLE_TEAM_ID      = var.apple_team_id
+      APPLE_BUNDLE_ID    = var.apple_bundle_id
+      APPLE_ENVIRONMENT  = var.apple_environment
+      DEVICECHECK_KEY_ID = var.devicecheck_key_id
+    })
+    aggregator = merge(local.common_environment, {
+      REPORT_TOPIC_ARN = aws_sns_topic.reports.arn
+    })
   }
 }
 
+# 事前に services/api で npm run build を実行しておく
 data "archive_file" "lambda" {
   for_each = local.functions
 
   type        = "zip"
-  source_file = "${path.module}/../../../../services/api/src/${each.key}.mjs"
+  source_dir  = "${path.module}/../../../../services/api/dist/${each.key}"
   output_path = "${path.root}/.build/${each.key}.zip"
 }
 
@@ -94,20 +138,14 @@ resource "aws_lambda_function" "this" {
   role             = aws_iam_role.lambda[each.key].arn
   runtime          = "nodejs24.x"
   architectures    = ["arm64"]
-  handler          = "${each.key}.handler"
+  handler          = "index.handler"
   filename         = data.archive_file.lambda[each.key].output_path
   source_code_hash = data.archive_file.lambda[each.key].output_base64sha256
   memory_size      = 256
   timeout          = each.value.timeout
 
   environment {
-    variables = {
-      TABLE_NAME       = aws_dynamodb_table.app.name
-      LOG_BUCKET       = aws_s3_bucket.logs.bucket
-      HEATMAP_BUCKET   = aws_s3_bucket.heatmap.bucket
-      SSM_PREFIX       = "/democounter/${var.env}"
-      REPORT_TOPIC_ARN = aws_sns_topic.reports.arn
-    }
+    variables = local.environments[each.key]
   }
 
   depends_on = [aws_cloudwatch_log_group.lambda, aws_iam_role_policy.lambda]
