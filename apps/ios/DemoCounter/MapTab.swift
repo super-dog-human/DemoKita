@@ -41,7 +41,7 @@ struct MapTab: View {
                     // ヒートマップは参加中だけ出るので、切り替えも参加中だけ
                     toggleButton("ヒートマップ", isOn: $showHeatmap, symbol: showHeatmap ? "flame.fill" : "flame", color: .orange)
                 }
-                toggleButton("店舗名", isOn: settings.$shops, symbol: settings.shops ? "bag.fill" : "bag", color: .blue)
+                toggleButton("施設名", isOn: settings.$shops, symbol: settings.shops ? "bag.fill" : "bag", color: .blue)
                 if model.current != nil {
                     // 集計は 5 分ごとなので、最初の集計までは人数を出さない
                     Text(model.snapshot.map { $0.total > 0 ? "参加人数：\($0.total.formatted())人" : "参加人数：集計中" } ?? "参加人数：集計中")

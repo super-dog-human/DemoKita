@@ -17,7 +17,7 @@ struct MapAppearance: Equatable {
 
     var preset = Preset.standard
     var traffic = false
-    /// 店舗の名前とアイコン。地図の画面のボタンで切り替える
+    /// 店舗や病院などの施設の名前とアイコン。地図の画面のボタンで切り替える
     var shops = true
 
     @MainActor func apply(to map: GMSMapView) {
@@ -29,8 +29,11 @@ struct MapAppearance: Equatable {
         case .midnight: MapPresets.midnight
         }
         if !shops {
-            let rule = #"{"featureType":"poi.business","elementType":"labels","stylers":[{"visibility":"off"}]}"#
-            json = json.map { $0.prefix(upTo: $0.lastIndex(of: "]")!) + ",\(rule)]" } ?? "[\(rule)]"
+            // 公園と官公庁は、デモの場所の目印になるので残す
+            let rules = ["business", "medical", "school", "place_of_worship", "sports_complex", "attraction"]
+                .map { #"{"featureType":"poi.\#($0)","elementType":"labels","stylers":[{"visibility":"off"}]}"# }
+                .joined(separator: ",")
+            json = json.map { $0.prefix(upTo: $0.lastIndex(of: "]")!) + ",\(rules)]" } ?? "[\(rules)]"
         }
         map.mapStyle = json.flatMap { try? GMSMapStyle(jsonString: $0) }
     }

@@ -7,14 +7,17 @@ struct RecordTab: View {
     var body: some View {
         Stack {
             List(model.history) { item in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(item.title)
-                    Text(item.joinedAt, format: .dateTime.year().month().day().hour().minute())
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text(item.total.map { "参加人数：\($0.formatted())人" } ?? "参加人数：開催の翌日に確定")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                HStack(spacing: 12) {
+                    CommendationBadge()
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(item.title)
+                        Text(item.joinedAt, format: .dateTime.year().month().day().hour().minute())
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text(item.total.map { "参加人数：\($0.formatted())人" } ?? "参加人数：開催の翌日に確定")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
             .overlay {
@@ -25,5 +28,26 @@ struct RecordTab: View {
             .navigationTitle("参加記録")
             .refreshable { await model.refresh() }
         }
+    }
+}
+
+/// 参加をたたえる印。月桂樹とメガホン。月桂樹がない iOS 15 では、表彰のリボンにする
+private struct CommendationBadge: View {
+    var body: some View {
+        Group {
+            if #available(iOS 16, *) {
+                HStack(spacing: 0) {
+                    Image(systemName: "laurel.leading")
+                    Image(systemName: "megaphone.fill").font(.footnote)
+                    Image(systemName: "laurel.trailing")
+                }
+                .font(.title)
+            } else {
+                Image(systemName: "rosette").font(.title)
+            }
+        }
+        .foregroundStyle(Color(red: 0.85, green: 0.65, blue: 0.13))
+        .frame(width: 56)
+        .accessibilityHidden(true)
     }
 }

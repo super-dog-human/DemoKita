@@ -106,11 +106,11 @@ final class FlowTests: XCTestCase {
         sleep(2)
         shot(app, "6-map-noheat")
         heat.tap()
-        app.buttons["店舗名"].tap()
+        app.buttons["施設名"].tap()
         sleep(3)
         shot(app, "6-map-noshops")
-        XCTAssertEqual(app.buttons["店舗名"].value as? String, "非表示")
-        app.buttons["店舗名"].tap()
+        XCTAssertEqual(app.buttons["施設名"].value as? String, "非表示")
+        app.buttons["施設名"].tap()
         // 自分の投稿（デモと同じ場所）のピンも、ずれて押せる
         let pin = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "情報: Hello")).firstMatch
         XCTAssertTrue(pin.waitForExistence(timeout: 10), "投稿のピンがない")
