@@ -1,0 +1,594 @@
+openapi: 3.1.0
+info:
+  title: DemoCounter API
+  version: 1.0.0-draft
+  license:
+    name: Apache 2.0
+    identifier: Apache-2.0
+  description: |
+    iOS / Android / Web で共通の API。この定義を正とする。
+
+    - 時刻は RFC 3339（UTC）。記録と表示の時刻は 5 分刻みに切り捨てる。
+    - 「開催日」は日本時間（Asia/Tokyo）の日付で判定する。
+    - 端末の証明（proof）が必要な操作では、リクエスト本文のバイト列そのものに署名し、
+      結果を `X-Integrity-Proof` ヘッダーに入れる。本文には `challenge` を含める。
+    - 全リクエストに `X-Platform` と `X-App-Version` を付ける。古い版には 426 を返す。
+servers:
+  - url: https://api.democounter.jp/v1
+    description: prod
+  - url: https://api.dev.democounter.jp/v1
+    description: dev
+
+tags:
+  - name: auth
+    description: 端末の登録とトークン
+  - name: demos
+    description: デモ、参加認証、地図
+  - name: messages
+    description: メッセージ、通報、ブロック
+  - name: me
+    description: 本人の情報
+  - name: public
+    description: Web 向けの認証不要の閲覧
+
+security:
+  - accountToken: []
+
+paths:
+  /challenge:
+    post:
+      tags: [auth]
+      operationId: createChallenge
+      summary: 使い捨ての challenge を発行する（5 分有効）
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/Platform"
+        - $ref: "#/components/parameters/AppVersion"
+      responses:
+        "200":
+          description: 発行した challenge
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [challenge, expiresAt]
+                properties:
+                  challenge: { type: string }
+                  expiresAt: { type: string, format: date-time }
+        default: { $ref: "#/components/responses/Error" }
+
+  /devices:
+    post:
+      tags: [auth]
+      operationId: registerDevice
+      summary: 端末を登録する。再インストール時は recovery を付けて同じアカウントに紐付ける
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/Platform"
+        - $ref: "#/components/parameters/AppVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challenge, provider, keyId, attestation]
+              properties:
+                challenge: { type: string }
+                provider: { $ref: "#/components/schemas/Provider" }
+                keyId: { type: string }
+                attestation: { type: string, contentEncoding: base64 }
+                deviceToken:
+                  type: string
+                  description: 再登録の判別に使う OS 発行の値（iOS は DeviceCheck トークン）。iOS では必須で、ない場合は登録を拒否する
+                recovery:
+                  type: object
+                  required: [accountId, secret]
+                  properties:
+                    accountId: { type: string }
+                    secret: { type: string }
+      responses:
+        "200":
+          description: 登録結果
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accountId, recoverySecret]
+                properties:
+                  accountId: { type: string }
+                  recoverySecret: { type: string }
+        default: { $ref: "#/components/responses/Error" }
+
+  /sessions:
+    post:
+      tags: [auth]
+      operationId: createSession
+      summary: 端末の署名と引き換えに、当日中有効なトークンを発行する
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/Platform"
+        - $ref: "#/components/parameters/AppVersion"
+        - $ref: "#/components/parameters/Proof"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challenge, accountId]
+              properties:
+                challenge: { type: string }
+                accountId: { type: string }
+      responses:
+        "200":
+          description: トークン
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /demos:
+    get:
+      tags: [demos]
+      operationId: listDemos
+      summary: デモの一覧
+      parameters:
+        - $ref: "#/components/parameters/Platform"
+        - $ref: "#/components/parameters/AppVersion"
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+      responses:
+        "200": { $ref: "#/components/responses/DemoList" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /demos/{demoId}/checkin:
+    parameters:
+      - $ref: "#/components/parameters/DemoId"
+      - $ref: "#/components/parameters/Platform"
+      - $ref: "#/components/parameters/AppVersion"
+    post:
+      tags: [demos]
+      operationId: checkIn
+      summary: 利用者が「このデモに参加」を操作したときの参加認証
+      description: |
+        開催日当日に、開始地点から 500m 以内で受け付ける。同じアカウントの 2 回目以降は、
+        最初の記録をそのまま返す。
+      parameters:
+        - $ref: "#/components/parameters/Proof"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challenge, demoId, location]
+              properties:
+                challenge: { type: string }
+                demoId: { type: string }
+                location: { $ref: "#/components/schemas/Location" }
+      responses:
+        "200":
+          description: 参加記録
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Participation" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /demos/{demoId}/ping:
+    parameters:
+      - $ref: "#/components/parameters/DemoId"
+      - $ref: "#/components/parameters/Platform"
+      - $ref: "#/components/parameters/AppVersion"
+    post:
+      tags: [demos]
+      operationId: ping
+      summary: 5 分ごとに位置を送り、ヒートマップと参加者一覧を受け取る
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [location]
+              properties:
+                location: { $ref: "#/components/schemas/Location" }
+      responses:
+        "200":
+          description: 直近の集計
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Snapshot" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /demos/{demoId}/messages:
+    parameters:
+      - $ref: "#/components/parameters/DemoId"
+      - $ref: "#/components/parameters/Platform"
+      - $ref: "#/components/parameters/AppVersion"
+    get:
+      tags: [messages]
+      operationId: listMessages
+      summary: 直近 50 件。画面を開いたときと引っ張って更新したときに呼ぶ
+      responses:
+        "200":
+          description: 新しい順。ブロックした相手の投稿は含まない
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [messages]
+                properties:
+                  messages:
+                    type: array
+                    maxItems: 50
+                    items: { $ref: "#/components/schemas/Message" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [messages]
+      operationId: postMessage
+      summary: 投稿する。templateId か text のどちらか一方を指定する
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [location]
+              properties:
+                templateId: { type: string }
+                text: { type: string, maxLength: 100 }
+                location: { $ref: "#/components/schemas/Location" }
+              oneOf:
+                - required: [templateId]
+                - required: [text]
+      responses:
+        "201":
+          description: 投稿したメッセージ
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /demos/{demoId}/messages/{messageId}:
+    parameters:
+      - $ref: "#/components/parameters/DemoId"
+      - $ref: "#/components/parameters/MessageId"
+      - $ref: "#/components/parameters/Platform"
+      - $ref: "#/components/parameters/AppVersion"
+    delete:
+      tags: [messages]
+      operationId: deleteMessage
+      summary: 投稿者本人が削除する（編集はできない）
+      responses:
+        "204": { description: 削除した }
+        default: { $ref: "#/components/responses/Error" }
+
+  /reports:
+    post:
+      tags: [messages]
+      operationId: reportMessage
+      summary: メッセージを管理者に通報する
+      parameters:
+        - $ref: "#/components/parameters/Platform"
+        - $ref: "#/components/parameters/AppVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [demoId, messageId, reason]
+              properties:
+                demoId: { type: string }
+                messageId: { type: string }
+                reason: { type: string, enum: [spam, harassment, personal_info, other] }
+                detail: { type: string, maxLength: 500 }
+      responses:
+        "202": { description: 受け付けた }
+        default: { $ref: "#/components/responses/Error" }
+
+  /blocks:
+    post:
+      tags: [messages]
+      operationId: blockAuthor
+      summary: メッセージの投稿者をブロックする
+      parameters:
+        - $ref: "#/components/parameters/Platform"
+        - $ref: "#/components/parameters/AppVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [demoId, messageId]
+              properties:
+                demoId: { type: string }
+                messageId: { type: string }
+      responses:
+        "204": { description: ブロックした }
+        default: { $ref: "#/components/responses/Error" }
+
+  /me:
+    parameters:
+      - $ref: "#/components/parameters/Platform"
+      - $ref: "#/components/parameters/AppVersion"
+    patch:
+      tags: [me]
+      operationId: updateProfile
+      summary: 表示名を変える。null にすると匿名になる
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [displayName]
+              properties:
+                displayName: { type: [string, "null"], maxLength: 30 }
+      responses:
+        "204": { description: 変更した }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      tags: [me]
+      operationId: deleteAccount
+      summary: 退会する。確定した認証ログには、本人に紐付かない参加 ID だけが残る
+      responses:
+        "204": { description: 削除した }
+        default: { $ref: "#/components/responses/Error" }
+
+  /me/history:
+    get:
+      tags: [me]
+      operationId: listHistory
+      summary: 参加認証したデモの履歴
+      parameters:
+        - $ref: "#/components/parameters/Platform"
+        - $ref: "#/components/parameters/AppVersion"
+      responses:
+        "200":
+          description: 新しい順
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Participation" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /public/demos:
+    get:
+      tags: [public]
+      operationId: listPublicDemos
+      summary: Web 向けのデモ一覧
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/From"
+        - $ref: "#/components/parameters/To"
+      responses:
+        "200": { $ref: "#/components/responses/DemoList" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /public/demos/{demoId}/count:
+    parameters:
+      - $ref: "#/components/parameters/DemoId"
+    get:
+      tags: [public]
+      operationId: getPublicCount
+      summary: 終了したデモの人数。開催日が終わるまでは 404
+      security: []
+      responses:
+        "200":
+          description: |
+            認証できた人数。total と duringEventHours は再登録アカウントを含まず、
+            reRegistered に分けて返す（案）。
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, duringEventHours, reRegistered, logHash]
+                properties:
+                  total: { type: integer, minimum: 0 }
+                  duringEventHours: { type: integer, minimum: 0 }
+                  reRegistered: { type: integer, minimum: 0 }
+                  logHash: { type: string }
+        default: { $ref: "#/components/responses/Error" }
+
+  /public/demos/{demoId}/heatmap:
+    parameters:
+      - $ref: "#/components/parameters/DemoId"
+    get:
+      tags: [public]
+      operationId: getPublicHeatmap
+      summary: 終了したデモのヒートマップの時系列。翌日のバッチで作るまでは 404
+      description: 開始地点から 500m 以内のマスだけを含める。
+      security: []
+      responses:
+        "200":
+          description: 5 分ごとのマスと人数
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [frames]
+                properties:
+                  frames:
+                    type: array
+                    items:
+                      type: object
+                      required: [time, cells]
+                      properties:
+                        time: { type: string, format: date-time }
+                        cells:
+                          type: array
+                          items: { $ref: "#/components/schemas/Cell" }
+        default: { $ref: "#/components/responses/Error" }
+
+components:
+  securitySchemes:
+    accountToken:
+      type: http
+      scheme: bearer
+      description: POST /sessions で発行するトークン
+
+  parameters:
+    Platform:
+      name: X-Platform
+      in: header
+      required: true
+      schema: { type: string, enum: [ios, android] }
+    AppVersion:
+      name: X-App-Version
+      in: header
+      required: true
+      schema: { type: string }
+    Proof:
+      name: X-Integrity-Proof
+      in: header
+      required: true
+      description: 本文への署名（iOS は App Attest の assertion、base64）
+      schema: { type: string }
+    DemoId:
+      name: demoId
+      in: path
+      required: true
+      schema: { type: string }
+    MessageId:
+      name: messageId
+      in: path
+      required: true
+      schema: { type: string }
+    From:
+      name: from
+      in: query
+      required: true
+      schema: { type: string, format: date }
+    To:
+      name: to
+      in: query
+      required: true
+      schema: { type: string, format: date }
+
+  responses:
+    DemoList:
+      description: デモの一覧
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [demos]
+            properties:
+              demos:
+                type: array
+                items: { $ref: "#/components/schemas/Demo" }
+    Error:
+      description: |
+        エラー。401 は認証失敗、403 は参加認証していない、422 は参加条件を満たさない、
+        426 はアプリの更新が必要、429 は呼び出しすぎ。
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Provider:
+      type: string
+      enum: [appattest, playintegrity]
+    Session:
+      type: object
+      required: [token, expiresAt]
+      properties:
+        token: { type: string }
+        expiresAt: { type: string, format: date-time }
+    Point:
+      type: object
+      required: [latitude, longitude]
+      properties:
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+    Cell:
+      type: object
+      required: [center, count]
+      properties:
+        center: { $ref: "#/components/schemas/Point" }
+        count: { type: integer, minimum: 1 }
+    Location:
+      description: 端末が取得した位置。判定と集計に使う。記録には約 50m のマスに丸めて残し、正確な座標は保存しない
+      type: object
+      required: [latitude, longitude, horizontalAccuracy, capturedAt, simulated, externalAccessory]
+      properties:
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+        horizontalAccuracy: { type: number, minimum: 0, description: メートル }
+        capturedAt: { type: string, format: date-time }
+        simulated: { type: boolean }
+        externalAccessory: { type: boolean }
+    Demo:
+      type: object
+      required: [id, title, startAt, endAt, startPoint, radiusMeters]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        startPoint: { $ref: "#/components/schemas/Point" }
+        radiusMeters: { type: integer, default: 500 }
+        sourceUrl: { type: string, format: uri }
+    Participation:
+      type: object
+      required: [demoId, title, joinedAt]
+      properties:
+        demoId: { type: string }
+        title: { type: string }
+        joinedAt: { type: string, format: date-time, description: 5 分刻み }
+    Snapshot:
+      type: object
+      required: [generatedAt, cells, participants]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        cells:
+          type: array
+          description: 約 50m 四方のマス。1 人のマスも含む
+          items: { $ref: "#/components/schemas/Cell" }
+        participants:
+          type: array
+          items:
+            type: object
+            required: [displayName, joinedAt]
+            properties:
+              displayName: { type: [string, "null"], description: null は匿名 }
+              joinedAt: { type: string, format: date-time }
+    Message:
+      type: object
+      required: [id, postedAt, position, mine]
+      properties:
+        id: { type: string }
+        templateId: { type: string }
+        text: { type: string }
+        displayName: { type: [string, "null"] }
+        postedAt: { type: string, format: date-time, description: 5 分刻み }
+        position: { $ref: "#/components/schemas/Point" }
+        mine: { type: boolean }
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum:
+            - invalid_request
+            - invalid_proof
+            - not_joined
+            - not_event_day
+            - outside_area
+            - low_accuracy
+            - stale_location
+            - simulated_location
+            - not_found
+            - upgrade_required
+            - rate_limited
+            - internal
+        message: { type: string }

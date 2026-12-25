@@ -1,0 +1,25 @@
+.DS_Store
+
+# Terraform（.terraform.lock.hcl はコミットする）
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+backend.hcl
+.build/
+crash.log
+
+# Node
+node_modules/
+
+# Xcode
+xcuserdata/
+DerivedData/
+
+# 秘密情報
+.env
+*.p8
+
+# Claude Code のローカル設定
+.claude/settings.local.json
