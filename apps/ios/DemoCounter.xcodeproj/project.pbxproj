@@ -4,7 +4,7 @@
 	classes = {};
 	objectVersion = 77;
 	objects = {
-		DCA000000000000000000001 = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/googlemaps/ios-maps-sdk"; requirement = {kind = exactVersion; version = 11.4.0; }; };
+		DCA000000000000000000001 = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/googlemaps/ios-maps-sdk"; requirement = {kind = exactVersion; version = 9.4.0; }; };
 		DCA000000000000000000002 = {isa = XCSwiftPackageProductDependency; package = DCA000000000000000000001; productName = GoogleMaps; };
 		DCA000000000000000000003 = {isa = PBXBuildFile; productRef = DCA000000000000000000002; };
 		DC0000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
@@ -33,7 +33,7 @@
 			baseConfigurationReference = DC0000000000000000000004;
 			buildSettings = {
 				SDKROOT = iphoneos;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				SWIFT_VERSION = 6.0;
 				CLANG_ENABLE_MODULES = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
@@ -49,7 +49,7 @@
 			baseConfigurationReference = DC0000000000000000000004;
 			buildSettings = {
 				SDKROOT = iphoneos;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				SWIFT_VERSION = 6.0;
 				CLANG_ENABLE_MODULES = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;

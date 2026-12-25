@@ -1,6 +1,6 @@
 # iOS
 
-SwiftUI / iOS 17 以降。通信と認証のロジックは `DemoCounterKit`（Swift パッケージ）にある。
+SwiftUI / iOS 15 以降。通信と認証のロジックは `DemoCounterKit`（Swift パッケージ）にある。
 
 ## 手元の設定
 

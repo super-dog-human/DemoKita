@@ -1,22 +1,21 @@
 import DemoCounterKit
 import Foundation
-import Observation
 
-@MainActor @Observable
-final class AppModel {
-    var demos: [Demo] = []
-    var history: [Participation] = []
-    var snapshot: Snapshot?
+@MainActor
+final class AppModel: ObservableObject {
+    @Published var demos: [Demo] = []
+    @Published var history: [Participation] = []
+    @Published var snapshot: Snapshot?
     /// 地図に出すメッセージ。参加中のデモと、地図に表示しているデモの分
-    var messages: [Message] = []
+    @Published var messages: [Message] = []
     /// 地図を十分に拡大して表示しているデモ
-    var visibleDemoIDs: Set<String> = []
-    var errorMessage: String?
-    var busy = false
+    @Published var visibleDemoIDs: Set<String> = []
+    @Published var errorMessage: String?
+    @Published var busy = false
     /// 直近の現在地。地図の表示と、参加ボタンを有効にするかの判断に使う
-    var here: Point?
+    @Published var here: Point?
     /// シートを開いている間は、お知らせをシート側に出す
-    var sheetOpen = false
+    @Published var sheetOpen = false
 
     private let api: APIClient
     private let location = LocationProvider()
@@ -52,7 +51,7 @@ final class AppModel {
             await refresh()
             await sendPing()
             await loadMessages()
-            try? await Task.sleep(for: .seconds(300))
+            try? await Task.sleep(nanoseconds: 300_000_000_000)
         }
     }
 

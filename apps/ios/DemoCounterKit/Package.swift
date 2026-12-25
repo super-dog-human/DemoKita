@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "DemoCounterKit",
-    platforms: [.iOS(.v17), .macOS(.v14)],
+    platforms: [.iOS(.v15), .macOS(.v14)],
     products: [.library(name: "DemoCounterKit", targets: ["DemoCounterKit"])],
     targets: [
         .target(name: "DemoCounterKit"),

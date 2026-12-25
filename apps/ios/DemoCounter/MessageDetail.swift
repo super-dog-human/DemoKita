@@ -7,14 +7,14 @@ extension MessageCategory {
 }
 
 struct MessageDetail: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let message: Message
     @State private var reporting = false
     @State private var reported = false
 
     var body: some View {
-        NavigationStack {
+        Stack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .firstTextBaseline) {
@@ -62,7 +62,6 @@ struct MessageDetail: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
+        .halfSheet()
     }
 }

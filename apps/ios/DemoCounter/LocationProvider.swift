@@ -50,7 +50,7 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
         manager.startUpdatingLocation()
         timeout?.cancel()
         timeout = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(10))
+            try? await Task.sleep(nanoseconds: 10_000_000_000)
             guard !Task.isCancelled, let self else { return }
             // 条件に届かなくても返して、判定はサーバーに任せる
             finish(latest.map { .success($0) } ?? .failure(LocationError.unavailable))

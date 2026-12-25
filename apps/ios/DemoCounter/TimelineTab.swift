@@ -2,11 +2,11 @@ import DemoCounterKit
 import SwiftUI
 
 struct TimelineTab: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @State private var opened: Message?
 
     var body: some View {
-        NavigationStack {
+        Stack {
             list
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct SettingsView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @State private var name = ""
     @State private var nameSaved = false
     @State private var hideCount = false
@@ -10,14 +10,14 @@ struct SettingsView: View {
     @State private var confirmingDelete = false
 
     var body: some View {
-        NavigationStack {
+        Stack {
             List {
                 Section("表示名") {
                     TextField("空欄なら主権者", text: $name)
                     Button(nameSaved ? "保存しました" : "保存") {
                         Task { nameSaved = await model.setDisplayName(name) }
                     }
-                    .onChange(of: name) { nameSaved = false }
+                    .onValueChange(of: name) { _ in nameSaved = false }
                 }
                 Section {
                     Toggle("参加回数を隠す", isOn: Binding(get: { hideCount }, set: { hidden in
@@ -37,7 +37,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("設定")
-            .scrollDismissesKeyboard(.immediately)
+            .dismissesKeyboardOnScroll()
             .task {
                 guard let profile = await model.profile() else { return }
                 name = profile.displayName ?? ""

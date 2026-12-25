@@ -1,0 +1,63 @@
+import SwiftUI
+
+// iOS 15 でも動くように、新しい機能を使い分ける
+
+struct Stack<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        if #available(iOS 16, *) {
+            NavigationStack { content }
+        } else {
+            NavigationView { content }.navigationViewStyle(.stack)
+        }
+    }
+}
+
+/// 一覧や地図が空のときの説明
+struct EmptyNotice: View {
+    var title: String
+    var symbol: String
+    var text: String
+
+    var body: some View {
+        if #available(iOS 17, *) {
+            ContentUnavailableView(title, systemImage: symbol, description: Text(text))
+        } else {
+            VStack(spacing: 8) {
+                Image(systemName: symbol).font(.system(size: 40)).foregroundStyle(.secondary)
+                Text(title).font(.title3.bold())
+                Text(text).foregroundStyle(.secondary)
+            }
+            .multilineTextAlignment(.center)
+            .padding()
+        }
+    }
+}
+
+extension View {
+    /// 半分の高さで開くシート。iOS 15 では全体で開く
+    @ViewBuilder func halfSheet() -> some View {
+        if #available(iOS 16, *) {
+            presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder func dismissesKeyboardOnScroll() -> some View {
+        if #available(iOS 16, *) {
+            scrollDismissesKeyboard(.immediately)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder func onValueChange<Value: Equatable>(of value: Value, perform: @escaping (Value) -> Void) -> some View {
+        if #available(iOS 17, *) {
+            onChange(of: value) { _, new in perform(new) }
+        } else {
+            onChange(of: value, perform: perform)
+        }
+    }
+}

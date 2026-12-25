@@ -69,7 +69,7 @@ struct GoogleMap: UIViewRepresentable {
         }
         for message in messages {
             let marker = GMSMarker(position: message.position.coordinate)
-            marker.icon = ImageRenderer.pin(MessagePin(category: message.category))
+            marker.icon = PinImage.message(message.category)
             marker.title = "\(message.category.label): \(message.text)"
             marker.userData = message.id
             marker.zIndex = 1
@@ -79,8 +79,8 @@ struct GoogleMap: UIViewRepresentable {
         // デモのピンは手前に置いて、メッセージに隠れないようにする
         for demo in demos {
             let marker = GMSMarker(position: demo.startPoint.coordinate)
-            marker.icon = ImageRenderer.pin(DemoPin(title: demo.title, joined: joinedIDs.contains(demo.id)))
-            marker.groundAnchor = CGPoint(x: 0.5, y: DemoPin.anchorHeight / (marker.icon?.size.height ?? DemoPin.anchorHeight))
+            marker.icon = PinImage.demo(title: demo.title, joined: joinedIDs.contains(demo.id))
+            marker.groundAnchor = CGPoint(x: 0.5, y: PinImage.anchorHeight / (marker.icon?.size.height ?? PinImage.anchorHeight))
             marker.title = "\(joinedIDs.contains(demo.id) ? "参加中の" : "")デモ: \(demo.title)"
             marker.userData = demo.id
             marker.zIndex = 2
@@ -111,7 +111,7 @@ struct GoogleMap: UIViewRepresentable {
             // デモのピン（四角と名前）が占める範囲
             let demoAreas = parent.demos.map { demo in
                 let point = map.projection.point(for: demo.startPoint.coordinate)
-                return CGRect(x: point.x - 34, y: point.y - DemoPin.anchorHeight, width: 68, height: DemoPin.anchorHeight + 22)
+                return CGRect(x: point.x - 34, y: point.y - PinImage.anchorHeight, width: 68, height: PinImage.anchorHeight + 22)
             }
             // 自分の位置は押して投稿するので、ピンで隠さない
             var placed: [CGPoint] = parent.here.map { [map.projection.point(for: $0.coordinate)] } ?? []
@@ -172,52 +172,53 @@ struct GoogleMap: UIViewRepresentable {
     }
 }
 
-extension ImageRenderer where Content == AnyView {
-    @MainActor static func pin(_ view: some View) -> UIImage? {
-        let renderer = ImageRenderer(content: AnyView(view))
-        renderer.scale = UITraitCollection.current.displayScale
-        return renderer.uiImage
-    }
-}
-
-/// デモは大きな角丸の四角。参加中は緑、参加していなければ灰色
-private struct DemoPin: View {
+/// ピンの絵。iOS 15 でも描けるように、UIKit で描く
+enum PinImage {
+    /// デモの位置を合わせる、四角の下端の高さ
     static let anchorHeight: CGFloat = 52
-    var title: String
-    var joined: Bool
 
-    var body: some View {
-        VStack(spacing: 2) {
-            Image(systemName: "megaphone.fill")
-                .font(.system(size: 22, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 48, height: 48)
-                .background(joined ? Color.green : .gray, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white, lineWidth: 3))
-                .padding(2)
-            Text(title)
-                .font(.caption.bold())
-                .foregroundStyle(.black)
-                .lineLimit(1)
-                .padding(.horizontal, 4)
-                .background(.white.opacity(0.85), in: Capsule())
-                .frame(maxWidth: 180)
+    /// デモは大きな角丸の四角と名前。参加中は緑、参加していなければ灰色
+    static func demo(title: String, joined: Bool) -> UIImage {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byTruncatingTail
+        let font = UIFont.systemFont(ofSize: UIFont.preferredFont(forTextStyle: .caption1).pointSize, weight: .bold)
+        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.black, .paragraphStyle: paragraph]
+        let textWidth = min(ceil((title as NSString).size(withAttributes: attributes).width), 172)
+        let size = CGSize(width: max(52, textWidth + 8), height: anchorHeight + 2 + ceil(font.lineHeight))
+        return UIGraphicsImageRenderer(size: size).image { _ in
+            let square = CGRect(x: (size.width - 48) / 2, y: 2, width: 48, height: 48)
+            let shape = UIBezierPath(roundedRect: square, cornerRadius: 12)
+            (joined ? UIColor.systemGreen : .systemGray).setFill()
+            shape.fill()
+            UIColor.white.setStroke()
+            shape.lineWidth = 3
+            shape.stroke()
+            draw("megaphone.fill", size: 22, at: square)
+            let label = CGRect(x: (size.width - textWidth - 8) / 2, y: anchorHeight + 2, width: textWidth + 8, height: ceil(font.lineHeight))
+            UIColor.white.withAlphaComponent(0.85).setFill()
+            UIBezierPath(roundedRect: label, cornerRadius: label.height / 2).fill()
+            (title as NSString).draw(in: label.insetBy(dx: 4, dy: 0), withAttributes: attributes)
         }
     }
-}
 
-/// メッセージは小さな丸
-private struct MessagePin: View {
-    var category: MessageCategory
+    /// メッセージは小さな丸。見た目より広く押せるように、余白を付ける
+    static func message(_ category: MessageCategory) -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: 38, height: 38)).image { _ in
+            let circle = CGRect(x: 6, y: 6, width: 26, height: 26)
+            let shape = UIBezierPath(ovalIn: circle)
+            UIColor(category.color).setFill()
+            shape.fill()
+            UIColor.white.setStroke()
+            shape.lineWidth = 1.5
+            shape.stroke()
+            draw(category == .urgent ? "exclamationmark" : "info", size: 12, at: circle)
+        }
+    }
 
-    var body: some View {
-        Image(systemName: category == .urgent ? "exclamationmark" : "info")
-            .font(.system(size: 12, weight: .bold))
-            .foregroundStyle(.white)
-            .frame(width: 26, height: 26)
-            .background(category.color, in: Circle())
-            .overlay(Circle().stroke(.white, lineWidth: 1.5))
-            // 見た目より広く押せるようにする
-            .padding(6)
+    private static func draw(_ name: String, size: CGFloat, at area: CGRect) {
+        let configuration = UIImage.SymbolConfiguration(pointSize: size, weight: .bold)
+        guard let symbol = UIImage(systemName: name, withConfiguration: configuration)?
+            .withTintColor(.white, renderingMode: .alwaysOriginal) else { return }
+        symbol.draw(at: CGPoint(x: area.midX - symbol.size.width / 2, y: area.midY - symbol.size.height / 2))
     }
 }

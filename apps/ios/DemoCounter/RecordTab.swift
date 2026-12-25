@@ -2,10 +2,10 @@ import SwiftUI
 
 /// 参加履歴を見るだけの画面。参加は地図のピンから行う
 struct RecordTab: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        NavigationStack {
+        Stack {
             List(model.history) { item in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(item.title)
@@ -16,8 +16,7 @@ struct RecordTab: View {
             }
             .overlay {
                 if model.history.isEmpty {
-                    ContentUnavailableView("参加記録はまだありません", systemImage: "checkmark.circle",
-                                           description: Text("地図のデモのピンから参加できます"))
+                    EmptyNotice(title: "参加記録はまだありません", symbol: "checkmark.circle", text: "地図のデモのピンから参加できます")
                 }
             }
             .navigationTitle("参加記録")

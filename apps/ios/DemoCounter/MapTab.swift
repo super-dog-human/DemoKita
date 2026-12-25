@@ -3,7 +3,7 @@ import CoreLocation
 import SwiftUI
 
 struct MapTab: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @State private var openedDemo: Demo?
     @State private var openedMessage: Message?
     @State private var composing = false
@@ -29,10 +29,10 @@ struct MapTab: View {
                 )
                 .ignoresSafeArea()
             } else {
-                ContentUnavailableView("地図を表示できません", systemImage: "map", description: Text("Google Maps の API キーが設定されていません。"))
+                EmptyNotice(title: "地図を表示できません", symbol: "map", text: "Google Maps の API キーが設定されていません。")
             }
         }
-        .onChange(of: model.demos) {
+        .onValueChange(of: model.demos) { _ in
             if let region { showMessages(in: region) }
         }
         .safeAreaInset(edge: .top) {

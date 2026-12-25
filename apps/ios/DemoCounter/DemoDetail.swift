@@ -2,7 +2,7 @@ import DemoCounterKit
 import SwiftUI
 
 struct DemoDetail: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     let demo: Demo
 
     private var distance: Double? { model.here.map { demo.distance(to: $0) } }
@@ -24,11 +24,15 @@ struct DemoDetail: View {
     }
 
     var body: some View {
-        NavigationStack {
+        Stack {
             List {
                 Section {
                     Text(demo.title).font(.title3.bold())
-                    LabeledContent("日時") { Text(period) }
+                    HStack {
+                        Text("日時")
+                        Spacer()
+                        Text(period).foregroundStyle(.secondary)
+                    }
                     // Link はアプリ内ではなく、普段使っているブラウザで開く
                     Link("デモカレンダーで見る", destination: demo.sourceUrl.flatMap(URL.init) ?? URL(string: "https://democalendar.jp/")!)
                 }
@@ -56,13 +60,12 @@ struct DemoDetail: View {
             .navigationTitle("デモの詳細")
             .navigationBarTitleDisplayMode(.inline)
         }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
+        .halfSheet()
         // 開いている間は、近づいたら押せるようになる
         .task {
             while !Task.isCancelled {
                 await model.updateLocation()
-                try? await Task.sleep(for: .seconds(5))
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
             }
         }
     }

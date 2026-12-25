@@ -3,7 +3,7 @@ import SwiftUI
 
 /// 地図の自分の位置から開く投稿の画面
 struct ComposeView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
     @State private var category = MessageCategory.info
@@ -11,15 +11,14 @@ struct ComposeView: View {
     @FocusState private var typing: Bool
 
     var body: some View {
-        NavigationStack {
+        Stack {
             VStack(spacing: 12) {
-                TextField("メッセージ（100文字まで）", text: $text, axis: .vertical)
-                    .lineLimit(4...8)
+                field
                     .padding(12)
                     .background(.background, in: RoundedRectangle(cornerRadius: 12))
                     .focused($typing)
                     .accessibilityIdentifier("messageField")
-                    .onChange(of: text) { _, new in
+                    .onValueChange(of: text) { new in
                         if new.count > 100 { text = String(new.prefix(100)) }
                     }
                 Picker("種類", selection: $category) {
@@ -43,9 +42,28 @@ struct ComposeView: View {
                     .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
-            .onAppear { typing = true }
+            // 画面が出きる前は、キーボードを出せない版がある
+            .task {
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                typing = true
+            }
         }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
+        .halfSheet()
+    }
+
+    @ViewBuilder private var field: some View {
+        if #available(iOS 16, *) {
+            TextField("メッセージ（100文字まで）", text: $text, axis: .vertical)
+                .lineLimit(4...8)
+        } else {
+            TextEditor(text: $text)
+                .frame(height: 120)
+                .overlay(alignment: .topLeading) {
+                    if text.isEmpty {
+                        Text("メッセージ（100文字まで）").foregroundStyle(.secondary).padding(.top, 8).padding(.leading, 5)
+                            .allowsHitTesting(false)
+                    }
+                }
+        }
     }
 }

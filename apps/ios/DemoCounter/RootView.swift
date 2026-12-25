@@ -3,7 +3,7 @@ import SwiftUI
 struct RootView: View {
     private enum Page { case map, timeline, record, settings }
 
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @State private var page = Page.map
 
     private var joined: Bool { model.current != nil }
@@ -11,7 +11,7 @@ struct RootView: View {
     var body: some View {
         tabs
             // 参加していない状態になったら、使えないタブから移る
-            .onChange(of: joined) { _, joined in
+            .onValueChange(of: joined) { joined in
                 if !joined, page == .timeline { page = .map }
                 // iOS 27 の実機では、無効の指定を変えてもタブの見た目が変わらないことがある
                 Task { setTimelineTab(enabled: joined) }
@@ -64,7 +64,7 @@ extension View {
 }
 
 private struct ErrorAlert: ViewModifier {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     let enabled: Bool
 
     func body(content: Content) -> some View {
@@ -80,7 +80,7 @@ private struct ErrorAlert: ViewModifier {
 }
 
 private struct SheetContent: ViewModifier {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
 
     func body(content: Content) -> some View {
         content
