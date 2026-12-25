@@ -17,14 +17,20 @@ struct MapAppearance: Equatable {
 
     var preset = Preset.standard
     var traffic = false
+    /// 店舗の名前とアイコン。地図の画面のボタンで切り替える
+    var shops = true
 
     @MainActor func apply(to map: GMSMapView) {
         map.isTrafficEnabled = traffic
-        let json: String? = switch preset {
+        var json: String? = switch preset {
         case .standard: nil
         case .lightGray: MapPresets.lightGray
         case .night: MapPresets.night
         case .midnight: MapPresets.midnight
+        }
+        if !shops {
+            let rule = #"{"featureType":"poi.business","elementType":"labels","stylers":[{"visibility":"off"}]}"#
+            json = json.map { $0.prefix(upTo: $0.lastIndex(of: "]")!) + ",\(rule)]" } ?? "[\(rule)]"
         }
         map.mapStyle = json.flatMap { try? GMSMapStyle(jsonString: $0) }
     }
@@ -34,9 +40,10 @@ struct MapAppearance: Equatable {
 struct MapSettings: DynamicProperty {
     @AppStorage("mapPreset") var preset = MapAppearance.Preset.standard
     @AppStorage("mapTraffic") var traffic = false
+    @AppStorage("mapShops") var shops = true
 
     var appearance: MapAppearance {
-        MapAppearance(preset: preset, traffic: traffic)
+        MapAppearance(preset: preset, traffic: traffic, shops: shops)
     }
 }
 

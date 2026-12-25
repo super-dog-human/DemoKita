@@ -39,19 +39,15 @@ struct MapTab: View {
             HStack {
                 if model.current != nil {
                     // ヒートマップは参加中だけ出るので、切り替えも参加中だけ
-                    Button { showHeatmap.toggle() } label: {
-                        Image(systemName: showHeatmap ? "flame.fill" : "flame")
-                            .font(.title3)
-                            .foregroundStyle(showHeatmap ? .orange : .gray)
-                            .frame(width: 44, height: 44)
-                            .background(.regularMaterial, in: Circle())
-                    }
-                    .accessibilityLabel("ヒートマップ")
-                    .accessibilityValue(showHeatmap ? "表示" : "非表示")
+                    toggleButton("ヒートマップ", isOn: $showHeatmap, symbol: showHeatmap ? "flame.fill" : "flame", color: .orange)
+                }
+                toggleButton("店舗名", isOn: settings.$shops, symbol: settings.shops ? "bag.fill" : "bag", color: .blue)
+                if model.current != nil {
                     // 集計は 5 分ごとなので、最初の集計までは人数を出さない
                     Text(model.snapshot.map { $0.total > 0 ? "参加人数：\($0.total.formatted())人" : "参加人数：集計中" } ?? "参加人数：集計中")
                         .font(.headline)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                         .padding(8)
                         .background(.thinMaterial, in: Capsule())
                 }
@@ -68,6 +64,19 @@ struct MapTab: View {
             await model.sendPing()
             await model.loadMessages()
         }
+    }
+
+    /// 地図の左上の、表示を切り替える丸いボタン
+    private func toggleButton(_ label: String, isOn: Binding<Bool>, symbol: String, color: Color) -> some View {
+        Button { isOn.wrappedValue.toggle() } label: {
+            Image(systemName: symbol)
+                .font(.title3)
+                .foregroundStyle(isOn.wrappedValue ? color : .gray)
+                .frame(width: 44, height: 44)
+                .background(.regularMaterial, in: Circle())
+        }
+        .accessibilityLabel(label)
+        .accessibilityValue(isOn.wrappedValue ? "表示" : "非表示")
     }
 
     /// 自分の位置を押したら投稿する。投稿できるのは参加中だけ

@@ -1,6 +1,7 @@
 /// 地図の見た目のプリセット。Google Maps の JSON スタイル
 enum MapPresets {
     /// Snazzy Maps の「light gray」（https://snazzymaps.com/style/132/light-gray）が元。Snazzy Maps のスタイルは CC0。
+    /// 店舗の名前はどのスタイルでも出すので、施設を隠す指定は外している。
     /// 通りの名前が読みやすいように、最後の 3 行で道路を白、文字を濃く、縁取りなしにしている
     static let lightGray = """
     [
@@ -16,8 +17,6 @@ enum MapPresets {
     {"featureType":"landscape","elementType":"geometry.fill","stylers":[{"visibility":"on"},{"color":"#efefef"}]},
     {"featureType":"road","elementType":"labels.text.fill","stylers":[{"color":"#696969"}]},
     {"featureType":"administrative","elementType":"labels.text.fill","stylers":[{"visibility":"on"},{"color":"#737373"}]},
-    {"featureType":"poi","elementType":"labels.icon","stylers":[{"visibility":"off"}]},
-    {"featureType":"poi","elementType":"labels","stylers":[{"visibility":"off"}]},
     {"featureType":"road.arterial","elementType":"geometry.stroke","stylers":[{"color":"#d6d6d6"}]},
     {"featureType":"road","elementType":"labels.icon","stylers":[{"visibility":"off"}]},
     {"featureType":"poi","elementType":"geometry.fill","stylers":[{"color":"#dadada"}]},
