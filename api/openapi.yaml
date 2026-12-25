@@ -236,7 +236,14 @@ paths:
               type: object
               required: [location]
               properties:
-                templateId: { type: string }
+                templateId:
+                  type: string
+                  enum: [kairo, water, toilet, need_help, sick]
+                  description: need_help と sick は緊急、それ以外は情報
+                category:
+                  type: string
+                  enum: [urgent, info]
+                  description: 自由入力の種類。省略時は info。定型文では無視する
                 text: { type: string, maxLength: 100 }
                 location: { $ref: "#/components/schemas/Location" }
               oneOf:
@@ -563,10 +570,14 @@ components:
               joinedAt: { type: string, format: date-time }
     Message:
       type: object
-      required: [id, postedAt, position, mine]
+      required: [id, category, authorDemoCount, postedAt, position, mine]
       properties:
         id: { type: string }
         templateId: { type: string }
+        category: { type: string, enum: [urgent, info] }
+        authorDemoCount:
+          type: integer
+          description: 投稿した時点で、投稿者が参加認証したことのあるデモの数
         text: { type: string }
         displayName: { type: [string, "null"] }
         postedAt: { type: string, format: date-time, description: 5 分刻み }

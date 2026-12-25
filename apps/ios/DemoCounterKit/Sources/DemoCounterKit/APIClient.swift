@@ -97,13 +97,14 @@ public actor APIClient {
         return response.messages
     }
 
-    public func post(demoId: String, template: MessageTemplate?, text: String?, location: LocationSample) async throws {
+    public func post(demoId: String, template: MessageTemplate?, text: String?, category: MessageCategory? = nil, location: LocationSample) async throws {
         struct Body: Encodable {
             var templateId: String?
             var text: String?
+            var category: MessageCategory?
             var location: LocationSample
         }
-        let body = Body(templateId: template?.rawValue, text: text, location: location)
+        let body = Body(templateId: template?.rawValue, text: text, category: category, location: location)
         let _: Message = try await authorized("POST", "demos/\(demoId)/messages", body: body)
     }
 

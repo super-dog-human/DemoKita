@@ -27,9 +27,12 @@ final class FlowTests: XCTestCase {
             }
         }
 
-        app.tabBars.buttons["参加記録"].tap()
+        let demoPin = app.buttons["demoPin"].firstMatch
+        XCTAssertTrue(demoPin.waitForExistence(timeout: 15), "今日のデモのピンがない")
+        demoPin.tap()
         let join = app.buttons["join"]
-        XCTAssertTrue(join.waitForExistence(timeout: 15), "今日のデモが表示されない")
+        XCTAssertTrue(join.waitForExistence(timeout: 10), "デモの詳細が開かない")
+        shot(app, "2-demo")
         join.tap()
         // システムの許可ダイアログは端末の言語で表示される
         for label in ["アプリの使用中は許可", "Allow While Using App"] {
@@ -41,7 +44,8 @@ final class FlowTests: XCTestCase {
         }
         let joined = app.staticTexts["参加認証しました"]
         XCTAssertTrue(joined.waitForExistence(timeout: 20), "参加認証できない")
-        shot(app, "2-record")
+        shot(app, "3-joined")
+        app.buttons["閉じる"].tap()
 
         app.tabBars.buttons["タイムライン"].tap()
         let field = app.textFields["messageField"]
@@ -49,14 +53,23 @@ final class FlowTests: XCTestCase {
         field.tap()
         field.typeText("Hello")
         app.buttons["送信"].tap()
-        XCTAssertTrue(app.staticTexts["Hello"].waitForExistence(timeout: 10), "投稿が表示されない")
-        shot(app, "3-timeline")
-
+        let posted = app.buttons.containing(.staticText, identifier: "Hello").firstMatch
+        XCTAssertTrue(posted.waitForExistence(timeout: 10), "投稿が表示されない")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "送信後にキーボードが閉じない")
+        shot(app, "4-timeline")
+        posted.tap()
+        XCTAssertTrue(app.buttons["削除"].waitForExistence(timeout: 5), "メッセージの詳細が開かない")
+        shot(app, "5-message")
+        app.buttons["閉じる"].tap()
+
         app.tabBars.buttons["マップ"].tap()
         XCTAssertTrue(app.staticTexts["参加中: 今日のテストデモ"].waitForExistence(timeout: 10), "マップに切り替わらない")
         sleep(8)
-        shot(app, "4-map")
+        shot(app, "6-map")
+
+        app.tabBars.buttons["参加記録"].tap()
+        XCTAssertTrue(app.staticTexts["今日のテストデモ"].waitForExistence(timeout: 5))
+        shot(app, "7-record")
     }
 
     @MainActor

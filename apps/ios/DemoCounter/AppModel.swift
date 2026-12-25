@@ -10,6 +10,8 @@ final class AppModel {
     var messages: [Message] = []
     var errorMessage: String?
     var busy = false
+    /// シートを開いている間は、お知らせをシート側に出す
+    var sheetOpen = false
 
     private let api: APIClient
     private let location = LocationProvider()
@@ -27,9 +29,9 @@ final class AppModel {
                         appVersion: info["CFBundleShortVersionString"] as? String ?? "0")
     }
 
-    /// 今日参加認証したデモ
+    /// 今日参加認証したデモ（複数あれば、最後に参加したもの）
     var current: Demo? {
-        demos.first { demo in demo.isEventDay() && history.contains { $0.demoId == demo.id } }
+        history.lazy.compactMap { item in self.demos.first { $0.id == item.demoId && $0.isEventDay() } }.first
     }
 
     var today: [Demo] { demos.filter { $0.isEventDay() } }
@@ -64,6 +66,7 @@ final class AppModel {
             _ = try await api.checkIn(demoId: demo.id, location: try await location.current())
             history = try await api.history()
         }
+        await refresh()
         await sendPing()
         await loadMessages()
     }
@@ -84,10 +87,11 @@ final class AppModel {
         await perform { messages = try await api.messages(demoId: demo.id) }
     }
 
-    func post(template: MessageTemplate?, text: String?) async -> Bool {
+    func post(template: MessageTemplate?, text: String?, category: MessageCategory? = nil) async -> Bool {
         guard let demo = current else { return false }
         let sent = await perform {
-            try await api.post(demoId: demo.id, template: template, text: text, location: try await location.current())
+            try await api.post(demoId: demo.id, template: template, text: text, category: category,
+                               location: try await location.current())
         }
         await loadMessages()
         return sent

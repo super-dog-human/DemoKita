@@ -73,6 +73,9 @@ public struct Message: Codable, Identifiable, Hashable, Sendable {
     public var id: String
     public var templateId: String?
     public var text: String?
+    public var category: MessageCategory
+    /// 投稿した時点で、投稿者が参加認証したことのあるデモの数
+    public var authorDemoCount: Int
     public var displayName: String?
     public var postedAt: Date
     public var position: Point
@@ -83,9 +86,21 @@ public struct Message: Codable, Identifiable, Hashable, Sendable {
     }
 }
 
+public enum MessageCategory: String, Codable, CaseIterable, Sendable {
+    case info, urgent
+
+    public var label: String {
+        switch self {
+        case .info: "情報"
+        case .urgent: "緊急"
+        }
+    }
+}
+
 public enum MessageTemplate: String, CaseIterable, Sendable {
     case kairo, water, toilet
     case needHelp = "need_help"
+    case sick
 
     public var text: String {
         switch self {
@@ -93,6 +108,7 @@ public enum MessageTemplate: String, CaseIterable, Sendable {
         case .water: "水があると嬉しいです"
         case .toilet: "近くのトイレを教えてください"
         case .needHelp: "手を貸してください"
+        case .sick: "体調が悪い人がいます"
         }
     }
 }

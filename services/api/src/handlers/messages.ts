@@ -8,7 +8,15 @@ import { DAY_MS, epochSeconds, jstDate, jstDayEnd, slotOf } from "../time.ts";
 import { profileOf } from "./auth.ts";
 import { joined } from "./demos.ts";
 
-export const TEMPLATE_IDS = ["kairo", "water", "toilet", "need_help"];
+export type Category = "urgent" | "info";
+/** 定型文の種類はサーバーで決める */
+export const TEMPLATES: Record<string, Category> = {
+  kairo: "info",
+  water: "info",
+  toilet: "info",
+  need_help: "urgent",
+  sick: "urgent",
+};
 const MAX_TEXT = 100;
 const POST_INTERVAL_SECONDS = 30;
 const REPORT_DAYS = 30;
@@ -17,6 +25,9 @@ export interface Message extends Item {
   id: string;
   templateId?: string;
   text?: string;
+  category: Category;
+  /** 投稿した時点で参加認証したことのあるデモの数 */
+  authorDemoCount: number;
   displayName: string | null;
   participantId: string;
   postedAt: string;
@@ -27,6 +38,8 @@ const view = (m: Message, mine: boolean) => ({
   id: m.id,
   templateId: m.templateId,
   text: m.text,
+  category: m.category,
+  authorDemoCount: m.authorDemoCount,
   displayName: m.displayName,
   postedAt: m.postedAt,
   position: m.position,
@@ -71,7 +84,9 @@ export async function postMessage(call: Call) {
   if (!isEventDay(demo, now)) throw new ApiError("not_event_day");
   if ((body.templateId === undefined) === (body.text === undefined)) invalid("specify templateId or text");
   const templateId = body.templateId === undefined ? undefined : str(body.templateId, "templateId");
-  if (templateId && !TEMPLATE_IDS.includes(templateId)) invalid("unknown templateId");
+  if (templateId && !Object.hasOwn(TEMPLATES, templateId)) invalid("unknown templateId");
+  if (body.category !== undefined && body.category !== "urgent" && body.category !== "info") invalid("unknown category");
+  const category = templateId ? TEMPLATES[templateId] : ((body.category as Category | undefined) ?? "info");
   const text = body.text === undefined ? undefined : str(body.text, "text", 1000).trim();
   if (text !== undefined && (text.length === 0 || [...text].length > MAX_TEXT)) invalid("invalid text");
 
@@ -83,6 +98,7 @@ export async function postMessage(call: Call) {
   if (!(await call.ctx.store.put(cooldown, { notExists: true }))) throw new ApiError("rate_limited");
 
   const profile: Profile = await profileOf(call, account);
+  const joinedDemos = await call.ctx.store.query(keys.device(account), { prefix: "HISTORY#" });
   const messageId = `${now}-${newId()}`;
   const message: Message = {
     pk: keys.demo(demo.id),
@@ -90,6 +106,8 @@ export async function postMessage(call: Call) {
     id: messageId,
     templateId,
     text,
+    category,
+    authorDemoCount: joinedDemos.length,
     displayName: profile.displayName,
     participantId: history.participantId,
     postedAt: slotOf(now),

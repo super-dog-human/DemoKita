@@ -34,6 +34,8 @@ final class IntegrationTests: XCTestCase {
         let seen = try await b.messages(demoId: demo.id)
         let message = try XCTUnwrap(seen.first { !$0.mine })
         XCTAssertEqual(message.body, MessageTemplate.kairo.text)
+        XCTAssertEqual(message.category, .info)
+        XCTAssertGreaterThanOrEqual(message.authorDemoCount, 1)
         try await b.report(demoId: demo.id, messageId: message.id, reason: .spam)
         try await b.block(demoId: demo.id, messageId: message.id)
         let afterBlock = try await b.messages(demoId: demo.id)

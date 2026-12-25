@@ -301,6 +301,7 @@ test("メッセージの投稿、削除、通報、ブロック", async () => {
 
   const seen = (await b.request("GET", "/demos/demo1/messages")).body.messages;
   assert.deepEqual([seen.length, seen[0].mine], [1, false]);
+  assert.deepEqual([seen[0].category, seen[0].authorDemoCount], ["info", 1]);
   assert.equal((await b.request("DELETE", `/demos/demo1/messages/${mine.body.id}`)).status, 404);
 
   const report = { demoId: "demo1", messageId: mine.body.id, reason: "spam" };
@@ -312,6 +313,21 @@ test("メッセージの投稿、削除、通報、ブロック", async () => {
   assert.equal((await b.request("GET", "/demos/demo1/messages")).body.messages.length, 0);
   assert.equal((await a.request("DELETE", `/demos/demo1/messages/${mine.body.id}`)).status, 204);
   assert.equal((await a.request("GET", "/demos/demo1/messages")).body.messages.length, 0);
+});
+
+test("メッセージの種類は、定型文では固定し、自由入力では投稿者が選ぶ", async () => {
+  const s = setup();
+  await seed(s);
+  const a = await member(s);
+  await a.checkIn();
+  const post = async (body: object) => {
+    s.clock.now += 31_000;
+    return (await a.request("POST", "/demos/demo1/messages", { location: a.location(), ...body })).body;
+  };
+  assert.equal((await post({ templateId: "sick", category: "info" })).category, "urgent");
+  assert.equal((await post({ text: "通路があいています" })).category, "info");
+  assert.equal((await post({ text: "人が倒れています", category: "urgent" })).category, "urgent");
+  assert.equal((await post({ text: "x", category: "other" })).code, "invalid_request");
 });
 
 test("表示名の変更と退会", async () => {

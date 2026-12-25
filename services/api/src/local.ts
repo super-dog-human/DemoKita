@@ -2,6 +2,7 @@
 // 端末の本物確認をしないので、インターネットに公開しないこと。
 //   npm run dev                      このMacだけから接続する
 //   HOST=0.0.0.0 npm run dev         同じ LAN の実機から接続する
+import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { aggregate } from "./aggregator.ts";
@@ -18,7 +19,8 @@ const ctx: Context = {
   logs: new MemoryObjects(),
   heatmap: new MemoryObjects(),
   verifiers: [devVerifier()],
-  tokenSecret: "local-development-only",
+  // 再起動するとアカウントも消えるので、古いトークンは通さない
+  tokenSecret: randomUUID(),
   now: Date.now,
   allowSimulatedLocation: process.env.ALLOW_SIMULATED === "1",
   notify: async (subject, message) => console.log(subject, message),

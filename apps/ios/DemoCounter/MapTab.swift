@@ -5,7 +5,9 @@ import SwiftUI
 struct MapTab: View {
     @Environment(AppModel.self) private var model
     @State private var camera: MapCameraPosition = .automatic
-    @State private var selected: Message?
+    @State private var openedDemo: Demo?
+    @State private var openedMessage: Message?
+    @State private var showingSettings = false
 
     /// ピンは投稿から 60 分で消す
     private var pins: [Message] {
@@ -15,41 +17,65 @@ struct MapTab: View {
     var body: some View {
         Map(position: $camera) {
             UserAnnotation()
-            ForEach(model.current.map { [$0] } ?? model.today) { demo in
-                Marker(demo.title, coordinate: demo.startPoint.coordinate)
+            ForEach(model.today) { demo in
                 MapCircle(center: demo.startPoint.coordinate, radius: demo.radiusMeters)
-                    .foregroundStyle(.blue.opacity(0.08))
-                    .stroke(.blue, lineWidth: 1)
+                    .foregroundStyle(.purple.opacity(0.08))
+                    .stroke(.purple, lineWidth: 1)
+                Annotation(demo.title, coordinate: demo.startPoint.coordinate, anchor: .bottom) {
+                    Button { openedDemo = demo } label: {
+                        pin("megaphone.fill", color: .purple)
+                    }
+                    .accessibilityLabel("デモ: \(demo.title)")
+                    .accessibilityIdentifier("demoPin")
+                }
             }
             ForEach(model.snapshot?.cells ?? [], id: \.self) { cell in
                 MapPolygon(coordinates: cell.center.square(side: 50))
-                    .foregroundStyle(.red.opacity(min(0.25 + Double(cell.count) * 0.08, 0.8)))
+                    .foregroundStyle(.orange.opacity(min(0.3 + Double(cell.count) * 0.08, 0.85)))
             }
             ForEach(pins) { message in
-                Annotation("", coordinate: message.position.coordinate) {
-                    Button { selected = message } label: {
-                        Image(systemName: "bubble.left.fill").font(.title2).foregroundStyle(.orange)
+                Annotation("", coordinate: message.position.coordinate, anchor: .bottom) {
+                    Button { openedMessage = message } label: {
+                        pin(message.category == .urgent ? "exclamationmark" : "info", color: message.category.color)
                     }
-                    .accessibilityLabel(message.body)
+                    .accessibilityLabel("\(message.category.label): \(message.body)")
                 }
             }
         }
         .mapControls { MapUserLocationButton() }
         .safeAreaInset(edge: .top) {
-            if let demo = model.current {
-                Text("参加中: \(demo.title)")
-                    .font(.headline)
-                    .padding(8)
-                    .background(.thinMaterial, in: Capsule())
+            HStack {
+                if let demo = model.current {
+                    Text("参加中: \(demo.title)")
+                        .font(.headline)
+                        .padding(8)
+                        .background(.thinMaterial, in: Capsule())
+                }
+                Spacer()
+                Button { showingSettings = true } label: {
+                    Image(systemName: "gearshape.fill").padding(10).background(.thinMaterial, in: Circle())
+                }
+                .accessibilityLabel("設定")
             }
+            .padding(.horizontal)
         }
-        .alert(selected?.body ?? "", isPresented: Binding(get: { selected != nil }, set: { if !$0 { selected = nil } })) {
-            Button("閉じる", role: .cancel) {}
-        }
+        .sheet(item: $openedDemo) { DemoDetail(demo: $0).sheetContent() }
+        .sheet(item: $openedMessage) { MessageDetail(message: $0).sheetContent() }
+        .sheet(isPresented: $showingSettings) { SettingsView().sheetContent() }
         .task {
             await model.sendPing()
             await model.loadMessages()
         }
+    }
+
+    private func pin(_ symbol: String, color: Color) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 15, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: 34, height: 34)
+            .background(color, in: Circle())
+            .overlay(Circle().stroke(.white, lineWidth: 2))
+            .shadow(radius: 2)
     }
 }
 
