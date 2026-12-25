@@ -49,7 +49,7 @@ struct MapTab: View {
                     .accessibilityLabel("ヒートマップ")
                     .accessibilityValue(showHeatmap ? "表示" : "非表示")
                     // 集計は 5 分ごとなので、最初の集計までは人数を出さない
-                    Text(model.snapshot.map { $0.total > 0 ? "参加中：\($0.total.formatted())人" : "参加中" } ?? "参加中")
+                    Text(model.snapshot.map { $0.total > 0 ? "参加人数：\($0.total.formatted())人" : "参加人数：集計中" } ?? "参加人数：集計中")
                         .font(.headline)
                         .lineLimit(1)
                         .padding(8)
