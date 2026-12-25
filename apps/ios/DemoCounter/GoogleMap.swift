@@ -61,15 +61,10 @@ struct GoogleMap: UIViewRepresentable {
         guard drawn != coordinator.drawn else { return }
         coordinator.drawn = drawn
         map.clear()
+        coordinator.messageMarkers = []
 
-        // ヒートマップ。1 人でも見えるように、縮尺に関係なく一定の大きさの丸にし、人数が多いほど大きくする
-        for cell in cells {
-            let marker = GMSMarker(position: cell.center.coordinate)
-            marker.icon = ImageRenderer.pin(HeatDot(count: cell.count))
-            marker.groundAnchor = CGPoint(x: 0.5, y: 0.5)
-            marker.isTappable = false
-            marker.zIndex = 0
-            marker.map = map
+        if !cells.isEmpty {
+            HeatmapLayer(cells: cells).map = map
         }
         for message in messages {
             let marker = GMSMarker(position: message.position.coordinate)
@@ -78,6 +73,7 @@ struct GoogleMap: UIViewRepresentable {
             marker.userData = message.id
             marker.zIndex = 1
             marker.map = map
+            coordinator.messageMarkers.append(marker)
         }
         // デモのピンは手前に置いて、メッセージに隠れないようにする
         for demo in demos {
@@ -89,6 +85,7 @@ struct GoogleMap: UIViewRepresentable {
             marker.zIndex = 2
             marker.map = map
         }
+        coordinator.spreadMessages(on: map)
     }
 
     struct Drawn: Equatable {
@@ -103,10 +100,43 @@ struct GoogleMap: UIViewRepresentable {
         var drawn: Drawn?
         var appearance: MapAppearance?
         var centered = false
+        var messageMarkers: [GMSMarker] = []
 
         init(_ parent: GoogleMap) { self.parent = parent }
 
+        /// メッセージのピンが、デモのピンやほかのメッセージに重なるときは、画面上で横にずらす。
+        /// 地図上の位置は変えず、アイコンの置き方だけを変える
+        func spreadMessages(on map: GMSMapView) {
+            // デモのピン（四角と名前）が占める範囲
+            let demoAreas = parent.demos.map { demo in
+                let point = map.projection.point(for: demo.startPoint.coordinate)
+                return CGRect(x: point.x - 34, y: point.y - DemoPin.anchorHeight, width: 68, height: DemoPin.anchorHeight + 22)
+            }
+            var placed: [CGPoint] = []
+            func isFree(_ p: CGPoint) -> Bool {
+                !demoAreas.contains { $0.insetBy(dx: -15, dy: -15).contains(p) }
+                    && !placed.contains { hypot($0.x - p.x, $0.y - p.y) < 30 }
+            }
+            for marker in messageMarkers {
+                let origin = map.projection.point(for: marker.position)
+                // 近い順に、空いている場所を探す
+                let candidates = [origin] + stride(from: 16.0, through: 160, by: 16).flatMap { radius in
+                    (0..<12).map { step in
+                        let angle = Double(step) * .pi / 6
+                        return CGPoint(x: origin.x + radius * cos(angle), y: origin.y + radius * sin(angle))
+                    }
+                }
+                let spot = candidates.first(where: isFree) ?? origin
+                placed.append(spot)
+                let size = marker.icon?.size ?? CGSize(width: 38, height: 38)
+                marker.groundAnchor = CGPoint(x: 0.5 - (spot.x - origin.x) / size.width,
+                                              y: 0.5 - (spot.y - origin.y) / size.height)
+            }
+        }
+
         func mapView(_ mapView: GMSMapView, idleAt position: GMSCameraPosition) {
+            // 縮尺や向きが変わると重なり方も変わる
+            spreadMessages(on: mapView)
             let bounds = GMSCoordinateBounds(region: mapView.projection.visibleRegion())
             parent.onRegion(MapRegion(
                 center: Point(latitude: position.target.latitude, longitude: position.target.longitude),
@@ -133,20 +163,6 @@ extension ImageRenderer where Content == AnyView {
         let renderer = ImageRenderer(content: AnyView(view))
         renderer.scale = UITraitCollection.current.displayScale
         return renderer.uiImage
-    }
-}
-
-private struct HeatDot: View {
-    var count: Int
-
-    var body: some View {
-        // 1 人でも、現在地の青い点より大きくする
-        let size = min(30 + 8 * log2(Double(max(count, 1))), 72)
-        Circle()
-            .fill(.orange.opacity(min(0.4 + Double(count) * 0.04, 0.75)))
-            .overlay(Circle().stroke(.orange, lineWidth: 1.5))
-            .frame(width: size, height: size)
-            .padding(1)
     }
 }
 

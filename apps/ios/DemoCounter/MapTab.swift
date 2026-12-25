@@ -10,6 +10,7 @@ struct MapTab: View {
     @State private var zoomedIn = false
     @State private var region: MapRegion?
     private var settings = MapSettings()
+    @AppStorage("showHeatmap") private var showHeatmap = true
 
     /// ピンは投稿から 60 分で消す
     private var pins: [Message] {
@@ -20,13 +21,31 @@ struct MapTab: View {
         Group {
             if GoogleMap.available {
                 GoogleMap(
-                    cells: model.snapshot?.cells ?? [], messages: pins, demos: model.today,
+                    cells: showHeatmap ? model.snapshot?.cells ?? [] : [], messages: pins, demos: model.today,
                     joinedIDs: Set(model.history.map(\.demoId)), here: model.here, appearance: settings.appearance,
                     onRegion: showMessages, onDemo: { openedDemo = $0 }, onMessage: { openedMessage = $0 }
                 )
-                .ignoresSafeArea(edges: .top)
+                .ignoresSafeArea()
             } else {
                 ContentUnavailableView("地図を表示できません", systemImage: "map", description: Text("Google Maps の API キーが設定されていません。"))
+            }
+        }
+        // ヒートマップは参加中だけ出るので、切り替えも参加中だけ
+        .overlay(alignment: .bottomTrailing) {
+            if model.current != nil {
+                Button { showHeatmap.toggle() } label: {
+                    Image(systemName: showHeatmap ? "flame.fill" : "flame")
+                        .font(.title3)
+                        .foregroundStyle(showHeatmap ? .orange : .gray)
+                        .frame(width: 48, height: 48)
+                        .background(.regularMaterial, in: Circle())
+                        .shadow(radius: 2)
+                }
+                .accessibilityLabel("ヒートマップ")
+                .accessibilityValue(showHeatmap ? "表示" : "非表示")
+                .padding(.trailing, 10)
+                // 現在地のボタンの上に置く
+                .padding(.bottom, 76)
             }
         }
         .onChange(of: model.demos) {

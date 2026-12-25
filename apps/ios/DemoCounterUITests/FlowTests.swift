@@ -80,7 +80,7 @@ final class FlowTests: XCTestCase {
         more.tap()
         XCTAssertTrue(app.buttons["削除"].waitForExistence(timeout: 5), "メニューに削除がない")
         // メニューの外を押して閉じる
-        app.navigationBars["メッセージ"].staticTexts["メッセージ"].tap()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.75)).tap()
         XCTAssertTrue(app.buttons["削除"].waitForNonExistence(timeout: 5))
         dismissSheet(app)
 
@@ -97,10 +97,28 @@ final class FlowTests: XCTestCase {
         app.windows.firstMatch.rotate(0.8, withVelocity: 1)
         sleep(3)
         shot(app, "6-map-rotated")
+        let heat = app.buttons["ヒートマップ"]
+        heat.tap()
+        sleep(2)
+        shot(app, "6-map-noheat")
+        heat.tap()
+        // 自分の投稿（デモと同じ場所）のピンも、ずれて押せる
+        let pin = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "情報: Hello")).firstMatch
+        XCTAssertTrue(pin.waitForExistence(timeout: 10), "投稿のピンがない")
+        pin.tap()
+        XCTAssertTrue(app.buttons["その他"].waitForExistence(timeout: 5), "デモの近くのピンが押せない")
+        dismissSheet(app)
 
         app.tabBars.buttons["設定"].tap()
         XCTAssertTrue(app.switches["参加回数を隠す"].waitForExistence(timeout: 5), "設定が開かない")
         shot(app, "8-settings")
+        // 見た目の変更は、地図に戻るとすぐ反映される
+        app.buttons["地図の見た目"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "配色")).firstMatch.tap()
+        app.buttons["暗い"].tap()
+        app.tabBars.buttons["マップ"].tap()
+        sleep(3)
+        shot(app, "9-map-dark")
 
         app.tabBars.buttons["参加記録"].tap()
         XCTAssertTrue(app.staticTexts["今日のテストデモ"].waitForExistence(timeout: 5))
