@@ -164,9 +164,9 @@ struct GoogleMap: UIViewRepresentable {
 /// ピンの絵。iOS 15 でも描けるように、UIKit で描く
 enum PinImage {
     /// デモの位置を合わせる、四角の下端の高さ
-    static let anchorHeight: CGFloat = 42
+    static let anchorHeight: CGFloat = 46
 
-    /// デモは角丸の四角。参加中は緑、参加していなければ灰色。名前があれば下に添える
+    /// デモは緑の角丸の四角。参加中は右上にチェックの印を付ける（色に頼らず見分けられる）。名前があれば下に添える
     static func demo(title: String?, joined: Bool) -> UIImage {
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = .byTruncatingTail
@@ -174,16 +174,26 @@ enum PinImage {
         let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.black, .paragraphStyle: paragraph]
         let textWidth = title.map { min(ceil(($0 as NSString).size(withAttributes: attributes).width), 172) } ?? 0
         let height = title == nil ? anchorHeight : anchorHeight + 2 + ceil(font.lineHeight)
-        let size = CGSize(width: max(42, textWidth + 8), height: height)
+        let size = CGSize(width: max(52, textWidth + 8), height: height)
         return UIGraphicsImageRenderer(size: size).image { _ in
-            let square = CGRect(x: (size.width - 38) / 2, y: 2, width: 38, height: 38)
+            let square = CGRect(x: (size.width - 38) / 2, y: 6, width: 38, height: 38)
             let shape = UIBezierPath(roundedRect: square, cornerRadius: 10)
-            (joined ? UIColor.systemGreen : .systemGray).setFill()
+            UIColor.systemGreen.setFill()
             shape.fill()
             UIColor.white.setStroke()
             shape.lineWidth = 2.5
             shape.stroke()
             draw("megaphone.fill", size: 17, at: square)
+            if joined {
+                let badge = CGRect(x: square.maxX - 12, y: square.minY - 5, width: 19, height: 19)
+                let circle = UIBezierPath(ovalIn: badge)
+                UIColor.white.setFill()
+                circle.fill()
+                UIColor.systemGreen.setStroke()
+                circle.lineWidth = 2
+                circle.stroke()
+                draw("checkmark", size: 10, at: badge, color: .systemGreen)
+            }
             guard let title else { return }
             let label = CGRect(x: (size.width - textWidth - 8) / 2, y: anchorHeight + 2, width: textWidth + 8, height: ceil(font.lineHeight))
             UIColor.white.withAlphaComponent(0.85).setFill()
@@ -214,10 +224,10 @@ enum PinImage {
         }
     }
 
-    private static func draw(_ name: String, size: CGFloat, at area: CGRect) {
+    private static func draw(_ name: String, size: CGFloat, at area: CGRect, color: UIColor = .white) {
         let configuration = UIImage.SymbolConfiguration(pointSize: size, weight: .bold)
         guard let symbol = UIImage(systemName: name, withConfiguration: configuration)?
-            .withTintColor(.white, renderingMode: .alwaysOriginal) else { return }
+            .withTintColor(color, renderingMode: .alwaysOriginal) else { return }
         symbol.draw(at: CGPoint(x: area.midX - symbol.size.width / 2, y: area.midY - symbol.size.height / 2))
     }
 }
