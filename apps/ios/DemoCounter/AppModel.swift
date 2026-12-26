@@ -6,6 +6,12 @@ final class AppModel: ObservableObject {
     @Published var demos: [Demo] = []
     @Published var history: [Participation] = []
     @Published var snapshot: Snapshot?
+    /// snapshot がどのデモのものか
+    private var snapshotDemoID: String?
+    /// デモの一覧と参加履歴を読んだ時刻
+    private var refreshed: Date?
+    /// 地図のメッセージを読んだ時刻と、そのデモ
+    private var messagesLoaded: (ids: Set<String>, at: Date)?
     /// 地図に出す人数の分布。参加中のデモと、地図に表示しているデモの分
     @Published var heatmap: [Cell] = []
     /// 分布を読み込むデモ。縮尺によらず、地図の表示範囲にあるもの
@@ -73,7 +79,8 @@ final class AppModel: ObservableObject {
     func run() async {
         await perform { _ = try await locate() }
         while !Task.isCancelled {
-            await refresh()
+            // 一覧と履歴はめったに変わらないので、1 時間ごとと日付が変わったときだけ読む
+            if refreshed.map({ -$0.timeIntervalSinceNow > 3600 || !Calendar.current.isDateInToday($0) }) ?? true { await refresh() }
             await sendPing()
             await loadMessages()
             await loadHeatmap()
@@ -90,6 +97,7 @@ final class AppModel: ObservableObject {
             let to = calendar.date(byAdding: .day, value: 60, to: .now)!.formatted(format)
             demos = try await api.demos(from: from, to: to)
             history = try await api.history()
+            refreshed = .now
         }
     }
 
@@ -105,7 +113,6 @@ final class AppModel: ObservableObject {
             history = try await api.history()
         }
         Task {
-            await refresh()
             await sendPing()
             await loadMessages()
             await loadHeatmap()
@@ -118,7 +125,10 @@ final class AppModel: ObservableObject {
             snapshot = nil
             return
         }
-        await perform { snapshot = try await api.ping(demoId: demo.id, location: try await locate()) }
+        await perform {
+            snapshot = try await api.ping(demoId: demo.id, location: try await locate())
+            snapshotDemoID = demo.id
+        }
     }
 
     /// 失敗しても知らせない。繰り返し呼ぶ場所で使う
@@ -203,15 +213,18 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func loadMessages() async {
+    /// unlessRecent は画面を開き直したとき用で、同じデモを 30 秒以内に読んでいれば読まない
+    func loadMessages(unlessRecent: Bool = false) async {
         var ids = visibleDemoIDs
         if let current { ids.insert(current.id) }
+        if unlessRecent, let last = messagesLoaded, last.ids == ids, -last.at.timeIntervalSinceNow < 30 { return }
         await perform {
             var loaded: [Message] = []
             for id in ids.sorted() {
                 loaded += try await api.messages(demoId: id)
             }
             messages = loaded
+            messagesLoaded = (ids, .now)
         }
     }
 
@@ -223,9 +236,17 @@ final class AppModel: ObservableObject {
 
     func loadHeatmap() async {
         var ids = heatmapDemoIDs
-        if let current { ids.insert(current.id) }
+        var own: [Cell] = []
+        if let current {
+            ids.insert(current.id)
+            // 参加中のデモの分は、位置を送った応答に入っている
+            if let snapshot, snapshotDemoID == current.id {
+                own = snapshot.cells
+                ids.remove(current.id)
+            }
+        }
         await perform {
-            var loaded: [Cell] = []
+            var loaded = own
             for id in ids.sorted() {
                 loaded += try await api.heatmap(demoId: id)
             }
@@ -293,6 +314,8 @@ final class AppModel: ObservableObject {
         await perform {
             try await api.deleteAccount()
             history = []
+            refreshed = nil
+            messagesLoaded = nil
             snapshot = nil
             messages = []
             clearTimeline()

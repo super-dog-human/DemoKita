@@ -66,8 +66,9 @@ struct MapTab: View {
         .sheet(item: $openedDemo) { DemoDetail(demo: $0).sheetContent() }
         .sheet(item: $openedMessage) { MessageDetail(message: $0).sheetContent() }
         .task {
-            await model.sendPing()
-            await model.loadMessages()
+            // 位置の送信は 5 分ごとの更新に任せる。自分の位置を押したかの判定には、今の位置を使う
+            await model.updateLocation()
+            await model.loadMessages(unlessRecent: true)
         }
     }
 
