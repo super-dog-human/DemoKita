@@ -10,6 +10,7 @@ import { authorOf, setRestricted } from "../src/moderation.ts";
 import { MemoryObjects } from "../src/objects.ts";
 import { handle } from "../src/router.ts";
 import { MemoryStore, type Store } from "../src/store.ts";
+import { CachedStore } from "../src/store-cached.ts";
 import { FirestoreStore } from "../src/store-firestore.ts";
 
 const PLACE = { latitude: 35.6759, longitude: 139.7448 };
@@ -17,10 +18,14 @@ const NOON = Date.parse("2027-03-07T12:00:00+09:00");
 
 // FIRESTORE_EMULATOR_HOST があれば、同じテストを Firestore エミュレータに対して行う
 let stores = 0;
+// クラウドと同じく使い回しを挟むので、書き換えた後に古い内容が返れば、テストが落ちる
 const newStore = (now: () => number): Store =>
-  process.env.FIRESTORE_EMULATOR_HOST
-    ? new FirestoreStore({ root: `test-${process.pid}-${Date.now()}-${++stores}`, now })
-    : new MemoryStore(now);
+  new CachedStore(
+    process.env.FIRESTORE_EMULATOR_HOST
+      ? new FirestoreStore({ root: `test-${process.pid}-${Date.now()}-${++stores}`, now })
+      : new MemoryStore(now),
+    { now },
+  );
 
 function setup(devices?: DeviceRegistry) {
   const clock = { now: NOON };
