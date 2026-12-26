@@ -9,12 +9,13 @@ struct ConsentView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text(tr("はじめる前に")).font(.largeTitle.bold())
+                Text(tr("はじめる前に")).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
                 Text(tr("このアプリは、デモの開始地点の近くにいたことを記録し、参加人数を数えます。"))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(tr("名前")).font(.headline)
                     TextField(tr("主権者"), text: $name)
                         .textFieldStyle(.roundedBorder)
+                        .accessibilityLabel(tr("名前"))
                         .accessibilityIdentifier("name")
                     Text(tr("本名でなくてかまいません。後から設定で変えられます。")).font(.footnote).foregroundStyle(.secondary)
                 }
@@ -42,7 +43,7 @@ struct ConsentView: View {
 
     private func section(_ title: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.headline)
+            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
             Text(text).foregroundStyle(.secondary)
         }
     }

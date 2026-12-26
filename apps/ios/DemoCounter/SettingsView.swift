@@ -11,8 +11,6 @@ struct SettingsView: View {
     /// 読み込みが終わるまでは、切り替えを保存しない
     @State private var loaded = false
     @State private var confirmingDelete = false
-    /// 確認中の、切り替え先の言語。中の nil は端末の設定に合わせる
-    @State private var nextLanguage: String??
     private var map = MapSettings()
 
     var body: some View {
@@ -20,6 +18,7 @@ struct SettingsView: View {
             List {
                 Section(tr("表示名")) {
                     TextField(tr("主権者"), text: $name)
+                        .accessibilityLabel(tr("表示名"))
                 }
                 Section {
                     Toggle(tr("参加回数を隠す"), isOn: Binding(get: { hideCount }, set: { hidden in
@@ -42,7 +41,7 @@ struct SettingsView: View {
                     HStack {
                         Text(tr("言語"))
                         Spacer()
-                        Picker(tr("言語"), selection: Binding(get: { AppLanguage.selected }, set: { if $0 != AppLanguage.selected { nextLanguage = .some($0) } })) {
+                        Picker(tr("言語"), selection: Binding(get: { model.language }, set: { model.setLanguage($0) })) {
                             Text(tr("端末の設定に合わせる")).tag(String?.none)
                             ForEach(AppLanguage.choices, id: \.code) { Text($0.name).tag(String?.some($0.code)) }
                         }
@@ -75,29 +74,10 @@ struct SettingsView: View {
                     Task { await model.deleteAccount() }
                 }
             }
-            .alert(tr("言語を切り替えるため、アプリを終了します"), isPresented: Binding(get: { nextLanguage != nil }, set: { if !$0 { nextLanguage = nil } })) {
-                Button(tr("終了する")) {
-                    if let code = nextLanguage { restart(in: code) }
-                }
-                Button(tr("キャンセル"), role: .cancel) {}
-            } message: {
-                Text(tr("終了したら、もう一度開いてください。"))
-            }
             .onDisappear(perform: saveName)
             .onValueChange(of: scenePhase) { phase in
                 if phase != .active { saveName() }
             }
-        }
-    }
-
-    /// 地図の地名まで切り替えるには、起動し直す必要がある。iOS のアプリは自分で起動できないので、終了だけする
-    private func restart(in code: String?) {
-        Task {
-            // 入力中の名前は、終了する前に保存する
-            if loaded, name != savedName { _ = await model.setDisplayName(name) }
-            AppLanguage.selected = code
-            UserDefaults.standard.synchronize()
-            exit(0)
         }
     }
 

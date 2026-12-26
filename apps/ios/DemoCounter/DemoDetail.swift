@@ -32,6 +32,7 @@ struct DemoDetail: View {
                 Text(value)
             }
             .font(.subheadline)
+            .accessibilityElement(children: .combine)
         }
     }
 
@@ -39,7 +40,10 @@ struct DemoDetail: View {
         if model.isActive(demo) || (model.hasLeft(demo) && !demo.isEventDay()) {
             // 当日の参加中は地図のピンで分かるので、文は出さない
             if demo.isEventDay() {
-                Button { Task { if await model.leave(demo) { dismiss() } } } label: { Text(tr("参加を終わる")).frame(maxWidth: .infinity) }
+                Button { Task { if await model.leave(demo) {
+                        announce(tr("参加を終わりました"))
+                        dismiss()
+                    } } } label: { Text(tr("参加を終わる")).frame(maxWidth: .infinity) }
                     .buttonStyle(.bordered)
                     .disabled(model.busy)
             } else {
@@ -47,7 +51,12 @@ struct DemoDetail: View {
             }
         } else {
             Button {
-                Task { if await model.join(demo) { dismiss() } }
+                Task {
+                    if await model.join(demo) {
+                        announce(tr("参加しました"))
+                        dismiss()
+                    }
+                }
             } label: {
                 Text(model.busy ? tr("確認しています…") : tr("参加する")).frame(maxWidth: .infinity)
             }
@@ -62,7 +71,7 @@ struct DemoDetail: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 // 見出しは付けず、デモ名を上に置く
-                Text(demo.title).font(.headline).padding(.top, 12)
+                Text(demo.title).font(.headline).padding(.top, 12).accessibilityAddTraits(.isHeader)
                 Text(period).font(.subheadline).foregroundStyle(.secondary)
                 detail(tr("主催"), demo.organizer)
                 detail(tr("開催地"), demo.venue)

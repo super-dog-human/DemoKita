@@ -87,12 +87,13 @@ struct TimelineTab: View {
 
     private func joinRow(_ name: String, at time: Date) -> some View {
         HStack(alignment: .top) {
-            Image(systemName: "person.fill").foregroundStyle(.secondary)
+            Image(systemName: "person.fill").foregroundStyle(.secondary).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(tr("%@さんがデモに参加しました", name)).foregroundStyle(.secondary)
                 Text(time, style: .time).font(.caption).foregroundStyle(.secondary)
             }
         }
+        .accessibilityElement(children: .combine)
     }
 
     private func row(_ message: Message) -> some View {

@@ -20,6 +20,7 @@ struct RecordTab: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                .accessibilityElement(children: .combine)
             }
             .overlay {
                 if model.history.isEmpty {

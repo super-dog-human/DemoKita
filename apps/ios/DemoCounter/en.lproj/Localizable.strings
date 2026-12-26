@@ -101,7 +101,5 @@
 "参加すると利用できます" = "Available after you join";
 "見つかりませんでした" = "Not found";
 "通信に失敗しました（%@）" = "Communication failed (%@)";
-"言語を切り替えるため、アプリを終了します" = "The app will close to change the language";
-"終了する" = "Close";
-"キャンセル" = "Cancel";
-"終了したら、もう一度開いてください。" = "Open the app again after it closes.";
+"参加を終わりました" = "You stopped participating";
+"投稿しました" = "Posted";

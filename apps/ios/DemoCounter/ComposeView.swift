@@ -47,7 +47,10 @@ struct ComposeView: View {
                         Task {
                             sending = true
                             defer { sending = false }
-                            if await model.post(text: text, category: category) { dismiss() }
+                            if await model.post(text: text, category: category) {
+                                announce(tr("投稿しました"))
+                                dismiss()
+                            }
                         }
                     }
                     .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -85,6 +88,7 @@ struct ComposeView: View {
                 .lineLimit(4...8)
         } else {
             TextEditor(text: $text)
+                .accessibilityLabel(tr("メッセージ（100文字まで）"))
                 .frame(height: 120)
                 .overlay(alignment: .topLeading) {
                     if text.isEmpty {

@@ -63,7 +63,7 @@ struct GoogleMap: UIViewRepresentable {
             map.camera = GMSCameraPosition(target: here.coordinate, zoom: 15)
         }
 
-        let drawn = Drawn(cells: cells, messages: messages.map(\.id), demos: demos.map(\.id), joined: joinedIDs)
+        let drawn = Drawn(cells: cells, messages: messages.map(\.id), demos: demos.map(\.id), joined: joinedIDs, language: AppLanguage.current)
         guard drawn != coordinator.drawn else { return }
         coordinator.drawn = drawn
         map.clear()
@@ -98,6 +98,7 @@ struct GoogleMap: UIViewRepresentable {
         var messages: [String]
         var demos: [String]
         var joined: Set<String>
+        var language: String
     }
 
     @MainActor final class Coordinator: NSObject, @preconcurrency GMSMapViewDelegate {
