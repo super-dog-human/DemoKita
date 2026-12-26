@@ -43,7 +43,13 @@ struct TimelineTab: View {
 
     private var list: some View {
         List {
-            if model.timeline.isEmpty { Text("まだありません").foregroundStyle(.secondary) }
+            if model.timeline.isEmpty {
+                if model.timelineFetched == nil {
+                    ProgressView().frame(maxWidth: .infinity)
+                } else {
+                    Text("まだありません").foregroundStyle(.secondary)
+                }
+            }
             ForEach(model.timeline) { entry in
                 switch entry.content {
                 case .message(let message): row(message)
@@ -59,16 +65,11 @@ struct TimelineTab: View {
             }
         }
         .listStyle(.plain)
-        .refreshable { await reload(reset: true) }
-        .task { await reload() }
+        .refreshable { await model.updateTimeline(reset: true) }
+        .task { await model.updateTimeline() }
+        .onAppear { model.timelineVisible = true }
+        .onDisappear { model.timelineVisible = false }
         .sheet(item: $opened) { MessageDetail(message: $0).sheetContent() }
-    }
-
-    private func reload(reset: Bool = false) async {
-        // 位置の取得を待たずに、先に最新の一覧を出す
-        await model.updateTimeline(reset: reset)
-        await model.sendPing()
-        await model.loadMessages()
     }
 
     private func joinRow(_ name: String, at time: Date) -> some View {

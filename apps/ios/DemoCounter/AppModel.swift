@@ -19,6 +19,14 @@ final class AppModel: ObservableObject {
     /// より古いタイムラインを読むための値。nil なら、参加した時刻まで読み終えている
     @Published var timelineNext: String?
     private var timelineDemoID: String?
+    /// 表示中の一覧を読んだ時刻。nil ならまだ読んでいないか、古くなっている
+    @Published private(set) var timelineFetched: Date?
+    /// 絞り込みを切り替えたときにすぐ出せるよう、絞り方ごとに読んだ分を残す
+    private var timelineCache: [String: (entries: [TimelineEntry], next: String?, fetched: Date?)] = [:]
+    /// タイムラインは、画面を開いている間だけ読む
+    var timelineVisible = false
+    /// この時間内に読んでいれば、画面や絞り込みの切り替えでは読み直さない
+    private let timelineFreshness: TimeInterval = 30
     private var loadingOlder = false
     /// タイムラインを片方に絞っているとき。nil は両方
     @Published private(set) var timelineOnly: TimelineKind?
@@ -69,7 +77,7 @@ final class AppModel: ObservableObject {
             await sendPing()
             await loadMessages()
             await loadHeatmap()
-            await updateTimeline()
+            if timelineVisible { await updateTimeline() }
             try? await Task.sleep(nanoseconds: 300_000_000_000)
         }
     }
@@ -101,7 +109,6 @@ final class AppModel: ObservableObject {
             await sendPing()
             await loadMessages()
             await loadHeatmap()
-            await updateTimeline()
         }
         return joined
     }
@@ -125,38 +132,60 @@ final class AppModel: ObservableObject {
         return sample
     }
 
-    /// タイムラインの最新の分を読み、読んである古い分とつなげる。reset なら最新の分だけにする
+    /// タイムラインの最新の分を読み、読んである古い分とつなげる。
+    /// reset は引っ張って更新したとき。読んだばかりでも読み直し、最新の分だけにする
     func updateTimeline(reset: Bool = false) async {
         guard let demo = current else {
-            timeline = []
-            timelineNext = nil
-            timelineDemoID = nil
+            clearTimeline()
             return
         }
+        if timelineDemoID != demo.id {
+            clearTimeline()
+            timelineDemoID = demo.id
+        }
+        if !reset, let fetched = timelineFetched, -fetched.timeIntervalSinceNow < timelineFreshness { return }
         let only = timelineOnly
         await perform {
             let page = try await api.timeline(demoId: demo.id, only: only)
-            guard only == timelineOnly else { return }
+            guard only == timelineOnly, timelineDemoID == demo.id else { return }
             let latest = TimelineEntry.list(page)
             let ids = Set(latest.map(\.id))
             // 読んである分と重ならなければ、間が抜けるので、最新の分からやり直す
-            if !reset, timelineDemoID == demo.id, page.next != nil, let oldest = latest.last?.time,
-               timeline.contains(where: { ids.contains($0.id) }) {
+            if !reset, page.next != nil, let oldest = latest.last?.time, timeline.contains(where: { ids.contains($0.id) }) {
                 // 最新の分の範囲にあるのに返らなかったものは、消されている
                 timeline = latest + timeline.filter { !ids.contains($0.id) && $0.time <= oldest }
             } else {
                 timeline = latest
                 timelineNext = page.next
-                timelineDemoID = demo.id
             }
+            timelineFetched = .now
         }
     }
 
     func filterTimeline(_ only: TimelineKind?) async {
+        timelineCache[timelineOnly?.rawValue ?? ""] = (timeline, timelineNext, timelineFetched)
         timelineOnly = only
+        let cached = timelineCache[only?.rawValue ?? ""]
+        // 一覧が空になる瞬間を作らないよう、読んである分をすぐ出す
+        timeline = cached?.entries ?? timeline.filter { $0.matches(only) }
+        timelineNext = cached?.next
+        timelineFetched = cached?.fetched
+        // 初めての絞り方は、手元の分では続きが分からないので、最新の分から読む
+        await updateTimeline(reset: cached == nil)
+    }
+
+    private func clearTimeline() {
         timeline = []
         timelineNext = nil
-        await updateTimeline(reset: true)
+        timelineDemoID = nil
+        timelineFetched = nil
+        timelineCache = [:]
+    }
+
+    /// 次に開いたときに読み直す
+    private func expireTimeline() {
+        timelineFetched = nil
+        for key in timelineCache.keys { timelineCache[key]?.fetched = nil }
     }
 
     /// 一覧の末尾まで来たら、続きを読む
@@ -209,8 +238,8 @@ final class AppModel: ObservableObject {
         let sent = await perform {
             try await api.post(demoId: demo.id, text: text, category: category, location: try await locate(precise: true))
         }
+        expireTimeline()
         await loadMessages()
-        await updateTimeline()
         return sent
     }
 
@@ -221,15 +250,16 @@ final class AppModel: ObservableObject {
             try await api.leave(demoId: demo.id)
             history = try await api.history()
         }
+        clearTimeline()
         await sendPing()
         await loadMessages()
-        await updateTimeline()
     }
 
     func delete(_ message: Message) async {
         guard let demoId = message.demoId else { return }
         if await perform({ try await api.delete(demoId: demoId, messageId: message.id) }) {
             timeline.removeAll { $0.id == message.id }
+            for key in timelineCache.keys { timelineCache[key]?.entries.removeAll { $0.id == message.id } }
         }
         await loadMessages()
     }
@@ -241,7 +271,9 @@ final class AppModel: ObservableObject {
 
     func setDisplayName(_ name: String) async -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return await perform { try await api.setDisplayName(trimmed.isEmpty ? nil : trimmed) }
+        let saved = await perform { try await api.setDisplayName(trimmed.isEmpty ? nil : trimmed) }
+        if saved { clearTimeline() }
+        return saved
     }
 
     func profile() async -> Profile? {
@@ -252,8 +284,8 @@ final class AppModel: ObservableObject {
 
     func setHideDemoCount(_ hidden: Bool) async -> Bool {
         let saved = await perform { try await api.setHideDemoCount(hidden) }
+        clearTimeline()
         await loadMessages()
-        await updateTimeline(reset: true)
         return saved
     }
 
@@ -263,9 +295,7 @@ final class AppModel: ObservableObject {
             history = []
             snapshot = nil
             messages = []
-            timeline = []
-            timelineNext = nil
-            timelineDemoID = nil
+            clearTimeline()
             visibleDemoIDs = []
             heatmap = []
             heatmapDemoIDs = []
@@ -278,6 +308,9 @@ final class AppModel: ObservableObject {
             try await work()
             return true
         } catch is CancellationError {
+            return false
+        } catch let error as URLError where error.code == .cancelled {
+            // 画面を切り替えて読み込みを打ち切ったときは、知らせない
             return false
         } catch {
             errorMessage = error.localizedDescription
@@ -296,6 +329,13 @@ struct TimelineEntry: Identifiable {
     let id: String
     let time: Date
     let content: Content
+
+    func matches(_ only: TimelineKind?) -> Bool {
+        switch content {
+        case .message: only != .joins
+        case .join: only != .messages
+        }
+    }
 
     /// 2 種類を混ぜて、新しい順に並べる
     static func list(_ page: TimelinePage) -> [TimelineEntry] {
