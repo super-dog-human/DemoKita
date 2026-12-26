@@ -1,0 +1,223 @@
+import DemoSirubeKit
+import GoogleMaps
+import SwiftUI
+
+/// 画面に出ている範囲
+struct MapRegion: Equatable {
+    var center: Point
+    var latitudeSpan: Double
+    var longitudeSpan: Double
+}
+
+/// Google Maps の地図。ピンとヒートマップを重ねる
+struct GoogleMap: UIViewRepresentable {
+    /// API キーがないと地図を作れない。起動後の最初の利用で SDK に渡す
+    @MainActor static let available: Bool = {
+        guard let key = Bundle.main.infoDictionary?["GoogleMapsAPIKey"] as? String, !key.isEmpty else { return false }
+        return GMSServices.provideAPIKey(key)
+    }()
+
+    var cells: [Cell]
+    var messages: [Message]
+    var demos: [Demo]
+    /// 参加しているデモ。ピンの見た目を変える
+    var joinedIDs: Set<String>
+    var here: Point?
+    var appearance: MapAppearance
+    var onRegion: (MapRegion) -> Void
+    var onDemo: (Demo) -> Void
+    /// 地図を押した位置にあるメッセージ
+    var onMessages: ([Message]) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> GMSMapView {
+        let options = GMSMapViewOptions()
+        // 現在地が分かるまでは日本全体を表示する
+        options.camera = GMSCameraPosition(latitude: 36, longitude: 138, zoom: 5)
+        let map = GMSMapView(options: options)
+        map.delegate = context.coordinator
+        map.isMyLocationEnabled = true
+        map.settings.myLocationButton = true
+        // 地図を回したときに右上に出る。押すと北が上に戻る
+        map.settings.compassButton = true
+        // 地図は平面で見せる。建物の立体表示と、傾ける操作を止める
+        map.isBuildingsEnabled = false
+        map.settings.tiltGestures = false
+        map.accessibilityElementsHidden = false
+        return map
+    }
+
+    func updateUIView(_ map: GMSMapView, context: Context) {
+        let coordinator = context.coordinator
+        coordinator.parent = self
+
+        if appearance != coordinator.appearance {
+            coordinator.appearance = appearance
+            appearance.apply(to: map)
+        }
+
+        // 最初に現在地が分かったときだけ、周辺を表示する。以後は利用者の操作を優先する
+        if !coordinator.centered, let here {
+            coordinator.centered = true
+            map.camera = GMSCameraPosition(target: here.coordinate, zoom: 15)
+        }
+
+        let drawn = Drawn(cells: cells, messages: messages.map(\.id), demos: demos.map(\.id), joined: joinedIDs, language: AppLanguage.current)
+        guard drawn != coordinator.drawn else { return }
+        coordinator.drawn = drawn
+        map.clear()
+        coordinator.demoMarkers = []
+
+        if !cells.isEmpty {
+            HeatmapLayer(cells: cells).map = map
+        }
+        for message in messages {
+            let marker = GMSMarker(position: message.position.coordinate)
+            marker.icon = PinImage.message(message.category)
+            marker.title = "\(message.category.label): \(message.text)"
+            marker.userData = message.id
+            marker.groundAnchor = PinImage.messageAnchor
+            marker.zIndex = 2
+            marker.map = map
+        }
+        coordinator.demoMarkers = demos.map { demo in
+            let marker = GMSMarker(position: demo.startPoint.coordinate)
+            marker.title = tr(joinedIDs.contains(demo.id) ? "参加中のデモ: %@" : "デモ: %@", demo.title)
+            marker.userData = demo.id
+            // デモのピンは、いつもメッセージより手前に置く
+            marker.zIndex = 3
+            marker.map = map
+            return marker
+        }
+        coordinator.styleDemos(on: map)
+    }
+
+    struct Drawn: Equatable {
+        var cells: [Cell]
+        var messages: [String]
+        var demos: [String]
+        var joined: Set<String>
+        var language: String
+    }
+
+    @MainActor final class Coordinator: NSObject, @preconcurrency GMSMapViewDelegate {
+        var parent: GoogleMap
+        var drawn: Drawn?
+        var appearance: MapAppearance?
+        var centered = false
+        var demoMarkers: [GMSMarker] = []
+        /// 縮尺に合わせて、デモ名の有無を切り替える。ピンの大きさは変えない
+        func styleDemos(on map: GMSMapView) {
+            // 起動直後の縮尺（15）から、およそ 2 倍より広く引いたら名前を消す
+            let titled = map.camera.zoom >= 14
+            for marker in demoMarkers {
+                guard let demo = parent.demos.first(where: { $0.id == marker.userData as? String }) else { continue }
+                let icon = PinImage.demo(title: titled ? demo.title : nil, joined: parent.joinedIDs.contains(demo.id))
+                marker.icon = icon
+                marker.groundAnchor = CGPoint(x: 0.5, y: PinImage.anchorHeight / icon.size.height)
+            }
+        }
+
+        init(_ parent: GoogleMap) { self.parent = parent }
+
+        func mapView(_ mapView: GMSMapView, idleAt position: GMSCameraPosition) {
+            styleDemos(on: mapView)
+            let bounds = GMSCoordinateBounds(region: mapView.projection.visibleRegion())
+            parent.onRegion(MapRegion(
+                center: Point(latitude: position.target.latitude, longitude: position.target.longitude),
+                latitudeSpan: bounds.northEast.latitude - bounds.southWest.latitude,
+                longitudeSpan: bounds.northEast.longitude - bounds.southWest.longitude
+            ))
+        }
+
+        /// 押した位置の近くにあるメッセージを集める。重なったピンはずらさず、まとめて渡して選んでもらう
+        private func tapped(_ coordinate: CLLocationCoordinate2D, on map: GMSMapView) {
+            let point = map.projection.point(for: coordinate)
+            let messages = parent.messages.filter {
+                let p = map.projection.point(for: $0.position.coordinate)
+                return hypot(p.x + PinImage.messageCenter.x - point.x, p.y + PinImage.messageCenter.y - point.y) < 22
+            }
+            if !messages.isEmpty { parent.onMessages(messages) }
+        }
+
+        func mapView(_ mapView: GMSMapView, didTapMyLocation location: CLLocationCoordinate2D) {
+            tapped(location, on: mapView)
+        }
+
+        func mapView(_ mapView: GMSMapView, didTapAt coordinate: CLLocationCoordinate2D) {
+            tapped(coordinate, on: mapView)
+        }
+
+        func mapView(_ mapView: GMSMapView, didTap marker: GMSMarker) -> Bool {
+            if let demo = parent.demos.first(where: { $0.id == marker.userData as? String }) {
+                parent.onDemo(demo)
+            } else {
+                tapped(marker.position, on: mapView)
+            }
+            // 吹き出しは出さず、詳細の画面を開く
+            return true
+        }
+    }
+}
+
+/// ピンの絵。iOS 15 でも描けるように、UIKit で描く
+enum PinImage {
+    /// デモの位置を合わせる、四角の下端の高さ
+    static let anchorHeight: CGFloat = 42
+
+    /// デモは角丸の四角。参加中は緑、参加していなければ灰色。名前があれば下に添える
+    static func demo(title: String?, joined: Bool) -> UIImage {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byTruncatingTail
+        let font = UIFont.systemFont(ofSize: UIFont.preferredFont(forTextStyle: .caption1).pointSize, weight: .bold)
+        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.black, .paragraphStyle: paragraph]
+        let textWidth = title.map { min(ceil(($0 as NSString).size(withAttributes: attributes).width), 172) } ?? 0
+        let height = title == nil ? anchorHeight : anchorHeight + 2 + ceil(font.lineHeight)
+        let size = CGSize(width: max(42, textWidth + 8), height: height)
+        return UIGraphicsImageRenderer(size: size).image { _ in
+            let square = CGRect(x: (size.width - 38) / 2, y: 2, width: 38, height: 38)
+            let shape = UIBezierPath(roundedRect: square, cornerRadius: 10)
+            (joined ? UIColor.systemGreen : .systemGray).setFill()
+            shape.fill()
+            UIColor.white.setStroke()
+            shape.lineWidth = 2.5
+            shape.stroke()
+            draw("megaphone.fill", size: 17, at: square)
+            guard let title else { return }
+            let label = CGRect(x: (size.width - textWidth - 8) / 2, y: anchorHeight + 2, width: textWidth + 8, height: ceil(font.lineHeight))
+            UIColor.white.withAlphaComponent(0.85).setFill()
+            UIBezierPath(roundedRect: label, cornerRadius: label.height / 2).fill()
+            (title as NSString).draw(in: label.insetBy(dx: 4, dy: 0), withAttributes: attributes)
+        }
+    }
+
+    /// メッセージの吹き出しで、投稿の位置に合わせる点（左下のしっぽの先）
+    static let messageAnchor = CGPoint(x: 0.36, y: 0.79)
+    /// 投稿の位置から見た、吹き出しの中ほど。押した位置の判定に使う
+    static let messageCenter = CGPoint(x: 5, y: -10)
+
+    /// メッセージは色を塗った吹き出しを、白で縁取る。見た目より広く押せるように、余白を付ける
+    static func message(_ category: MessageCategory) -> UIImage {
+        let configuration = UIImage.SymbolConfiguration(pointSize: 18, weight: .regular)
+        let symbol = UIImage(systemName: "bubble.left.fill", withConfiguration: configuration)!
+        let size = CGSize(width: 32, height: 32)
+        return UIGraphicsImageRenderer(size: size).image { _ in
+            let origin = CGPoint(x: (size.width - symbol.size.width) / 2, y: (size.height - symbol.size.height) / 2)
+            // 白い形を少しずつずらして重ね、縁取りにする
+            let white = symbol.withTintColor(.white, renderingMode: .alwaysOriginal)
+            for step in 0..<16 {
+                let angle = CGFloat(step) * .pi / 8
+                white.draw(at: CGPoint(x: origin.x + 2.5 * cos(angle), y: origin.y + 2.5 * sin(angle)))
+            }
+            symbol.withTintColor(UIColor(category.color), renderingMode: .alwaysOriginal).draw(at: origin)
+        }
+    }
+
+    private static func draw(_ name: String, size: CGFloat, at area: CGRect) {
+        let configuration = UIImage.SymbolConfiguration(pointSize: size, weight: .bold)
+        guard let symbol = UIImage(systemName: name, withConfiguration: configuration)?
+            .withTintColor(.white, renderingMode: .alwaysOriginal) else { return }
+        symbol.draw(at: CGPoint(x: area.midX - symbol.size.width / 2, y: area.midY - symbol.size.height / 2))
+    }
+}

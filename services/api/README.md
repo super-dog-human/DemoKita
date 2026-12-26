@@ -26,8 +26,8 @@ Lambda のコードには `dev` 方式は含まれない。
 通報は SNS で届く。投稿者を制限するには、通知にある `demoId` と `messageId` を指定する。
 
 ```sh
-TABLE_NAME=democounter-prod npm run moderate -- restrict <demoId> <messageId>
-TABLE_NAME=democounter-prod npm run moderate -- release <accountId>   # 解除
+TABLE_NAME=demosirube-prod npm run moderate -- restrict <demoId> <messageId>
+TABLE_NAME=demosirube-prod npm run moderate -- release <accountId>   # 解除
 ```
 
 制限された人には知らせない。投稿は本人にだけ見え、参加者の一覧では名前が初期値になる。参加人数には数える。
@@ -36,7 +36,7 @@ TABLE_NAME=democounter-prod npm run moderate -- release <accountId>   # 解除
 ## デモの登録
 
 ```sh
-TABLE_NAME=democounter-dev npm run import-demos -- demos.json
+TABLE_NAME=demosirube-dev npm run import-demos -- demos.json
 ```
 
 形式は [`demos.example.json`](demos.example.json) を参照。

@@ -271,7 +271,7 @@ export async function reportMessage(call: Call) {
   );
   if (isNew) {
     await call.ctx.notify(
-      "DemoCounter: メッセージの通報",
+      "DemoSirube: メッセージの通報",
       JSON.stringify({ demoId, messageId: message.id, reason, detail, text: message.text }, null, 2),
     );
   }
