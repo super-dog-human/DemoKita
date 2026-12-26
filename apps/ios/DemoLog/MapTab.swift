@@ -28,7 +28,7 @@ struct MapTab: View {
         Group {
             if GoogleMap.available {
                 GoogleMap(
-                    cells: showHeatmap ? model.heatmap : [], messages: pins, demos: model.today,
+                    cells: showHeatmap ? model.mapCells : [], messages: pins, demos: model.today,
                     joinedIDs: model.activeIDs, here: model.here, appearance: settings.appearance,
                     onRegion: showMessages, onDemo: { openedDemo = $0 }, onMessages: open
                 )
