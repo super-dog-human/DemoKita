@@ -1,4 +1,4 @@
-# デモしるべ（DemoSirube）
+# デモろぐ（DemoLog）
 
 デモの会場付近にいたことを端末ごとに認証して記録し、参加人数を検証可能なログとして残すアプリ。
 
@@ -22,12 +22,12 @@ Terraform 1.10 以上が必要。環境は `envs/dev` と `envs/prod` に分け�
 1. state を保存する S3 バケットを作る（バージョニング有効）
 2. `backend.hcl.example` を `backend.hcl` にコピーしてバケット名を書く
 3. SSM Parameter Store に SecureString を登録する（値を state に残さないため、Terraform では作らない）
-   - `/demosirube/<env>/session-token-key` : セッショントークンの署名鍵
-   - `/demosirube/<env>/devicecheck-key` : DeviceCheck 用の秘密鍵（.p8 の中身）
+   - `/demolog/<env>/session-token-key` : セッショントークンの署名鍵
+   - `/demolog/<env>/devicecheck-key` : DeviceCheck 用の秘密鍵（.p8 の中身）
 
 ### 独自ドメイン（任意）
 
-`demosirube.jp` を取得し、Route 53 にホストゾーンを作ってから、各環境の `main.tf` の `api_domain_name` を有効にする。
+`demolog.jp` を取得し、Route 53 にホストゾーンを作ってから、各環境の `main.tf` の `api_domain_name` を有効にする。
 
 ### 適用
 
@@ -43,7 +43,7 @@ terraform apply
 
 ### 適用後（環境ごとに1回、手動）
 
-通報の通知先を、SNS トピック `demosirube-<env>-reports` に購読登録する（メールの場合は確認メールの承認が必要）。
+通報の通知先を、SNS トピック `demolog-<env>-reports` に購読登録する（メールの場合は確認メールの承認が必要）。
 
 ### 注意
 

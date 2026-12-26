@@ -38,7 +38,7 @@ variable "api_domain_name" {
 variable "dns_zone_name" {
   description = "api_domain_name を登録する Route 53 ホストゾーン"
   type        = string
-  default     = "demosirube.jp"
+  default     = "demolog.jp"
 }
 
 variable "apple_team_id" {
@@ -48,7 +48,7 @@ variable "apple_team_id" {
 
 variable "apple_bundle_id" {
   type    = string
-  default = "jp.demosirube.app"
+  default = "jp.demolog.app"
 }
 
 variable "apple_environment" {

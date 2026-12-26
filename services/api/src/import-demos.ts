@@ -1,4 +1,4 @@
-// 使い方: TABLE_NAME=demosirube-dev npm run import-demos -- demos.json
+// 使い方: TABLE_NAME=demolog-dev npm run import-demos -- demos.json
 import { readFileSync } from "node:fs";
 import { parseDemos } from "./demo-file.ts";
 import { required } from "./lambda-common.ts";

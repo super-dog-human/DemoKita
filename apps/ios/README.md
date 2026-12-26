@@ -1,6 +1,6 @@
 # iOS
 
-SwiftUI / iOS 15 以降。通信と認証のロジックは `DemoSirubeKit`（Swift パッケージ）にある。
+SwiftUI / iOS 15 以降。通信と認証のロジックは `DemoLogKit`（Swift パッケージ）にある。
 
 ## 手元の設定
 
@@ -9,7 +9,7 @@ SwiftUI / iOS 15 以降。通信と認証のロジックは `DemoSirubeKit`（Sw
 ```
 DEVELOPMENT_TEAM = （チーム ID）
 // 無料の Personal Team で試すときは、本番と別のバンドル ID にする
-APP_BUNDLE_ID = （例: com.example.demosirube.dev）
+APP_BUNDLE_ID = （例: com.example.demolog.dev）
 // 実機から Mac の開発サーバーにつなぐとき
 API_BASE_URL[config=Debug][sdk=iphoneos*] = http:/$()/（Mac の名前）.local:8787/v1
 ```
@@ -27,11 +27,11 @@ API_BASE_URL[config=Debug][sdk=iphoneos*] = http:/$()/（Mac の名前）.local:
 
 ```sh
 # 通信と認証の結合テスト
-(cd DemoSirubeKit && DEMOSIRUBE_URL=http://127.0.0.1:8787/v1 swift test)
+(cd DemoLogKit && DEMOLOG_URL=http://127.0.0.1:8787/v1 swift test)
 
 # 画面のテスト。シミュレータの位置をデモの開始地点の近くにしておく
 xcrun simctl location booted set 35.6774,139.7462
-xcodebuild -project DemoSirube.xcodeproj -scheme DemoSirube -destination 'platform=iOS Simulator,name=iPhone 17' test
+xcodebuild -project DemoLog.xcodeproj -scheme DemoLog -destination 'platform=iOS Simulator,name=iPhone 17' test
 ```
 
 ## Google Maps の API キー
@@ -47,4 +47,4 @@ SDK は端末の識別子などを Google に送る（同梱の `PrivacyInfo.xcp
 
 ## 画面の言葉
 
-日本語の文をキーにして、`DemoSirube/<言語>.lproj/Localizable.strings` に訳を置く。コードでは `tr("…")` を使う。言語を足すときは、`.lproj` を増やし、`AppLanguage.choices` と Xcode の `knownRegions` に加える。
+日本語の文をキーにして、`DemoLog/<言語>.lproj/Localizable.strings` に訳を置く。コードでは `tr("…")` を使う。言語を足すときは、`.lproj` を増やし、`AppLanguage.choices` と Xcode の `knownRegions` に加える。

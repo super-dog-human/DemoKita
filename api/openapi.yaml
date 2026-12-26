@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: DemoSirube API
+  title: DemoLog API
   version: 1.0.0-draft
   license:
     name: Apache 2.0
@@ -14,9 +14,9 @@ info:
       結果を `X-Integrity-Proof` ヘッダーに入れる。本文には `challenge` を含める。
     - 全リクエストに `X-Platform` と `X-App-Version` を付ける。古い版には 426 を返す。
 servers:
-  - url: https://api.demosirube.jp/v1
+  - url: https://api.demolog.jp/v1
     description: prod
-  - url: https://api.dev.demosirube.jp/v1
+  - url: https://api.dev.demolog.jp/v1
     description: dev
 
 tags:

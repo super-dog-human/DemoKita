@@ -18,7 +18,7 @@ export function baseContext(): Omit<Context, "verifiers" | "devices" | "tokenSec
     now: Date.now,
     minAppVersion: process.env.MIN_APP_VERSION,
     notify: async (subject, message) => {
-      await sns.send(new PublishCommand({ TopicArn: required("REPORT_TOPIC_ARN"), Subject: "DemoSirube report", Message: `${subject}\n\n${message}` }));
+      await sns.send(new PublishCommand({ TopicArn: required("REPORT_TOPIC_ARN"), Subject: "DemoLog report", Message: `${subject}\n\n${message}` }));
     },
   };
 }

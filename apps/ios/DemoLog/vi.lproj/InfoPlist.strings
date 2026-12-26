@@ -1,0 +1,3 @@
+"NSLocationWhenInUseUsageDescription" = "Dùng để xác nhận bạn đang ở gần điểm xuất phát của cuộc biểu tình và hiển thị phân bố người tham gia.";
+"NSLocalNetworkUsageDescription" = "Kết nối đến máy chủ phát triển.";
+"CFBundleDisplayName" = "DemoLog";

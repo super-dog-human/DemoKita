@@ -20,7 +20,7 @@ provider "aws" {
 
   default_tags {
     tags = {
-      Project = "DemoSirube"
+      Project = "DemoLog"
       Env     = "prod"
     }
   }
@@ -47,7 +47,7 @@ module "backend" {
   devicecheck_key_id   = var.devicecheck_key_id
 
   # ドメインを取得してホストゾーンを作ったら有効にする
-  # api_domain_name = "api.demosirube.jp"
+  # api_domain_name = "api.demolog.jp"
 }
 
 output "api_endpoint" {

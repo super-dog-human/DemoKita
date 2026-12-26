@@ -1,6 +1,6 @@
 // 使い方:
-//   TABLE_NAME=demosirube-prod npm run moderate -- restrict <demoId> <messageId>
-//   TABLE_NAME=demosirube-prod npm run moderate -- release <accountId>
+//   TABLE_NAME=demolog-prod npm run moderate -- restrict <demoId> <messageId>
+//   TABLE_NAME=demolog-prod npm run moderate -- release <accountId>
 import { required } from "./lambda-common.ts";
 import { authorOf, setRestricted } from "./moderation.ts";
 import { DynamoStore } from "./store-dynamo.ts";

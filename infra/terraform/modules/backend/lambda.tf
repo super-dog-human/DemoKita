@@ -66,7 +66,7 @@ locals {
 
   environments = {
     api = merge(local.common_environment, {
-      SSM_PREFIX         = "/demosirube/${var.env}"
+      SSM_PREFIX         = "/demolog/${var.env}"
       REPORT_TOPIC_ARN   = aws_sns_topic.reports.arn
       APPLE_TEAM_ID      = var.apple_team_id
       APPLE_BUNDLE_ID    = var.apple_bundle_id
