@@ -21,27 +21,25 @@ struct TimelineTab: View {
         }
     }
 
-    /// メッセージと参加を、新しい順に 1 本に並べる
+    /// 自分が参加した後のメッセージと参加を、新しい順に 1 本に並べる
     private var entries: [Entry] {
+        // 時刻はどちらも 5 分単位なので、参加したのと同じ枠のものは出る
+        guard let since = model.history.first(where: { $0.demoId == model.current?.id })?.joinedAt else { return [] }
         let messages = model.currentMessages.map { Entry(id: $0.id, time: $0.postedAt, content: .message($0)) }
         let joins = (model.snapshot?.participants ?? []).enumerated().map { index, p in
             Entry(id: "join-\(index)", time: p.joinedAt, content: .join(p.name))
         }
-        return (messages + joins).sorted { $0.time > $1.time }
+        return (messages + joins).filter { $0.time >= since }.sorted { $0.time > $1.time }
     }
 
     private var list: some View {
         List {
-            Section {
-                if entries.isEmpty { Text("まだありません").foregroundStyle(.secondary) }
-                ForEach(entries) { entry in
-                    switch entry.content {
-                    case .message(let message): row(message)
-                    case .join(let name): joinRow(name, at: entry.time)
-                    }
+            if entries.isEmpty { Text("まだありません").foregroundStyle(.secondary) }
+            ForEach(entries) { entry in
+                switch entry.content {
+                case .message(let message): row(message)
+                case .join(let name): joinRow(name, at: entry.time)
                 }
-            } footer: {
-                Text("投稿は、地図で自分の位置を押してください。参加のお知らせは、5分ごとに更新されます。")
             }
         }
         .listStyle(.plain)

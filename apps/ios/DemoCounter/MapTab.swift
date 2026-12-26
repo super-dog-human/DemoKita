@@ -37,11 +37,11 @@ struct MapTab: View {
         }
         .safeAreaInset(edge: .top) {
             HStack {
-                toggleButton("ヒートマップ", isOn: $showHeatmap, symbol: showHeatmap ? "flame.fill" : "flame", color: .orange)
+                toggleButton("ヒートマップ", isOn: $showHeatmap, symbol: showHeatmap ? "person.3.fill" : "person.3", color: .orange)
                 toggleButton("施設名", isOn: settings.$shops, symbol: settings.shops ? "bag.fill" : "bag", color: .blue)
                 if model.current != nil {
                     // 集計は 5 分ごとなので、最初の集計までは人数を出さない
-                    Text(model.snapshot.map { $0.total > 0 ? "参加人数：\($0.total.formatted())人" : "参加人数：集計中" } ?? "参加人数：集計中")
+                    Text(model.snapshot.map { $0.total > 0 ? "総参加人数：\($0.total.formatted())人" : "総参加人数：集計中" } ?? "総参加人数：集計中")
                         .font(.headline)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)

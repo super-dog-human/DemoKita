@@ -107,25 +107,18 @@ struct GoogleMap: UIViewRepresentable {
         var centered = false
         var messageMarkers: [GMSMarker] = []
         var demoMarkers: [GMSMarker] = []
-        /// 広い範囲を表示しているときは、デモのピンを小さくして、ヒートマップが見えるようにする
-        private var compact = false
+        /// 地図を引いているときは、デモ名を出さない
+        private var titled = true
 
-        /// 縮尺に合わせて、デモのピンの絵を選ぶ
+        /// 縮尺に合わせて、デモ名の有無を切り替える。ピンの大きさは変えない
         func styleDemos(on map: GMSMapView) {
-            // 起動直後の縮尺（15）より引いたら小さくする
-            compact = map.camera.zoom < 14.9
+            // 起動直後の縮尺（15）から、およそ 2 倍より広く引いたら名前を消す
+            titled = map.camera.zoom >= 14
             for marker in demoMarkers {
                 guard let demo = parent.demos.first(where: { $0.id == marker.userData as? String }) else { continue }
-                let joined = parent.joinedIDs.contains(demo.id)
-                if compact {
-                    // 開始地点の真上に置いて、地点そのものは隠さない
-                    marker.icon = PinImage.smallDemo(joined: joined)
-                    marker.groundAnchor = CGPoint(x: 0.5, y: 1)
-                } else {
-                    let icon = PinImage.demo(title: demo.title, joined: joined)
-                    marker.icon = icon
-                    marker.groundAnchor = CGPoint(x: 0.5, y: PinImage.anchorHeight / icon.size.height)
-                }
+                let icon = PinImage.demo(title: titled ? demo.title : nil, joined: parent.joinedIDs.contains(demo.id))
+                marker.icon = icon
+                marker.groundAnchor = CGPoint(x: 0.5, y: PinImage.anchorHeight / icon.size.height)
             }
         }
 
@@ -134,12 +127,11 @@ struct GoogleMap: UIViewRepresentable {
         /// メッセージのピンが、デモのピンやほかのメッセージに重なるときは、画面上で横にずらす。
         /// 地図上の位置は変えず、アイコンの置き方だけを変える
         func spreadMessages(on map: GMSMapView) {
-            // デモのピン（広域では小さな四角、それ以外は四角と名前）が占める範囲
+            // デモのピン（四角と、拡大しているときは名前）が占める範囲
             let demoAreas = parent.demos.map { demo in
                 let point = map.projection.point(for: demo.startPoint.coordinate)
-                return compact
-                    ? CGRect(x: point.x - 16, y: point.y - 32, width: 32, height: 32)
-                    : CGRect(x: point.x - 34, y: point.y - PinImage.anchorHeight, width: 68, height: PinImage.anchorHeight + 22)
+                return CGRect(x: point.x - (titled ? 34 : 21), y: point.y - PinImage.anchorHeight,
+                              width: titled ? 68 : 42, height: PinImage.anchorHeight + (titled ? 22 : 0))
             }
             // 自分の位置は押して投稿するので、ピンで隠さない
             var placed: [CGPoint] = parent.here.map { [map.projection.point(for: $0.coordinate)] } ?? []
@@ -204,43 +196,31 @@ struct GoogleMap: UIViewRepresentable {
 /// ピンの絵。iOS 15 でも描けるように、UIKit で描く
 enum PinImage {
     /// デモの位置を合わせる、四角の下端の高さ
-    static let anchorHeight: CGFloat = 52
+    static let anchorHeight: CGFloat = 42
 
-    /// デモは大きな角丸の四角と名前。参加中は緑、参加していなければ灰色
-    static func demo(title: String, joined: Bool) -> UIImage {
+    /// デモは角丸の四角。参加中は緑、参加していなければ灰色。名前があれば下に添える
+    static func demo(title: String?, joined: Bool) -> UIImage {
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = .byTruncatingTail
         let font = UIFont.systemFont(ofSize: UIFont.preferredFont(forTextStyle: .caption1).pointSize, weight: .bold)
         let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.black, .paragraphStyle: paragraph]
-        let textWidth = min(ceil((title as NSString).size(withAttributes: attributes).width), 172)
-        let size = CGSize(width: max(52, textWidth + 8), height: anchorHeight + 2 + ceil(font.lineHeight))
+        let textWidth = title.map { min(ceil(($0 as NSString).size(withAttributes: attributes).width), 172) } ?? 0
+        let height = title == nil ? anchorHeight : anchorHeight + 2 + ceil(font.lineHeight)
+        let size = CGSize(width: max(42, textWidth + 8), height: height)
         return UIGraphicsImageRenderer(size: size).image { _ in
-            let square = CGRect(x: (size.width - 48) / 2, y: 2, width: 48, height: 48)
-            let shape = UIBezierPath(roundedRect: square, cornerRadius: 12)
+            let square = CGRect(x: (size.width - 38) / 2, y: 2, width: 38, height: 38)
+            let shape = UIBezierPath(roundedRect: square, cornerRadius: 10)
             (joined ? UIColor.systemGreen : .systemGray).setFill()
             shape.fill()
             UIColor.white.setStroke()
-            shape.lineWidth = 3
+            shape.lineWidth = 2.5
             shape.stroke()
-            draw("megaphone.fill", size: 22, at: square)
+            draw("megaphone.fill", size: 17, at: square)
+            guard let title else { return }
             let label = CGRect(x: (size.width - textWidth - 8) / 2, y: anchorHeight + 2, width: textWidth + 8, height: ceil(font.lineHeight))
             UIColor.white.withAlphaComponent(0.85).setFill()
             UIBezierPath(roundedRect: label, cornerRadius: label.height / 2).fill()
             (title as NSString).draw(in: label.insetBy(dx: 4, dy: 0), withAttributes: attributes)
-        }
-    }
-
-    /// 広い範囲を表示しているときのデモのピン。名前はなく、少し透かす
-    static func smallDemo(joined: Bool) -> UIImage {
-        UIGraphicsImageRenderer(size: CGSize(width: 32, height: 32)).image { _ in
-            let square = CGRect(x: 4, y: 4, width: 24, height: 24)
-            let shape = UIBezierPath(roundedRect: square, cornerRadius: 7)
-            (joined ? UIColor.systemGreen : .systemGray).withAlphaComponent(0.8).setFill()
-            shape.fill()
-            UIColor.white.setStroke()
-            shape.lineWidth = 1.5
-            shape.stroke()
-            draw("megaphone.fill", size: 11, at: square)
         }
     }
 

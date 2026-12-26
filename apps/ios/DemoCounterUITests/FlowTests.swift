@@ -99,14 +99,14 @@ final class FlowTests: XCTestCase {
         dismissSheet(app)
 
         app.tabBars.buttons["マップ"].tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "参加人数：")).firstMatch.waitForExistence(timeout: 10), "総参加人数が出ない")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "総参加人数：")).firstMatch.waitForExistence(timeout: 10), "総参加人数が出ない")
         sleep(8)
         shot(app, "6-map")
 
         // 起動し直して集計を受け取り、ヒートマップと方位磁針を確かめる
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "参加人数：")).firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "総参加人数：")).firstMatch.waitForExistence(timeout: 20))
         sleep(8)
         app.windows.firstMatch.rotate(0.8, withVelocity: 1)
         sleep(3)
@@ -130,6 +130,18 @@ final class FlowTests: XCTestCase {
 
         app.tabBars.buttons["設定"].tap()
         XCTAssertTrue(app.switches["参加回数を隠す"].waitForExistence(timeout: 5), "設定が開かない")
+        // 名前は保存ボタンなしで、タブを切り替えると保存される
+        let nameField = app.textFields.firstMatch
+        nameField.tap()
+        nameField.typeText("Taro\n")
+        XCTAssertFalse(app.buttons["保存"].exists)
+        app.tabBars.buttons["参加記録"].tap()
+        sleep(2)
+        app.terminate()
+        app.launch()
+        app.tabBars.buttons["設定"].tap()
+        expectation(for: NSPredicate(format: "value == %@", "Taro"), evaluatedWith: nameField)
+        waitForExpectations(timeout: 10)
         shot(app, "8-settings")
         // 見た目の変更は、地図に戻るとすぐ反映される
         app.buttons["ライトグレー"].tap()

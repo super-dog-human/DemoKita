@@ -2,8 +2,10 @@ import SwiftUI
 
 struct SettingsView: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.scenePhase) private var scenePhase
     @State private var name = ""
-    @State private var nameSaved = false
+    /// 保存済みの表示名。入力と違えば、画面を離れるときに保存する
+    @State private var savedName = ""
     @State private var hideCount = false
     /// 読み込みが終わるまでは、切り替えを保存しない
     @State private var loaded = false
@@ -15,10 +17,6 @@ struct SettingsView: View {
             List {
                 Section("表示名") {
                     TextField("主権者", text: $name)
-                    Button(nameSaved ? "保存しました" : "保存") {
-                        Task { nameSaved = await model.setDisplayName(name) }
-                    }
-                    .onValueChange(of: name) { _ in nameSaved = false }
                 }
                 Section {
                     Toggle("参加回数を隠す", isOn: Binding(get: { hideCount }, set: { hidden in
@@ -27,7 +25,7 @@ struct SettingsView: View {
                     }))
                     .disabled(!loaded)
                 } footer: {
-                    Text("メッセージの名前の後ろに表示される、参加したデモの数を隠し、（？）と表示します。投稿済みのメッセージにも反映されます。")
+                    Text("名前の後ろに表示される、参加したデモの数を隠します。")
                 }
                 Section("地図の見た目") {
                     Picker("地図の見た目", selection: map.$preset) {
@@ -45,13 +43,36 @@ struct SettingsView: View {
             .dismissesKeyboardOnScroll()
             .task {
                 guard let profile = await model.profile() else { return }
-                name = profile.displayName ?? ""
+                // 保存に失敗して残っている入力は、上書きしない
+                if name == savedName {
+                    name = profile.displayName ?? ""
+                    savedName = name
+                }
                 hideCount = profile.hideDemoCount
                 loaded = true
             }
             .confirmationDialog("参加履歴と投稿が削除され、元に戻せません。人数の記録は匿名で残ります。", isPresented: $confirmingDelete, titleVisibility: .visible) {
-                Button("データを削除する", role: .destructive) { Task { await model.deleteAccount() } }
+                Button("データを削除する", role: .destructive) {
+                    // 削除した後に、入力中の名前を保存しない
+                    name = ""
+                    savedName = ""
+                    Task { await model.deleteAccount() }
+                }
             }
+            .onDisappear(perform: saveName)
+            .onValueChange(of: scenePhase) { phase in
+                if phase != .active { saveName() }
+            }
+        }
+    }
+
+    private func saveName() {
+        guard loaded, name != savedName else { return }
+        let previous = savedName
+        let next = name
+        savedName = next
+        Task {
+            if !(await model.setDisplayName(next)) { savedName = previous }
         }
     }
 }
