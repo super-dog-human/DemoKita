@@ -97,18 +97,14 @@ final class FlowTests: XCTestCase {
         expectation(for: NSPredicate(format: "value == %@", "0件"), evaluatedWith: like)
         waitForExpectations(timeout: 10)
         like.tap()
-        // 片方に絞れる。残りを消すと、もう片方に入れ替わる
+        // 参加のお知らせは隠せる。メッセージは残る
         let notice = app.staticTexts["主権者（1）さんがデモに参加しました"].firstMatch
         app.buttons["参加のお知らせ"].tap()
         XCTAssertTrue(notice.waitForNonExistence(timeout: 10), "参加のお知らせが消えない")
         XCTAssertTrue(posted.waitForExistence(timeout: 10))
         shot(app, "4-timeline-messages")
-        app.buttons["メッセージ"].tap()
-        XCTAssertTrue(notice.waitForExistence(timeout: 10), "お知らせだけに入れ替わらない")
-        XCTAssertTrue(posted.waitForNonExistence(timeout: 10))
-        app.buttons["メッセージ"].tap()
-        XCTAssertTrue(posted.waitForExistence(timeout: 10), "両方に戻らない")
-        XCTAssertTrue(app.staticTexts["主権者（1）さんがデモに参加しました"].firstMatch.waitForExistence(timeout: 10), "参加のお知らせがない")
+        app.buttons["参加のお知らせ"].tap()
+        XCTAssertTrue(notice.waitForExistence(timeout: 10), "参加のお知らせが戻らない")
         posted.tap()
         let remove = app.buttons["削除"]
         XCTAssertTrue(remove.waitForExistence(timeout: 5), "メッセージの詳細が開かない")

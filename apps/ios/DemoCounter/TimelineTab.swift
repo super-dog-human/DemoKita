@@ -7,37 +7,50 @@ struct TimelineTab: View {
 
     var body: some View {
         Stack {
-            list
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text(model.current?.title ?? "")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
-                ToolbarItemGroup(placement: .navigationBarTrailing) {
-                    filterButton("参加のお知らせ", symbol: "person", kind: .joins, other: .messages)
-                    filterButton("メッセージ", symbol: "bubble.left", kind: .messages, other: .joins)
-                }
+            content
+                .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    /// iOS 26 からは、ツールバーのボタンにガラスの台が付く。小さな印には大げさなので外す
+    @ViewBuilder private var content: some View {
+        if #available(iOS 26, *) {
+            list.toolbar {
+                title
+                ToolbarItem(placement: .navigationBarTrailing) { joinFilter }
+                    .sharedBackgroundVisibility(.hidden)
+            }
+        } else {
+            list.toolbar {
+                title
+                ToolbarItem(placement: .navigationBarTrailing) { joinFilter }
             }
         }
     }
 
-    /// 参加のお知らせとメッセージの表示を切り替える。両方は消せないので、残りを消すと入れ替わる
-    private func filterButton(_ label: String, symbol: String, kind: TimelineKind, other: TimelineKind) -> some View {
-        let shown = model.timelineOnly != other
+    private var title: ToolbarItem<Void, some View> {
+        ToolbarItem(placement: .principal) {
+            Text(model.current?.title ?? "")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+    }
+
+    /// 参加のお知らせの表示を切り替える。メッセージは常に出す
+    private var joinFilter: some View {
+        let shown = model.timelineOnly != .messages
         return Button {
-            // 両方出ていれば消し、消えていれば両方に戻す。これだけを出しているときは、もう片方に移る
-            let only: TimelineKind? = !shown ? nil : other
-            Task { await model.filterTimeline(only) }
+            Task { await model.filterTimeline(shown ? .messages : nil) }
         } label: {
-            Image(systemName: shown ? "\(symbol).fill" : symbol)
+            Image(systemName: shown ? "person.fill" : "person")
                 .font(.footnote)
                 .foregroundStyle(shown ? Color.accentColor : .gray)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
-        .accessibilityLabel(label)
+        .accessibilityLabel("参加のお知らせ")
         .accessibilityValue(shown ? "表示" : "非表示")
     }
 
