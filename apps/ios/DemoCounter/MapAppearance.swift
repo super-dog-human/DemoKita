@@ -1,3 +1,4 @@
+import DemoCounterKit
 import GoogleMaps
 import SwiftUI
 
@@ -7,9 +8,9 @@ struct MapAppearance: Equatable {
         case standard, lightGray, night
         var label: String {
             switch self {
-            case .standard: "標準"
-            case .lightGray: "ライトグレー"
-            case .night: "ナイトビジョン"
+            case .standard: tr("標準")
+            case .lightGray: tr("ライトグレー")
+            case .night: tr("ナイトビジョン")
             }
         }
     }

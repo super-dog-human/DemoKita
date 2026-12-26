@@ -1,3 +1,4 @@
+import DemoCounterKit
 import SwiftUI
 
 @main
@@ -19,6 +20,7 @@ struct DemoCounterApp: App {
         WindowGroup {
             if consented {
                 RootView()
+                    .environment(\.locale, AppLanguage.locale)
                     .environmentObject(model)
                     // 位置の送信は、画面を開いている間だけ
                     .task(id: phase == .active) {

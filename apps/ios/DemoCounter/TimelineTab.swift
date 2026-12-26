@@ -50,8 +50,8 @@ struct TimelineTab: View {
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
-        .accessibilityLabel("参加のお知らせ")
-        .accessibilityValue(shown ? "表示" : "非表示")
+        .accessibilityLabel(tr("参加のお知らせ"))
+        .accessibilityValue(shown ? tr("表示") : tr("非表示"))
     }
 
     private var list: some View {
@@ -60,7 +60,7 @@ struct TimelineTab: View {
                 if model.timelineFetched == nil {
                     ProgressView().frame(maxWidth: .infinity)
                 } else {
-                    Text("まだありません").foregroundStyle(.secondary)
+                    Text(tr("まだありません")).foregroundStyle(.secondary)
                 }
             }
             ForEach(model.timeline) { entry in
@@ -89,7 +89,7 @@ struct TimelineTab: View {
         HStack(alignment: .top) {
             Image(systemName: "person.fill").foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(name)さんがデモに参加しました").foregroundStyle(.secondary)
+                Text(tr("%@さんがデモに参加しました", name)).foregroundStyle(.secondary)
                 Text(time, style: .time).font(.caption).foregroundStyle(.secondary)
             }
         }

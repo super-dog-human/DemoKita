@@ -23,7 +23,7 @@ struct LikeButton: View {
         }
         .buttonStyle(.borderless)
         .disabled(!model.canLike(current))
-        .accessibilityLabel("いいね")
-        .accessibilityValue("\(current.likes)件\(current.liked ? "・押しています" : "")")
+        .accessibilityLabel(tr("いいね"))
+        .accessibilityValue(tr(current.liked ? "%@件・押しています" : "%@件", "\(current.likes)"))
     }
 }

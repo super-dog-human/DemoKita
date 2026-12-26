@@ -39,6 +39,8 @@ final class AppModel: ObservableObject {
     /// タイムラインを片方に絞っているとき。nil は両方
     @Published private(set) var timelineOnly: TimelineKind?
     @Published var errorMessage: String?
+    /// 画面の言語。nil は端末の設定に合わせる
+    @Published private(set) var language = AppLanguage.selected
     @Published var busy = false
     /// 直近の現在地。地図の表示と、参加ボタンを有効にするかの判断に使う
     @Published var here: Point?
@@ -83,6 +85,11 @@ final class AppModel: ObservableObject {
     func hasLeft(_ demo: Demo) -> Bool { history.contains { $0.demoId == demo.id && $0.leftAt != nil } }
 
     /// 画面を開いている間、5 分ごとに更新する
+    func setLanguage(_ code: String?) {
+        AppLanguage.selected = code
+        language = code
+    }
+
     func run() async {
         // 現在地を待たずに、一覧を読み始める
         async let located: Void = firstLocation()

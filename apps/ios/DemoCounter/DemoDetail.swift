@@ -11,24 +11,24 @@ struct DemoDetail: View {
 
     /// 「12月25日 20:00〜23:00」。日をまたぐときは、終了にも日付を付ける
     private var period: String {
-        let full = Date.FormatStyle.dateTime.month().day().hour().minute()
+        let full = Date.FormatStyle.dateTime.month().day().hour().minute().locale(AppLanguage.locale)
         let sameDay = Calendar.current.isDate(demo.startAt, inSameDayAs: demo.endAt)
-        return "\(demo.startAt.formatted(full))〜\(demo.endAt.formatted(sameDay ? .dateTime.hour().minute() : full))"
+        return "\(demo.startAt.formatted(full))〜\(demo.endAt.formatted(sameDay ? .dateTime.hour().minute().locale(AppLanguage.locale) : full))"
     }
 
     /// 参加できないときの理由。参加できるときは出さない
     private var note: String? {
-        guard demo.isEventDay() else { return "参加できるのは開催日だけです。" }
-        guard let distance else { return "現在地を確認できないため、参加できません。位置情報の利用を許可してください。" }
+        guard demo.isEventDay() else { return tr("参加できるのは開催日だけです。") }
+        guard let distance else { return tr("現在地を確認できないため、参加できません。位置情報の利用を許可してください。") }
         guard !inRange else { return nil }
         let away = distance < 1000 ? "\(Int(distance.rounded()))m" : String(format: "%.1fkm", distance / 1000)
-        return "開始地点から約\(away)離れています。\(Int(demo.radiusMeters))m以内で参加できます。"
+        return tr("開始地点から約%1$@離れています。%2$@m以内で参加できます。", away, "\(Int(demo.radiusMeters))")
     }
 
     @ViewBuilder private func detail(_ label: String, _ value: String?) -> some View {
         if let value, !value.isEmpty {
             HStack(alignment: .firstTextBaseline) {
-                Text(label).foregroundStyle(.secondary).frame(width: 56, alignment: .leading)
+                Text(label).foregroundStyle(.secondary).frame(width: 72, alignment: .leading)
                 Text(value)
             }
             .font(.subheadline)
@@ -39,17 +39,17 @@ struct DemoDetail: View {
         if model.isActive(demo) || (model.hasLeft(demo) && !demo.isEventDay()) {
             // 当日の参加中は地図のピンで分かるので、文は出さない
             if demo.isEventDay() {
-                Button { Task { if await model.leave(demo) { dismiss() } } } label: { Text("参加を終わる").frame(maxWidth: .infinity) }
+                Button { Task { if await model.leave(demo) { dismiss() } } } label: { Text(tr("参加を終わる")).frame(maxWidth: .infinity) }
                     .buttonStyle(.bordered)
                     .disabled(model.busy)
             } else {
-                Label("参加しました", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                Label(tr("参加しました"), systemImage: "checkmark.circle.fill").foregroundStyle(.green)
             }
         } else {
             Button {
                 Task { if await model.join(demo) { dismiss() } }
             } label: {
-                Text(model.busy ? "確認しています…" : "参加する").frame(maxWidth: .infinity)
+                Text(model.busy ? tr("確認しています…") : tr("参加する")).frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .disabled(model.busy || !demo.isEventDay() || !inRange)
@@ -64,10 +64,10 @@ struct DemoDetail: View {
                 // 見出しは付けず、デモ名を上に置く
                 Text(demo.title).font(.headline).padding(.top, 12)
                 Text(period).font(.subheadline).foregroundStyle(.secondary)
-                detail("主催", demo.organizer)
-                detail("開催地", demo.venue)
+                detail(tr("主催"), demo.organizer)
+                detail(tr("開催地"), demo.venue)
                 // Link はアプリ内ではなく、普段使っているブラウザで開く
-                Link("デモカレンダーで見る", destination: demo.sourceUrl.flatMap(URL.init) ?? URL(string: "https://democalendar.jp/")!)
+                Link(tr("デモカレンダーで見る"), destination: demo.sourceUrl.flatMap(URL.init) ?? URL(string: "https://democalendar.jp/")!)
                     .font(.subheadline)
                     .padding(.top, 4)
             }

@@ -173,7 +173,7 @@ export async function postMessage(call: Call) {
   if (body.category !== undefined && body.category !== "urgent" && body.category !== "info") invalid("unknown category");
   const category = (body.category as Category | undefined) ?? "info";
   // 改行は使えるが、空行の連続は 1 つにまとめる
-  const text = str(body.text, "text", 1000).replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  const text = str(body.text, "text", 1000).replace(/\r\n?/g, "\n").replace(/\n(?:[^\S\n]*\n){2,}/g, "\n\n").trim();
   if (text.length === 0 || [...text].length > MAX_TEXT) invalid("invalid text");
 
   const cooldown = {

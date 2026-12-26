@@ -1,3 +1,4 @@
+import DemoCounterKit
 import SwiftUI
 
 struct SettingsView: View {
@@ -15,28 +16,43 @@ struct SettingsView: View {
     var body: some View {
         Stack {
             List {
-                Section("表示名") {
-                    TextField("主権者", text: $name)
+                Section(tr("表示名")) {
+                    TextField(tr("主権者"), text: $name)
                 }
                 Section {
-                    Toggle("参加回数を隠す", isOn: Binding(get: { hideCount }, set: { hidden in
+                    Toggle(tr("参加回数を隠す"), isOn: Binding(get: { hideCount }, set: { hidden in
                         hideCount = hidden
                         Task { if !(await model.setHideDemoCount(hidden)) { hideCount = !hidden } }
                     }))
                     .disabled(!loaded)
                 } footer: {
-                    Text("名前の後ろに表示される、参加したデモの数を隠します。")
+                    Text(tr("名前の後ろに表示される、参加したデモの数を隠します。"))
                 }
-                Section("地図の見た目") {
-                    Picker("地図の見た目", selection: map.$preset) {
+                Section(tr("地図の見た目")) {
+                    Picker(tr("地図の見た目"), selection: map.$preset) {
                         ForEach(MapAppearance.Preset.allCases, id: \.self) { Text($0.label) }
                     }
                     .pickerStyle(.inline)
                     .labelsHidden()
                 }
                 Section {
-                    Link("お問い合わせ", destination: URL(string: "https://democounter.jp")!)
-                    Button("データを削除する", role: .destructive) { confirmingDelete = true }
+                    // 選択肢が増えても長くならないよう、押して出すメニューにする
+                    HStack {
+                        Text(tr("言語"))
+                        Spacer()
+                        Picker(tr("言語"), selection: Binding(get: { model.language }, set: { model.setLanguage($0) })) {
+                            Text(tr("端末の設定に合わせる")).tag(String?.none)
+                            ForEach(AppLanguage.choices, id: \.code) { Text($0.name).tag(String?.some($0.code)) }
+                        }
+                        .pickerStyle(.menu)
+                        .labelsHidden()
+                    }
+                } footer: {
+                    Text(tr("地図の地名など一部は、アプリを開き直すと切り替わります。"))
+                }
+                Section {
+                    Link(tr("お問い合わせ"), destination: URL(string: "https://democounter.jp")!)
+                    Button(tr("データを削除する"), role: .destructive) { confirmingDelete = true }
                 }
             }
             .navigationBarHidden(true)
@@ -51,8 +67,8 @@ struct SettingsView: View {
                 hideCount = profile.hideDemoCount
                 loaded = true
             }
-            .confirmationDialog("参加履歴と投稿が削除され、元に戻せません。人数の記録は匿名で残ります。", isPresented: $confirmingDelete, titleVisibility: .visible) {
-                Button("データを削除する", role: .destructive) {
+            .confirmationDialog(tr("参加履歴と投稿が削除され、元に戻せません。人数の記録は匿名で残ります。"), isPresented: $confirmingDelete, titleVisibility: .visible) {
+                Button(tr("データを削除する"), role: .destructive) {
                     // 削除した後に、入力中の名前を保存しない
                     name = ""
                     savedName = ""

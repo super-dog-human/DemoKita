@@ -6,14 +6,14 @@ final class FlowTests: XCTestCase {
     @MainActor
     func testJoinAndPost() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-consentedV2", "NO"]
+        app.launchArguments = ["-consentedV2", "NO", "-AppleLanguages", "(ja)"]
         app.launch()
         let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
         shot(app, "1-consent")
         XCTAssertTrue(app.buttons["agree"].waitForExistence(timeout: 10))
         app.terminate()
-        app.launchArguments = ["-consentedV2", "YES"]
+        app.launchArguments = ["-consentedV2", "YES", "-AppleLanguages", "(ja)"]
         app.launch()
 
         // 実機で LAN の開発サーバーにつなぐときは、初回に許可が要る

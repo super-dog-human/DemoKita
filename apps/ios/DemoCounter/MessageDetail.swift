@@ -26,7 +26,7 @@ struct MessageDetail: View {
                     }
                     .font(.title3)
                     HStack {
-                        Text("\(message.author)\(message.mine ? "・自分" : "")・\(message.postedAt.formatted(date: .omitted, time: .shortened))")
+                        Text([message.author, message.mine ? tr("自分") : nil, message.postedAt.formatted(.dateTime.hour().minute().locale(AppLanguage.locale))].compactMap { $0 }.joined(separator: "・"))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                         Spacer()
@@ -38,7 +38,7 @@ struct MessageDetail: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
             }
-            .navigationTitle("メッセージ")
+            .navigationTitle(tr("メッセージ"))
             .navigationBarTitleDisplayMode(.inline)
         }
         .halfSheet()
@@ -48,8 +48,8 @@ struct MessageDetail: View {
         Button { reporting = true } label: { smallIcon(reported ? "flag.fill" : "flag") }
             .buttonStyle(.plain)
             .disabled(reported)
-            .accessibilityLabel(reported ? "連絡しました" : "管理者に連絡")
-            .confirmationDialog("管理者に連絡する理由", isPresented: $reporting, titleVisibility: .visible) {
+            .accessibilityLabel(reported ? tr("連絡しました") : tr("管理者に連絡"))
+            .confirmationDialog(tr("管理者に連絡する理由"), isPresented: $reporting, titleVisibility: .visible) {
                 ForEach(ReportReason.allCases, id: \.self) { reason in
                     Button(reason.label) {
                         Task {
@@ -65,9 +65,9 @@ struct MessageDetail: View {
     private var deleteButton: some View {
         Button { deleting = true } label: { smallIcon("trash") }
             .buttonStyle(.plain)
-            .accessibilityLabel("削除")
-            .confirmationDialog("このメッセージを削除しますか？", isPresented: $deleting, titleVisibility: .visible) {
-                Button("削除する", role: .destructive) {
+            .accessibilityLabel(tr("削除"))
+            .confirmationDialog(tr("このメッセージを削除しますか？"), isPresented: $deleting, titleVisibility: .visible) {
+                Button(tr("削除する"), role: .destructive) {
                     Task {
                         await model.delete(message)
                         dismiss()

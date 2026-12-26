@@ -22,27 +22,28 @@ struct ComposeView: View {
                     .onValueChange(of: text) { new in
                         if new.count > 100 { text = String(new.prefix(100)) }
                     }
-                Text("今いる場所に紐づいたメッセージを投稿できます。")
+                // 入力欄が伸びても下の部品が動かないように、下に寄せる
+                Spacer(minLength: 0)
+                Text(tr("今いる場所に紐づいたメッセージを投稿できます。"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Picker("種類", selection: $category) {
+                Picker(tr("種類"), selection: $category) {
                     ForEach(MessageCategory.allCases, id: \.self) { Text($0.label) }
                 }
                 .pickerStyle(.segmented)
                 // 書いた内容を X の投稿画面に写す。投稿するかは X の側で決める。下書きは残す
-                Button("Xに投稿") { openURL(xPostURL) }
+                Button(tr("Xに投稿")) { openURL(xPostURL) }
                     .font(.subheadline)
                     .frame(minHeight: 44)
                     .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                Spacer()
             }
             .padding()
-            .navigationTitle("メッセージ")
+            .navigationTitle(tr("メッセージ"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("送信") {
+                    Button(tr("送信")) {
                         Task {
                             sending = true
                             defer { sending = false }
@@ -80,14 +81,14 @@ struct ComposeView: View {
 
     @ViewBuilder private var field: some View {
         if #available(iOS 16, *) {
-            TextField("メッセージ（100文字まで）", text: $text, axis: .vertical)
+            TextField(tr("メッセージ（100文字まで）"), text: $text, axis: .vertical)
                 .lineLimit(4...8)
         } else {
             TextEditor(text: $text)
                 .frame(height: 120)
                 .overlay(alignment: .topLeading) {
                     if text.isEmpty {
-                        Text("メッセージ（100文字まで）").foregroundStyle(.secondary).padding(.top, 8).padding(.leading, 5)
+                        Text(tr("メッセージ（100文字まで）")).foregroundStyle(.secondary).padding(.top, 8).padding(.leading, 5)
                             .allowsHitTesting(false)
                     }
                 }

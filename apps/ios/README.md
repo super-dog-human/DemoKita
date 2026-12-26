@@ -44,3 +44,7 @@ GOOGLE_MAPS_API_KEY = （キー）
 
 キーはアプリに埋め込まれるので、必ず「iOS アプリ」（使うバンドル ID）と「Maps SDK for iOS」に制限する。キーがなければ、地図の代わりに説明を表示する。
 SDK は端末の識別子などを Google に送る（同梱の `PrivacyInfo.xcprivacy` を参照）。
+
+## 画面の言葉
+
+日本語の文をキーにして、`DemoCounter/<言語>.lproj/Localizable.strings` に訳を置く。コードでは `tr("…")` を使う。言語を足すときは、`.lproj` を増やし、`AppLanguage.choices` と Xcode の `knownRegions` に加える。

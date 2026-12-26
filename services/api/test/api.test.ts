@@ -361,6 +361,8 @@ test("メッセージの種類は投稿者が選ぶ。改行は使えて、空�
   };
   assert.equal((await post({ text: "通路があいています" })).category, "info");
   assert.equal((await post({ text: "人が倒れています", category: "urgent" })).category, "urgent");
+  const lines = await post({ text: "1\n\n \n　\n\n2\n3" });
+  assert.equal(lines.text, "1\n\n2\n3", "空行の連続は、空白だけの行を含めて 1 つにまとめる");
   assert.equal((await post({ text: "x", category: "other" })).code, "invalid_request");
   assert.equal((await post({ text: " \n\n " })).code, "invalid_request");
   assert.equal((await post({ text: "1行目\r\n\n\n\n2行目\n" })).text, "1行目\n\n2行目");

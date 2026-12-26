@@ -6,16 +6,16 @@ public struct APIError: Error, Equatable, LocalizedError {
 
     public var errorDescription: String? {
         switch code {
-        case "not_event_day": "このデモの開催日ではありません"
-        case "outside_area": "参加と投稿は、開始地点から 500m 以内でできます"
-        case "low_accuracy": "位置の精度が足りません。空の見える場所でもう一度お試しください"
-        case "stale_location": "位置の取得に時間がかかりました。端末の時刻を確認してもう一度お試しください"
-        case "simulated_location": "シミュレートされた位置では参加できません"
-        case "rate_limited": "投稿の間隔が短すぎます。少し待ってください"
-        case "upgrade_required": "アプリを最新版に更新してください"
-        case "not_joined": "参加すると利用できます"
-        case "not_found": "見つかりませんでした"
-        default: "通信に失敗しました（\(code)）"
+        case "not_event_day": tr("このデモの開催日ではありません")
+        case "outside_area": tr("参加と投稿は、開始地点から 500m 以内でできます")
+        case "low_accuracy": tr("位置の精度が足りません。空の見える場所でもう一度お試しください")
+        case "stale_location": tr("位置の取得に時間がかかりました。端末の時刻を確認してもう一度お試しください")
+        case "simulated_location": tr("シミュレートされた位置では参加できません")
+        case "rate_limited": tr("投稿の間隔が短すぎます。少し待ってください")
+        case "upgrade_required": tr("アプリを最新版に更新してください")
+        case "not_joined": tr("参加すると利用できます")
+        case "not_found": tr("見つかりませんでした")
+        default: tr("通信に失敗しました（%@）", code)
         }
     }
 }

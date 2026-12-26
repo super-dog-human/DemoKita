@@ -76,7 +76,7 @@ public struct Cell: Codable, Hashable, Sendable {
 /// 画面に出す名前。後ろに参加回数（参加認証したデモの数）を付ける。隠している人は「？」にする。
 /// 何も付けないと、名前に「（100）」などと書いた人と区別できないため
 private func label(_ name: String?, _ count: Int?) -> String {
-    "\(name ?? "主権者")（\(count.map(String.init) ?? "？")）"
+    tr("%1$@（%2$@）", name ?? tr("主権者"), count.map(String.init) ?? tr("？"))
 }
 
 public struct Participant: Codable, Identifiable, Hashable, Sendable {
@@ -146,8 +146,8 @@ public enum MessageCategory: String, Codable, CaseIterable, Sendable {
 
     public var label: String {
         switch self {
-        case .info: "情報"
-        case .urgent: "緊急"
+        case .info: tr("情報")
+        case .urgent: tr("緊急")
         }
     }
 }
@@ -160,9 +160,9 @@ public enum ReportReason: String, CaseIterable, Sendable {
 
     public var label: String {
         switch self {
-        case .spam: "宣伝・迷惑な投稿"
-        case .personalInfo: "個人情報が含まれる"
-        case .other: "その他"
+        case .spam: tr("宣伝・迷惑な投稿")
+        case .personalInfo: tr("個人情報が含まれる")
+        case .other: tr("その他")
         }
     }
 }

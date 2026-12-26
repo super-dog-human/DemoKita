@@ -1,3 +1,4 @@
+import DemoCounterKit
 import SwiftUI
 
 struct RootView: View {
@@ -16,6 +17,11 @@ struct RootView: View {
             // 参加していない状態になったら、使えないタブから移る
             .onValueChange(of: joined) { joined in
                 if !joined, page == .timeline { page = .map }
+                tabOutdated = true
+                refreshTimelineTab()
+            }
+            // 言語を変えたら、タブの文字も描き直す
+            .onValueChange(of: model.language) { _ in
                 tabOutdated = true
                 refreshTimelineTab()
             }
@@ -42,11 +48,11 @@ struct RootView: View {
         let tab = tabs[1]
         tab.isEnabled = enabled
         // 有効・無効を変えただけでは描き直されないので、文字とアイコンを一瞬だけ差し替える
-        tab.title = "タイムライン "
+        tab.title = tr("タイムライン") + " "
         tab.image = UIImage(systemName: "list.dash")
         Task {
             try? await Task.sleep(nanoseconds: 100_000_000)
-            tab.title = "タイムライン"
+            tab.title = tr("タイムライン")
             tab.image = UIImage(systemName: "list.bullet")
         }
     }
@@ -55,19 +61,19 @@ struct RootView: View {
     @ViewBuilder private var tabs: some View {
         if #available(iOS 18.4, *) {
             TabView(selection: $page) {
-                Tab("マップ", systemImage: "map", value: Page.map) { MapTab() }
-                Tab("タイムライン", systemImage: "list.bullet", value: Page.timeline) { TimelineTab() }
+                Tab(tr("マップ"), systemImage: "map", value: Page.map) { MapTab() }
+                Tab(tr("タイムライン"), systemImage: "list.bullet", value: Page.timeline) { TimelineTab() }
                     .disabled(!joined)
-                Tab("参加履歴", systemImage: "megaphone", value: Page.record) { RecordTab() }
-                Tab("設定", systemImage: "gearshape", value: Page.settings) { SettingsView() }
+                Tab(tr("参加履歴"), systemImage: "megaphone", value: Page.record) { RecordTab() }
+                Tab(tr("設定"), systemImage: "gearshape", value: Page.settings) { SettingsView() }
             }
         } else {
             // 古い iOS ではタブを無効の見た目にできないため、選べないようにするだけにする
             TabView(selection: Binding(get: { page }, set: { if $0 != .timeline || joined { page = $0 } })) {
-                MapTab().tabItem { Label("マップ", systemImage: "map") }.tag(Page.map)
-                TimelineTab().tabItem { Label("タイムライン", systemImage: "list.bullet") }.tag(Page.timeline)
-                RecordTab().tabItem { Label("参加履歴", systemImage: "megaphone") }.tag(Page.record)
-                SettingsView().tabItem { Label("設定", systemImage: "gearshape") }.tag(Page.settings)
+                MapTab().tabItem { Label(tr("マップ"), systemImage: "map") }.tag(Page.map)
+                TimelineTab().tabItem { Label(tr("タイムライン"), systemImage: "list.bullet") }.tag(Page.timeline)
+                RecordTab().tabItem { Label(tr("参加履歴"), systemImage: "megaphone") }.tag(Page.record)
+                SettingsView().tabItem { Label(tr("設定"), systemImage: "gearshape") }.tag(Page.settings)
             }
         }
     }
@@ -90,11 +96,11 @@ private struct ErrorAlert: ViewModifier {
     let enabled: Bool
 
     func body(content: Content) -> some View {
-        content.alert("お知らせ", isPresented: Binding(
+        content.alert(tr("お知らせ"), isPresented: Binding(
             get: { enabled && model.errorMessage != nil },
             set: { if !$0 { model.errorMessage = nil } })
         ) {
-            Button("閉じる", role: .cancel) {}
+            Button(tr("閉じる"), role: .cancel) {}
         } message: {
             Text(model.errorMessage ?? "")
         }

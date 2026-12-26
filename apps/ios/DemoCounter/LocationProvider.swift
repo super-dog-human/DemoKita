@@ -5,8 +5,8 @@ enum LocationError: LocalizedError {
     case denied, unavailable
     var errorDescription: String? {
         switch self {
-        case .denied: "位置情報の利用が許可されていません。設定アプリで許可してください"
-        case .unavailable: "位置を取得できませんでした"
+        case .denied: tr("位置情報の利用が許可されていません。設定アプリで許可してください")
+        case .unavailable: tr("位置を取得できませんでした")
         }
     }
 }

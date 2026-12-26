@@ -1,3 +1,4 @@
+import DemoCounterKit
 import SwiftUI
 
 /// 参加履歴を見るだけの画面。参加は地図のピンから行う
@@ -14,7 +15,7 @@ struct RecordTab: View {
                         Text(item.joinedAt, format: .dateTime.year().month().day().hour().minute())
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        Text(item.total.map { "総参加人数：\($0.formatted())人" } ?? "総参加人数：集計中")
+                        Text(item.total.map { tr("総参加人数：%@人", $0.formatted()) } ?? tr("総参加人数：集計中"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -22,7 +23,7 @@ struct RecordTab: View {
             }
             .overlay {
                 if model.history.isEmpty {
-                    EmptyNotice(title: "参加履歴はまだありません", symbol: "checkmark.circle", text: "地図のデモのピンから参加できます")
+                    EmptyNotice(title: tr("参加履歴はまだありません"), symbol: "checkmark.circle", text: tr("地図のデモのピンから参加できます"))
                 }
             }
             // 何の画面かは見れば分かるので、大きな見出しは出さない

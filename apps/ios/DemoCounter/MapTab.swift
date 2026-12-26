@@ -31,7 +31,7 @@ struct MapTab: View {
                 )
                 .ignoresSafeArea()
             } else {
-                EmptyNotice(title: "地図を表示できません", symbol: "map", text: "Google Maps の API キーが設定されていません。")
+                EmptyNotice(title: tr("地図を表示できません"), symbol: "map", text: tr("Google Maps の API キーが設定されていません。"))
             }
         }
         .onValueChange(of: model.demos) { _ in
@@ -40,18 +40,18 @@ struct MapTab: View {
         .safeAreaInset(edge: .top) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    toggleButton("ヒートマップ", isOn: $showHeatmap, symbol: showHeatmap ? "person.fill" : "person", color: .blue)
-                    toggleButton("施設名", isOn: settings.$shops, symbol: settings.shops ? "building.2.fill" : "building.2", color: .blue)
+                    toggleButton(tr("ヒートマップ"), isOn: $showHeatmap, symbol: showHeatmap ? "person.fill" : "person", color: .blue)
+                    toggleButton(tr("施設名"), isOn: settings.$shops, symbol: settings.shops ? "building.2.fill" : "building.2", color: .blue)
                     Spacer()
                     // 投稿できるのは参加中だけ
                     if model.current != nil {
                         Button { composing = true } label: { roundIcon("pencil", color: .blue) }
-                            .accessibilityLabel("投稿")
+                            .accessibilityLabel(tr("投稿"))
                     }
                 }
                 if model.current != nil {
                     // 集計は 5 分ごとなので、最初の集計までは人数を出さない
-                    Text(model.snapshot.map { $0.total > 0 ? "総参加人数：\($0.total.formatted())人" : "総参加人数：集計中" } ?? "総参加人数：集計中")
+                    Text(model.snapshot.map { $0.total > 0 ? tr("総参加人数：%@人", $0.total.formatted()) : tr("総参加人数：集計中") } ?? tr("総参加人数：集計中"))
                         .font(.headline)
                         .padding(8)
                         .background(.thinMaterial, in: Capsule())
@@ -61,7 +61,7 @@ struct MapTab: View {
             // 右上の方位磁針のボタンに重ねない
             .padding(.trailing, 72)
         }
-        .confirmationDialog("どれを開きますか？", isPresented: $choosing, titleVisibility: .visible, presenting: choices) { choices in
+        .confirmationDialog(tr("どれを開きますか？"), isPresented: $choosing, titleVisibility: .visible, presenting: choices) { choices in
             ForEach(choices) { message in
                 Button(message.text.replacingOccurrences(of: "\n", with: " ")) { openedMessage = message }
             }
@@ -82,7 +82,7 @@ struct MapTab: View {
             roundIcon(symbol, color: isOn.wrappedValue ? color : .gray)
         }
         .accessibilityLabel(label)
-        .accessibilityValue(isOn.wrappedValue ? "表示" : "非表示")
+        .accessibilityValue(isOn.wrappedValue ? tr("表示") : tr("非表示"))
     }
 
     private func roundIcon(_ symbol: String, color: Color) -> some View {

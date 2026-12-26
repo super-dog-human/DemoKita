@@ -1,3 +1,4 @@
+import DemoCounterKit
 import SwiftUI
 
 struct ConsentView: View {
@@ -8,27 +9,24 @@ struct ConsentView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("はじめる前に").font(.largeTitle.bold())
-                Text("このアプリは、デモの開始地点の近くにいたことを記録し、参加人数を数えます。")
+                Text(tr("はじめる前に")).font(.largeTitle.bold())
+                Text(tr("このアプリは、デモの開始地点の近くにいたことを記録し、参加人数を数えます。"))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("名前").font(.headline)
-                    TextField("主権者", text: $name)
+                    Text(tr("名前")).font(.headline)
+                    TextField(tr("主権者"), text: $name)
                         .textFieldStyle(.roundedBorder)
                         .accessibilityIdentifier("name")
-                    Text("本名でなくてかまいません。後から設定で変えられます。").font(.footnote).foregroundStyle(.secondary)
+                    Text(tr("本名でなくてかまいません。後から設定で変えられます。")).font(.footnote).foregroundStyle(.secondary)
                 }
-                section("誰でも見られるもの（参加していない人にも）", """
-                ・地図上の人数の分布。参加中のあなたの位置は約50m単位で載り、そこにいるのが1人でも表示されます。
-                ・投稿したメッセージと、その名前、参加したデモの数、投稿した場所（丸めない、そのままの位置）。開催日のうち読めます。
-                """)
-                section("同じデモの参加者が見られるもの", "名前、参加したデモの数、参加した時刻（5分刻み）。デモの数は設定で隠せます。")
-                section("デモの後に公開されるもの", "総参加人数と、開始地点の周辺の分布の移り変わり。")
-                section("位置を送るとき", "参加中で、アプリを開いていて、会場の中にいる間だけ地図に載ります。この分布のための位置は、約50mに丸めて保存します。")
-                section("記録するもの", "参加したデモと時刻（5分刻み）、約50mのマスに丸めた位置。投稿した場所だけは、そのまま保存し、開催日の翌日以降に消します。データを削除しても、人数の記録は匿名で残ります。")
-                section("機種変更", "引き継ぎ用の情報を iCloud キーチェーンに保存します。同じ Apple アカウントの端末で、参加の記録を引き継げます。")
-                section("地図の提供元", "地図の表示には Google Maps を使います。端末の識別子や利用状況などが Google に送られます。")
-                section("注意", "デモへの参加は、思想や信条に関わる情報です。納得した場合だけ使ってください。投稿では、個人情報の書き込みや嫌がらせを禁止します。違反した投稿は、管理者に連絡できます。")
-                Button("同意してはじめる") { agree(name.trimmingCharacters(in: .whitespacesAndNewlines)) }
+                section(tr("誰でも見られるもの（参加していない人にも）"), tr("・地図上の人数の分布。参加中のあなたの位置は約50m単位で載り、そこにいるのが1人でも表示されます。\n・投稿したメッセージと、その名前、参加したデモの数、投稿した場所（丸めない、そのままの位置）。開催日のうち読めます。"))
+                section(tr("同じデモの参加者が見られるもの"), tr("名前、参加したデモの数、参加した時刻（5分刻み）。デモの数は設定で隠せます。"))
+                section(tr("デモの後に公開されるもの"), tr("総参加人数と、開始地点の周辺の分布の移り変わり。"))
+                section(tr("位置を送るとき"), tr("参加中で、アプリを開いていて、会場の中にいる間だけ地図に載ります。この分布のための位置は、約50mに丸めて保存します。"))
+                section(tr("記録するもの"), tr("参加したデモと時刻（5分刻み）、約50mのマスに丸めた位置。投稿した場所だけは、そのまま保存し、開催日の翌日以降に消します。データを削除しても、人数の記録は匿名で残ります。"))
+                section(tr("機種変更"), tr("引き継ぎ用の情報を iCloud キーチェーンに保存します。同じ Apple アカウントの端末で、参加の記録を引き継げます。"))
+                section(tr("地図の提供元"), tr("地図の表示には Google Maps を使います。端末の識別子や利用状況などが Google に送られます。"))
+                section(tr("注意"), tr("デモへの参加は、思想や信条に関わる情報です。納得した場合だけ使ってください。投稿では、個人情報の書き込みや嫌がらせを禁止します。違反した投稿は、管理者に連絡できます。"))
+                Button(tr("同意してはじめる")) { agree(name.trimmingCharacters(in: .whitespacesAndNewlines)) }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
                     .frame(maxWidth: .infinity)
