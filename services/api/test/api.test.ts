@@ -454,7 +454,7 @@ test("管理者が制限した人の投稿は本人にだけ見え、参加者�
   await bad.checkIn();
   const post = () => bad.request("POST", "/demos/demo1/messages", { location: bad.location(), text: "迷惑な投稿" });
   const before = (await post()).body;
-  await other.request("POST", "/reports", { demoId: "demo1", messageId: before.id, reason: "harassment" });
+  await other.request("POST", "/reports", { demoId: "demo1", messageId: before.id, reason: "other" });
   const account = await authorOf(s.ctx.store, "demo1", before.id);
   assert.equal(account, bad.accountId);
   await setRestricted(s.ctx.store, account, true);

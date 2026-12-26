@@ -252,7 +252,7 @@ export async function reportMessage(call: Call) {
   const { demoId } = await reader(call, account, id(body.demoId, "demoId"));
   const message = await findMessage(call, demoId, id(body.messageId, "messageId"));
   const reason = str(body.reason, "reason");
-  if (!["spam", "harassment", "personal_info", "other"].includes(reason)) invalid("unknown reason");
+  if (!["spam", "personal_info", "other"].includes(reason)) invalid("unknown reason");
   const detail = body.detail === undefined ? undefined : str(body.detail, "detail", 500);
   // 同じ人の同じ通報は 1 件にまとめる。アカウント ID はそのまま残さない
   const reportId = `${message.id}#${createHash("sha256").update(account).digest("hex").slice(0, 16)}`;

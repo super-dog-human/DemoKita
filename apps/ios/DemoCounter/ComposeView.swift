@@ -63,10 +63,19 @@ struct ComposeView: View {
     /// X の投稿画面を、本文とハッシュタグを入れた状態で開く URL。
     /// X のアプリがあればアプリで、なければ普段のブラウザで開く
     private var xPostURL: URL {
-        let body = "\(text.trimmingCharacters(in: .whitespacesAndNewlines))\n#デモカウンター"
+        // 1 つ目はデモの名前、2 つ目はアプリの名前
+        let tags = [model.current?.title, "デモカウンター"].compactMap { $0.flatMap(hashtag) }.joined(separator: " ")
+        let body = "\(text.trimmingCharacters(in: .whitespacesAndNewlines))\n\(tags)"
         // 「+」や「&」が本文のまま届くように、英数字以外はすべて符号化する
         let encoded = body.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
         return URL(string: "https://x.com/intent/post?text=\(encoded)")!
+    }
+
+    /// ハッシュタグは空白や記号で切れるので、文字と数字以外は「_」にする
+    private func hashtag(_ name: String) -> String? {
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "_"))
+        let tag = name.components(separatedBy: allowed.inverted).filter { !$0.isEmpty }.joined(separator: "_")
+        return tag.isEmpty ? nil : "#\(tag)"
     }
 
     @ViewBuilder private var field: some View {

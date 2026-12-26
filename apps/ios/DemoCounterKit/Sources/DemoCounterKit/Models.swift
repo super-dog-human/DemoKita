@@ -153,13 +153,14 @@ public enum MessageCategory: String, Codable, CaseIterable, Sendable {
 }
 
 public enum ReportReason: String, CaseIterable, Sendable {
-    case spam, harassment, other
+    // 並べた順に選択肢を出す
+    case spam
     case personalInfo = "personal_info"
+    case other
 
     public var label: String {
         switch self {
         case .spam: "宣伝・迷惑な投稿"
-        case .harassment: "嫌がらせ"
         case .personalInfo: "個人情報が含まれる"
         case .other: "その他"
         }
