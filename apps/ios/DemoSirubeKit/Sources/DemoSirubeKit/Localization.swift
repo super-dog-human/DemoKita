@@ -7,6 +7,7 @@ public enum AppLanguage {
     public static let choices = [
         (code: "ja", name: "日本語"), (code: "en", name: "English"), (code: "zh-Hans", name: "简体中文"),
         (code: "zh-Hant", name: "繁體中文"), (code: "ko", name: "한국어"),
+        (code: "vi", name: "Tiếng Việt"), (code: "ne", name: "नेपाली"), (code: "id", name: "Bahasa Indonesia"),
     ]
 
     /// 選んだ言語。nil は端末の設定に合わせる。
