@@ -85,18 +85,25 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func join(_ demo: Demo) async {
+    /// 参加が記録できたら true。画面をすぐ閉じられるよう、続きの読み込みは待たない
+    @discardableResult
+    func join(_ demo: Demo) async -> Bool {
+        var joined = false
         await perform {
             busy = true
             defer { busy = false }
             _ = try await api.checkIn(demoId: demo.id, location: try await locate())
+            joined = true
             history = try await api.history()
         }
-        await refresh()
-        await sendPing()
-        await loadMessages()
-        await loadHeatmap()
-        await updateTimeline()
+        Task {
+            await refresh()
+            await sendPing()
+            await loadMessages()
+            await loadHeatmap()
+            await updateTimeline()
+        }
+        return joined
     }
 
     func sendPing() async {
@@ -294,6 +301,11 @@ struct TimelineEntry: Identifiable {
     static func list(_ page: TimelinePage) -> [TimelineEntry] {
         let messages = page.messages.map { TimelineEntry(id: $0.id, time: $0.postedAt, content: .message($0)) }
         let joins = page.joins.map { TimelineEntry(id: $0.id, time: $0.joinedAt, content: .join($0.name)) }
-        return (messages + joins).sorted { ($0.time, $0.id) > ($1.time, $1.id) }
+        return (messages + joins).sorted { ($0.time, $0.order) > ($1.time, $1.order) }
+    }
+
+    /// 時刻は 5 分刻みなので、同じ枠の中は ID の末尾にあるミリ秒で並べる
+    private var order: Int {
+        Int(id.split(separator: "#").last?.split(separator: "-").first ?? "") ?? 0
     }
 }

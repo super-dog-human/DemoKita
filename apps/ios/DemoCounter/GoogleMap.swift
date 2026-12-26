@@ -77,8 +77,8 @@ struct GoogleMap: UIViewRepresentable {
             marker.icon = PinImage.message(message.category)
             marker.title = "\(message.category.label): \(message.text)"
             marker.userData = message.id
-            marker.groundAnchor = CGPoint(x: 0.5, y: 0.5)
-            // 小さな点なので、デモのピンより手前に置いて隠れないようにする
+            marker.groundAnchor = PinImage.messageAnchor
+            // 小さなピンなので、デモのピンより手前に置いて隠れないようにする
             marker.zIndex = 3
             marker.map = map
         }
@@ -139,7 +139,10 @@ struct GoogleMap: UIViewRepresentable {
             }
             // 青い点は小さいので、すぐ近くを押した場合も自分の位置とみなす
             let mine = parent.here.map { isNear($0, within: 30) } ?? false
-            let messages = parent.messages.filter { isNear($0.position, within: 22) }
+            let messages = parent.messages.filter {
+                let p = map.projection.point(for: $0.position.coordinate)
+                return hypot(p.x + PinImage.messageCenter.x - point.x, p.y + PinImage.messageCenter.y - point.y) < 22
+            }
             if mine || !messages.isEmpty { parent.onMessages(messages, mine) }
         }
 
@@ -194,15 +197,25 @@ enum PinImage {
         }
     }
 
-    /// メッセージは色を塗った小さな丸を、白で縁取る。見た目より広く押せるように、余白を付ける
+    /// メッセージの吹き出しで、投稿の位置に合わせる点（左下のしっぽの先）
+    static let messageAnchor = CGPoint(x: 0.36, y: 0.79)
+    /// 投稿の位置から見た、吹き出しの中ほど。押した位置の判定に使う
+    static let messageCenter = CGPoint(x: 5, y: -10)
+
+    /// メッセージは色を塗った吹き出しを、白で縁取る。見た目より広く押せるように、余白を付ける
     static func message(_ category: MessageCategory) -> UIImage {
-        UIGraphicsImageRenderer(size: CGSize(width: 28, height: 28)).image { _ in
-            let shape = UIBezierPath(ovalIn: CGRect(x: 5, y: 5, width: 18, height: 18))
-            UIColor(category.color).setFill()
-            shape.fill()
-            UIColor.white.setStroke()
-            shape.lineWidth = 3
-            shape.stroke()
+        let configuration = UIImage.SymbolConfiguration(pointSize: 18, weight: .regular)
+        let symbol = UIImage(systemName: "bubble.left.fill", withConfiguration: configuration)!
+        let size = CGSize(width: 32, height: 32)
+        return UIGraphicsImageRenderer(size: size).image { _ in
+            let origin = CGPoint(x: (size.width - symbol.size.width) / 2, y: (size.height - symbol.size.height) / 2)
+            // 白い形を少しずつずらして重ね、縁取りにする
+            let white = symbol.withTintColor(.white, renderingMode: .alwaysOriginal)
+            for step in 0..<16 {
+                let angle = CGFloat(step) * .pi / 8
+                white.draw(at: CGPoint(x: origin.x + 2.5 * cos(angle), y: origin.y + 2.5 * sin(angle)))
+            }
+            symbol.withTintColor(UIColor(category.color), renderingMode: .alwaysOriginal).draw(at: origin)
         }
     }
 

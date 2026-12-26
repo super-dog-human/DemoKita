@@ -3,6 +3,7 @@ import SwiftUI
 
 struct DemoDetail: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.dismiss) private var dismiss
     let demo: Demo
 
     private var distance: Double? { model.here.map { demo.distance(to: $0) } }
@@ -47,7 +48,7 @@ struct DemoDetail: View {
                         }
                     } else {
                         Button {
-                            Task { await model.join(demo) }
+                            Task { if await model.join(demo) { dismiss() } }
                         } label: {
                             Text(model.busy ? "確認しています…" : "参加する").frame(maxWidth: .infinity)
                         }

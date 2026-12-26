@@ -65,9 +65,10 @@ struct TimelineTab: View {
     }
 
     private func reload(reset: Bool = false) async {
+        // 位置の取得を待たずに、先に最新の一覧を出す
+        await model.updateTimeline(reset: reset)
         await model.sendPing()
         await model.loadMessages()
-        await model.updateTimeline(reset: reset)
     }
 
     private func joinRow(_ name: String, at time: Date) -> some View {
@@ -89,10 +90,8 @@ struct TimelineTab: View {
                     .accessibilityLabel(message.category.label)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(message.text).foregroundStyle(.primary)
-                    HStack {
-                        Text(message.author)
-                        Text(message.postedAt, style: .time)
-                    }
+                    // 名前が長くても時刻が離れないよう、ひと続きの文にして折り返す
+                    (Text("\(message.author)　") + Text(message.postedAt, style: .time))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 }

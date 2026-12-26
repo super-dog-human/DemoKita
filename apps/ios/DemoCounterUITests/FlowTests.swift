@@ -47,19 +47,20 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(join.waitForExistence(timeout: 10), "デモの詳細が開かない")
         shot(app, "2-demo")
         join.tap()
+        XCTAssertTrue(join.waitForNonExistence(timeout: 20), "参加しても詳細が閉じない")
         let joined = app.staticTexts["参加中です"]
-        XCTAssertTrue(joined.waitForExistence(timeout: 20), "参加認証できない")
-        shot(app, "3-joined")
-        dismissSheet(app)
-        shot(app, "3-after-dismiss")
+        let joinedPin = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "参加中のデモ: ")).firstMatch
+        XCTAssertTrue(joinedPin.waitForExistence(timeout: 20), "参加認証できない")
+        shot(app, "3-after-join")
         // 参加を終えて、もう一度参加する
-        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "参加中のデモ: ")).firstMatch.tap()
+        joinedPin.tap()
+        XCTAssertTrue(joined.waitForExistence(timeout: 10))
+        shot(app, "3-joined")
         app.buttons["参加を終わる"].tap()
         XCTAssertTrue(join.waitForExistence(timeout: 20), "参加を終われない")
         shot(app, "3-left")
         join.tap()
-        XCTAssertTrue(joined.waitForExistence(timeout: 20), "もう一度参加できない")
-        dismissSheet(app)
+        XCTAssertTrue(join.waitForNonExistence(timeout: 20), "もう一度参加できない")
 
         // 自分の位置（地図の中央の青い点）を押すと、投稿の画面が出る
         sleep(3)

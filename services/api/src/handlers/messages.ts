@@ -125,18 +125,20 @@ export async function timeline(call: Call) {
     });
     return { items: found.filter((i) => i.sk !== before), more: found.length > TIMELINE_PAGE };
   };
-  // 投稿の時刻も参加の時刻も 5 分刻みなので、参加したのと同じ枠のものは含まれる
+  // 表示の時刻は 5 分刻みでも、範囲はキーに含まれるミリ秒で区切るので、参加する前のものは入らない
   // 絞り込むときは、もう片方は読まない
   const messages = only === "joins" ? { items: [], more: false }
-    : await older<Message & Item>(messageKey(String(Date.parse(history.joinedAt))), cursor.m, messageKey("~"));
+    : await older<Message & Item>(messageKey(String(history.joinedMs)), cursor.m, messageKey("~"));
   const members = only === "messages" ? { items: [], more: false }
-    : await older<Member>(`MEMBER#${history.joinedAt}`, cursor.j, "MEMBER#~");
+    : await older<Member>(history.memberKey, cursor.j, "MEMBER#~");
 
+  // 表示の時刻は 5 分刻みなので、並びはキーの末尾にあるミリ秒で決める
+  const order = (item: Item) => Number(item.sk.slice(item.sk.lastIndexOf("#") + 1).split("-")[0]);
   const page = [
-    ...messages.items.map((item) => ({ time: item.postedAt, message: item, member: undefined })),
-    ...members.items.map((item) => ({ time: item.joinedAt, message: undefined, member: item })),
+    ...messages.items.map((item) => ({ order: order(item), message: item, member: undefined })),
+    ...members.items.map((item) => ({ order: order(item), message: undefined, member: item })),
   ]
-    .sort((a, b) => b.time.localeCompare(a.time))
+    .sort((a, b) => b.order - a.order)
     .slice(0, TIMELINE_PAGE);
   const takenMessages = page.flatMap((e) => (e.message ? [e.message] : []));
   const takenMembers = page.flatMap((e) => (e.member ? [e.member] : []));

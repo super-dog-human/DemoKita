@@ -32,6 +32,8 @@ export interface History extends Item {
   participantId: string;
   /** 参加者の一覧の項目の sk。参加した順に読めるように時刻で始め、後ろは参加 ID と無関係な乱数にする（参加 ID は公開する記録に出るため） */
   memberKey: string;
+  /** 参加した時刻（ミリ秒）。タイムラインを本人が参加した後に限るためのもので、公開する記録には出さない */
+  joinedMs: number;
   demoId: string;
   title: string;
   joinedAt: string;

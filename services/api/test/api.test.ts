@@ -444,8 +444,9 @@ test("管理者が制限した人の投稿は本人にだけ見え、参加者�
   const bad = await member(s);
   const other = await member(s);
   await bad.request("PATCH", "/me", { displayName: "迷惑な名前" });
-  await bad.checkIn();
+  // 一覧には自分より後の参加が出るので、見る側が先に参加する
   await other.checkIn();
+  await bad.checkIn();
   const post = () => bad.request("POST", "/demos/demo1/messages", { location: bad.location(), text: "迷惑な投稿" });
   const before = (await post()).body;
   await other.request("POST", "/reports", { demoId: "demo1", messageId: before.id, reason: "harassment" });
@@ -495,7 +496,8 @@ test("タイムラインは、自分の参加より後のものを 50 件ずつ�
   const early = await member(s);
   await early.checkIn();
   await post(early, "参加前の投稿");
-  s.clock.now += 10 * 60_000;
+  // 同じ 5 分の枠の中でも、自分が参加する前の参加と投稿は出さない
+  s.clock.now += 1000;
   const me = await member(s);
   await me.checkIn();
   for (let i = 0; i < 60; i++) {
@@ -514,6 +516,8 @@ test("タイムラインは、自分の参加より後のものを 50 件ずつ�
     const { body, status } = await me.request("GET", `/demos/demo1/timeline${before && `?before=${before}`}`);
     assert.equal(status, 200);
     assert.ok(body.messages.length + body.joins.length <= 50);
+    // 1 回目は、時刻の枠に関係なく、新しいものから 2 種類が交互に入る
+    if (!before) assert.deepEqual([body.messages.length, body.joins.length], [25, 25]);
     texts.push(...body.messages.map((m: any) => m.text));
     joins.push(...body.joins.map((j: any) => j.id));
     before = body.next;
