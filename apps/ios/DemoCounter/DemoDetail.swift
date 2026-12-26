@@ -5,7 +5,6 @@ struct DemoDetail: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let demo: Demo
-    @State private var reading = false
 
     private var distance: Double? { model.here.map { demo.distance(to: $0) } }
     private var inRange: Bool { distance.map { $0 <= demo.radiusMeters } ?? false }
@@ -75,14 +74,6 @@ struct DemoDetail: View {
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
-                // メッセージは、開催日のうちだけ読める
-                if demo.isEventDay() {
-                    Button { reading = true } label: {
-                        Text(tr("メッセージを見る"))
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
@@ -99,7 +90,6 @@ struct DemoDetail: View {
             .padding(.bottom, 12)
         }
         .halfSheet()
-        .sheet(isPresented: $reading) { DemoMessages(demo: demo).sheetContent() }
         // 開いている間は、近づいたら押せるようになる
         .task {
             while !Task.isCancelled {

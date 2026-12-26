@@ -39,38 +39,3 @@ struct DemoList: View {
         .contentShape(Rectangle())
     }
 }
-
-/// デモのメッセージ。参加していなくても、開催日のうちは読める
-struct DemoMessages: View {
-    @EnvironmentObject private var model: AppModel
-    let demo: Demo
-    /// nil は読み込み中
-    @State private var messages: [Message]?
-    @State private var opened: Message?
-
-    var body: some View {
-        Stack {
-            List {
-                if let messages {
-                    if messages.isEmpty { Text(tr("まだありません")).foregroundStyle(.secondary) }
-                    ForEach(messages) { message in
-                        MessageRow(message: model.latest(message)) { opened = message }
-                    }
-                } else {
-                    ProgressView().frame(maxWidth: .infinity)
-                }
-            }
-            .listStyle(.plain)
-            .refreshable { await load() }
-            .task { await load() }
-            .navigationTitle(tr("メッセージ"))
-            .navigationBarTitleDisplayMode(.inline)
-            // 閉じた後は、削除などを反映する
-            .sheet(item: $opened, onDismiss: { Task { await load() } }) { MessageDetail(message: $0).sheetContent() }
-        }
-    }
-
-    private func load() async {
-        messages = await model.messages(of: demo)
-    }
-}

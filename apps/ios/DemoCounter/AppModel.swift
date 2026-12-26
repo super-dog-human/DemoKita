@@ -255,13 +255,6 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// 1 つのデモのメッセージ
-    func messages(of demo: Demo) async -> [Message] {
-        var loaded: [Message] = []
-        await perform { loaded = try await api.messages(demoId: demo.id) }
-        return loaded
-    }
-
     func showHeatmap(of ids: Set<String>) async {
         guard ids != heatmapDemoIDs else { return }
         heatmapDemoIDs = ids
