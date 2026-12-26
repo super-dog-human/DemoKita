@@ -24,7 +24,7 @@ struct ComposeView: View {
                     }
                 // 入力欄が伸びても下の部品が動かないように、下に寄せる
                 Spacer(minLength: 0)
-                Text(tr("今いる場所に紐づいたメッセージを投稿できます。"))
+                Text(tr("今いる場所にメッセージを投稿できます。"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)

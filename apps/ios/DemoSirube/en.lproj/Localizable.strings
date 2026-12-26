@@ -1,5 +1,5 @@
 // 画面の言葉。キーは日本語の文
-"今いる場所に紐づいたメッセージを投稿できます。" = "Your message will be posted at your current location.";
+"今いる場所にメッセージを投稿できます。" = "You can post a message at your current location.";
 "種類" = "Type";
 "Xに投稿" = "Post on X";
 "メッセージ" = "Message";
