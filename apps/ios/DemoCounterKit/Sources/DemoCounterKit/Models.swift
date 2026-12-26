@@ -77,7 +77,8 @@ private func label(_ name: String?, _ count: Int?) -> String {
     "\(name ?? "主権者")（\(count.map(String.init) ?? "？")）"
 }
 
-public struct Participant: Codable, Hashable, Sendable {
+public struct Participant: Codable, Identifiable, Hashable, Sendable {
+    public var id: String
     public var displayName: String?
     public var demoCount: Int?
     public var name: String { label(displayName, demoCount) }
@@ -87,9 +88,15 @@ public struct Participant: Codable, Hashable, Sendable {
 public struct Snapshot: Codable, Sendable {
     public var generatedAt: Date
     public var cells: [Cell]
-    public var participants: [Participant]
     /// このデモの現在までの総参加人数
     public var total: Int
+}
+
+/// タイムラインの 1 回分。next があれば、それより古いものが残っている
+public struct TimelinePage: Codable, Sendable {
+    public var messages: [Message]
+    public var joins: [Participant]
+    public var next: String?
 }
 
 public struct Message: Codable, Identifiable, Hashable, Sendable {

@@ -134,6 +134,12 @@ public actor APIClient {
         }
     }
 
+    public func timeline(demoId: String, before: String? = nil) async throws -> TimelinePage {
+        var page: TimelinePage = try await authorized("GET", "demos/\(demoId)/timeline" + (before.map { "?before=\($0)" } ?? ""))
+        for index in page.messages.indices { page.messages[index].demoId = demoId }
+        return page
+    }
+
     public func post(demoId: String, text: String, category: MessageCategory, location: LocationSample) async throws {
         struct Body: Encodable {
             var text: String

@@ -266,7 +266,6 @@ test("集計、認証ログの連鎖、確定、公開ヒートマップ", async
 
   const snapshot = await a.request("POST", "/demos/demo1/ping", { location: a.location() });
   assert.equal(snapshot.body.cells.length, 2, "1 人のマスも出す");
-  assert.equal(snapshot.body.participants.length, 2);
   assert.equal(snapshot.body.total, 2);
 
   const [first, second] = await Promise.all(["000001", "000002"].map((n) => s.logs.get(`logs/demo1/${n}.jsonl`)));
@@ -413,10 +412,7 @@ test("参加者の一覧にも参加回数を付け、隠した人には付け�
   await seed(s);
   const a = await member(s);
   await a.checkIn();
-  const first = async () => {
-    await aggregate(s.ctx);
-    return (await a.request("POST", "/demos/demo1/ping", { location: a.location() })).body.participants[0];
-  };
+  const first = async () => (await a.request("GET", "/demos/demo1/timeline")).body.joins[0];
   assert.equal((await first()).demoCount, 1);
   await a.request("PATCH", "/me", { hideDemoCount: true });
   assert.equal((await first()).demoCount, undefined);
@@ -464,8 +460,7 @@ test("管理者が制限した人の投稿は本人にだけ見え、参加者�
   assert.equal((await texts(bad)).length, 2);
   assert.equal((await texts(other)).length, 0);
   assert.ok(!("restricted" in (await texts(bad))[0]) && !("accountId" in (await texts(bad))[0]));
-  await aggregate(s.ctx);
-  const people = (await other.request("POST", "/demos/demo1/ping", { location: other.location() })).body.participants;
+  const people = (await other.request("GET", "/demos/demo1/timeline")).body.joins;
   assert.equal(people.length, 2);
   assert.ok(people.every((p: any) => p.displayName === null));
 
@@ -482,12 +477,52 @@ test("表示名の変更と退会", async () => {
   const a = await member(s);
   await a.checkIn();
   await a.request("PATCH", "/me", { displayName: "たろう" });
-  await aggregate(s.ctx);
-  const ping = await a.request("POST", "/demos/demo1/ping", { location: a.location() });
-  assert.equal(ping.body.participants[0].displayName, "たろう");
+  assert.equal((await a.request("GET", "/demos/demo1/timeline")).body.joins[0].displayName, "たろう");
   assert.equal((await a.request("DELETE", "/me")).status, 204);
   assert.equal((await a.request("GET", "/me/history")).body.items.length, 0);
   assert.equal((await a.login()).status, 401);
   assert.equal((await s.ctx.store.query("DEMO#demo1", { prefix: "MEMBER#" })).length, 0);
   assert.equal((await s.ctx.store.query("DEMO#demo1", { prefix: "CHECKIN#" })).length, 1, "参加の記録は残る");
+});
+
+test("タイムラインは、自分の参加より後のものを 50 件ずつ、欠けも重複もなく辿れる", async () => {
+  const s = setup();
+  await seed(s);
+  const post = async (d: Device, text: string) => {
+    s.clock.now += 31_000;
+    await d.request("POST", "/demos/demo1/messages", { location: d.location(), text });
+  };
+  const early = await member(s);
+  await early.checkIn();
+  await post(early, "参加前の投稿");
+  s.clock.now += 10 * 60_000;
+  const me = await member(s);
+  await me.checkIn();
+  for (let i = 0; i < 60; i++) {
+    s.clock.now += 60_000;
+    const other = await member(s);
+    await other.checkIn();
+    await post(other, `投稿${i}`);
+  }
+  await me.login();
+
+  const texts: string[] = [];
+  const joins: string[] = [];
+  let before = "";
+  let pages = 0;
+  do {
+    const { body, status } = await me.request("GET", `/demos/demo1/timeline${before && `?before=${before}`}`);
+    assert.equal(status, 200);
+    assert.ok(body.messages.length + body.joins.length <= 50);
+    texts.push(...body.messages.map((m: any) => m.text));
+    joins.push(...body.joins.map((j: any) => j.id));
+    before = body.next;
+    pages++;
+  } while (before && pages < 10);
+  assert.deepEqual(texts, Array.from({ length: 60 }, (_, i) => `投稿${59 - i}`));
+  assert.equal(joins.length, 61, "自分と、後から参加した 60 人");
+  assert.equal(new Set(joins).size, 61);
+  const history = (await s.ctx.store.query("DEMO#demo1", { prefix: "CHECKIN#" })).map((c) => c.participantId as string);
+  assert.ok(joins.every((j) => history.every((p) => !j.includes(p))), "一覧の ID に参加 ID を使わない");
+  assert.equal((await me.request("GET", "/demos/demo1/timeline?before=abc")).status, 400);
 });

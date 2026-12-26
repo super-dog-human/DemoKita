@@ -3,7 +3,7 @@ import { ApiError } from "./errors.ts";
 import { createChallenge, createSession, registerDevice } from "./handlers/auth.ts";
 import { checkIn, heatmap, leave, listDemos, ping } from "./handlers/demos.ts";
 import { deleteAccount, getProfile, listHistory, updateProfile } from "./handlers/me.ts";
-import { deleteMessage, listMessages, postMessage, reportMessage } from "./handlers/messages.ts";
+import { deleteMessage, listMessages, postMessage, reportMessage, timeline } from "./handlers/messages.ts";
 import { publicCount, publicHeatmap } from "./handlers/public.ts";
 import { accountId, type Call, type Request, type Response } from "./http.ts";
 
@@ -24,6 +24,7 @@ const routes: [string, string, Handler][] = [
   ["POST", "/demos/{demoId}/ping", ping],
   ["GET", "/demos/{demoId}/heatmap", authenticated(heatmap)],
   ["GET", "/demos/{demoId}/messages", listMessages],
+  ["GET", "/demos/{demoId}/timeline", timeline],
   ["POST", "/demos/{demoId}/messages", postMessage],
   ["DELETE", "/demos/{demoId}/messages/{messageId}", deleteMessage],
   ["POST", "/reports", reportMessage],

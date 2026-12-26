@@ -30,6 +30,8 @@ export interface Profile extends Item {
 
 export interface History extends Item {
   participantId: string;
+  /** 参加者の一覧の項目の sk。参加した順に読めるように時刻で始め、後ろは参加 ID と無関係な乱数にする（参加 ID は公開する記録に出るため） */
+  memberKey: string;
   demoId: string;
   title: string;
   joinedAt: string;
@@ -38,9 +40,9 @@ export interface History extends Item {
 }
 
 /** 参加したことのあるデモと、そのときの参加 ID */
-export async function participations(store: Store, accountId: string): Promise<{ demoId: string; participantId: string }[]> {
+export async function participations(store: Store, accountId: string): Promise<{ demoId: string; participantId: string; memberKey: string }[]> {
   const joined = await store.query(keys.device(accountId), { prefix: "HISTORY#" });
-  return joined.map((i) => ({ demoId: i.demoId as string, participantId: i.participantId as string }));
+  return joined.map((i) => ({ demoId: i.demoId as string, participantId: i.participantId as string, memberKey: i.memberKey as string }));
 }
 
 export const keys = {

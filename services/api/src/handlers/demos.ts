@@ -92,10 +92,12 @@ export async function checkIn(call: Call) {
   const endOfDemo = jstDayEnd(jstDate(Date.parse(demo.endAt)));
   // この参加を含めた、参加認証したデモの数
   const demoCount = (await store.query(keys.device(account), { prefix: "HISTORY#" })).length + 1;
+  const memberKey = `MEMBER#${joinedAt}#${newId()}`;
   const history: History = {
     pk: keys.device(account),
     sk: `HISTORY#${demo.id}`,
     participantId,
+    memberKey,
     demoId: demo.id,
     title: demo.title,
     joinedAt,
@@ -106,7 +108,7 @@ export async function checkIn(call: Call) {
     {
       item: {
         pk,
-        sk: `MEMBER#${participantId}`,
+        sk: memberKey,
         displayName: profile.displayName,
         demoCount,
         hideDemoCount: profile.hideDemoCount,
@@ -201,6 +203,5 @@ export async function ping(call: Call) {
     generatedAt: snapshot?.generatedAt ?? new Date(now).toISOString(),
     total: snapshot?.total ?? 0,
     cells: snapshot?.cells ?? [],
-    participants: snapshot?.participants ?? [],
   });
 }

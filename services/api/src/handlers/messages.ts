@@ -78,6 +78,81 @@ export async function listMessages(call: Call) {
   });
 }
 
+const TIMELINE_PAGE = 50;
+
+/** 参加者の一覧の項目。制限した人は匿名にする */
+interface Member extends Item {
+  displayName: string | null;
+  demoCount: number;
+  hideDemoCount: boolean;
+  restricted: boolean;
+  joinedAt: string;
+}
+
+/** どこまで読んだか。メッセージと参加のそれぞれで、最後に返した項目の sk */
+interface Cursor {
+  m?: string;
+  j?: string;
+}
+
+function parseCursor(value: string | undefined): Cursor {
+  if (value === undefined) return {};
+  try {
+    const { m, j } = JSON.parse(Buffer.from(value, "base64url").toString()) as Cursor;
+    if ([m, j].every((k) => k === undefined || typeof k === "string")) return { m, j };
+  } catch {}
+  return invalid("invalid cursor");
+}
+
+/**
+ * 参加中のデモの、自分が参加した時刻より後のメッセージと参加を、新しい順に少しずつ返す。
+ * 2 種類を混ぜて 1 回に 50 件まで
+ */
+export async function timeline(call: Call) {
+  const account = accountId(call);
+  const demo = await findDemo(call.ctx.store, call.params.demoId);
+  const history = await active(call, account, demo.id);
+  const cursor = parseCursor(call.query.before);
+  const own = await ownIds(call, account, demo.id);
+
+  const older = async <T extends Item>(from: string, before: string | undefined, end: string) => {
+    const found = await call.ctx.store.query<T>(keys.demo(demo.id), {
+      between: [from, before ?? end],
+      reverse: true,
+      limit: TIMELINE_PAGE + 1,
+    });
+    return { items: found.filter((i) => i.sk !== before), more: found.length > TIMELINE_PAGE };
+  };
+  // 投稿の時刻も参加の時刻も 5 分刻みなので、参加したのと同じ枠のものは含まれる
+  const messages = await older<Message & Item>(messageKey(String(Date.parse(history.joinedAt))), cursor.m, messageKey("~"));
+  const members = await older<Member>(`MEMBER#${history.joinedAt}`, cursor.j, "MEMBER#~");
+
+  const page = [
+    ...messages.items.map((item) => ({ time: item.postedAt, message: item, member: undefined })),
+    ...members.items.map((item) => ({ time: item.joinedAt, message: undefined, member: item })),
+  ]
+    .sort((a, b) => b.time.localeCompare(a.time))
+    .slice(0, TIMELINE_PAGE);
+  const takenMessages = page.flatMap((e) => (e.message ? [e.message] : []));
+  const takenMembers = page.flatMap((e) => (e.member ? [e.member] : []));
+  const more = messages.more || members.more
+    || takenMessages.length < messages.items.length || takenMembers.length < members.items.length;
+  const next: Cursor = { m: takenMessages.at(-1)?.sk ?? cursor.m, j: takenMembers.at(-1)?.sk ?? cursor.j };
+
+  return ok({
+    messages: takenMessages
+      .filter((m) => !m.restricted || own.has(m.participantId))
+      .map((m) => view(m, own.has(m.participantId))),
+    joins: takenMembers.map((m) => ({
+      id: m.sk,
+      displayName: m.restricted ? null : m.displayName,
+      demoCount: m.restricted || m.hideDemoCount ? undefined : m.demoCount,
+      joinedAt: m.joinedAt,
+    })),
+    next: more ? Buffer.from(JSON.stringify(next)).toString("base64url") : null,
+  });
+}
+
 export async function postMessage(call: Call) {
   const account = accountId(call);
   const demo = await findDemo(call.ctx.store, call.params.demoId);

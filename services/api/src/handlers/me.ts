@@ -30,7 +30,7 @@ export async function updateProfile(call: Call) {
   // 参加中のデモの一覧と、投稿済みのメッセージにも反映する
   for (const h of await participations(store, account)) {
     const pk = keys.demo(h.demoId);
-    const member = await store.get(pk, `MEMBER#${h.participantId}`);
+    const member = await store.get(pk, h.memberKey);
     if (member) await store.put({ ...member, displayName, hideDemoCount });
     for (const message of await store.query(pk, { prefix: "MSG#" })) {
       if (message.participantId === h.participantId) await store.put({ ...message, displayName, hideDemoCount });
@@ -60,7 +60,7 @@ export async function deleteAccount(call: Call) {
   const profile = await profileOf(call, account);
   for (const h of await participations(store, account)) {
     const pk = keys.demo(h.demoId);
-    await store.delete(pk, `MEMBER#${h.participantId}`);
+    await store.delete(pk, h.memberKey);
     await store.delete(pk, `PRESENCE#${h.participantId}`);
     for (const message of await store.query(pk, { prefix: "MSG#" })) {
       if (message.participantId === h.participantId) await store.delete(pk, message.sk);

@@ -14,6 +14,12 @@ final class AppModel: ObservableObject {
     @Published var messages: [Message] = []
     /// 地図を十分に拡大して表示しているデモ
     @Published var visibleDemoIDs: Set<String> = []
+    /// 参加中のデモのタイムライン。新しいものから読んだ分
+    @Published var timeline: [TimelineEntry] = []
+    /// より古いタイムラインを読むための値。nil なら、参加した時刻まで読み終えている
+    @Published var timelineNext: String?
+    private var timelineDemoID: String?
+    private var loadingOlder = false
     @Published var errorMessage: String?
     @Published var busy = false
     /// 直近の現在地。地図の表示と、参加ボタンを有効にするかの判断に使う
@@ -61,6 +67,7 @@ final class AppModel: ObservableObject {
             await sendPing()
             await loadMessages()
             await loadHeatmap()
+            await updateTimeline()
             try? await Task.sleep(nanoseconds: 300_000_000_000)
         }
     }
@@ -87,6 +94,7 @@ final class AppModel: ObservableObject {
         await sendPing()
         await loadMessages()
         await loadHeatmap()
+        await updateTimeline()
     }
 
     func sendPing() async {
@@ -108,8 +116,44 @@ final class AppModel: ObservableObject {
         return sample
     }
 
-    /// タイムラインに出すのは、参加中のデモの分だけ
-    var currentMessages: [Message] { messages.filter { $0.demoId == current?.id } }
+    /// タイムラインの最新の分を読み、読んである古い分とつなげる。reset なら最新の分だけにする
+    func updateTimeline(reset: Bool = false) async {
+        guard let demo = current else {
+            timeline = []
+            timelineNext = nil
+            timelineDemoID = nil
+            return
+        }
+        await perform {
+            let page = try await api.timeline(demoId: demo.id)
+            let latest = TimelineEntry.list(page)
+            let ids = Set(latest.map(\.id))
+            // 読んである分と重ならなければ、間が抜けるので、最新の分からやり直す
+            if !reset, timelineDemoID == demo.id, page.next != nil, let oldest = latest.last?.time,
+               timeline.contains(where: { ids.contains($0.id) }) {
+                // 最新の分の範囲にあるのに返らなかったものは、消されている
+                timeline = latest + timeline.filter { !ids.contains($0.id) && $0.time <= oldest }
+            } else {
+                timeline = latest
+                timelineNext = page.next
+                timelineDemoID = demo.id
+            }
+        }
+    }
+
+    /// 一覧の末尾まで来たら、続きを読む
+    func loadOlderTimeline() async {
+        guard !loadingOlder, let next = timelineNext, let demo = current, demo.id == timelineDemoID else { return }
+        loadingOlder = true
+        defer { loadingOlder = false }
+        await perform {
+            let page = try await api.timeline(demoId: demo.id, before: next)
+            guard timelineNext == next else { return }
+            let known = Set(timeline.map(\.id))
+            timeline += TimelineEntry.list(page).filter { !known.contains($0.id) }
+            timelineNext = page.next
+        }
+    }
 
     func loadMessages() async {
         var ids = visibleDemoIDs
@@ -147,6 +191,7 @@ final class AppModel: ObservableObject {
             try await api.post(demoId: demo.id, text: text, category: category, location: try await locate(precise: true))
         }
         await loadMessages()
+        await updateTimeline()
         return sent
     }
 
@@ -159,11 +204,14 @@ final class AppModel: ObservableObject {
         }
         await sendPing()
         await loadMessages()
+        await updateTimeline()
     }
 
     func delete(_ message: Message) async {
         guard let demoId = message.demoId else { return }
-        await perform { try await api.delete(demoId: demoId, messageId: message.id) }
+        if await perform({ try await api.delete(demoId: demoId, messageId: message.id) }) {
+            timeline.removeAll { $0.id == message.id }
+        }
         await loadMessages()
     }
 
@@ -186,6 +234,7 @@ final class AppModel: ObservableObject {
     func setHideDemoCount(_ hidden: Bool) async -> Bool {
         let saved = await perform { try await api.setHideDemoCount(hidden) }
         await loadMessages()
+        await updateTimeline(reset: true)
         return saved
     }
 
@@ -195,6 +244,9 @@ final class AppModel: ObservableObject {
             history = []
             snapshot = nil
             messages = []
+            timeline = []
+            timelineNext = nil
+            timelineDemoID = nil
             visibleDemoIDs = []
             heatmap = []
             heatmapDemoIDs = []
@@ -212,5 +264,24 @@ final class AppModel: ObservableObject {
             errorMessage = error.localizedDescription
             return false
         }
+    }
+}
+
+/// タイムラインの 1 行。メッセージか、参加のお知らせ
+struct TimelineEntry: Identifiable {
+    enum Content {
+        case message(Message)
+        case join(String)
+    }
+
+    let id: String
+    let time: Date
+    let content: Content
+
+    /// 2 種類を混ぜて、新しい順に並べる
+    static func list(_ page: TimelinePage) -> [TimelineEntry] {
+        let messages = page.messages.map { TimelineEntry(id: $0.id, time: $0.postedAt, content: .message($0)) }
+        let joins = page.joins.map { TimelineEntry(id: $0.id, time: $0.joinedAt, content: .join($0.name)) }
+        return (messages + joins).sorted { ($0.time, $0.id) > ($1.time, $1.id) }
     }
 }

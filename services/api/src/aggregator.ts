@@ -8,7 +8,6 @@ import { DAY_MS, epochSeconds, jstDate, jstDayEnd, SLOT_MS, slotOf } from "./tim
 /** 処理中の参加認証が書き終わるまで待つ時間 */
 const GRACE_MS = 30_000;
 const FINALIZE_DAYS = 3;
-const PARTICIPANT_LIMIT = 100;
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
@@ -70,15 +69,6 @@ export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
     ctx.store.query(pk, { prefix: "MEMBER#" }),
   ]);
   const cells = countCells(presence.map((p) => p.cell as Point));
-  const participants = members
-    .map((m) => ({
-      // 一覧は全員に同じものを返すので、制限した人は匿名にする
-      displayName: m.restricted ? null : (m.displayName as string | null),
-      demoCount: m.restricted || m.hideDemoCount ? undefined : (m.demoCount as number),
-      joinedAt: m.joinedAt as string,
-    }))
-    .sort((a, b) => b.joinedAt.localeCompare(a.joinedAt))
-    .slice(0, PARTICIPANT_LIMIT);
   const generatedAt = slotOf(ctx.now());
   await ctx.store.put({
     pk,
@@ -87,7 +77,6 @@ export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
     // 総参加人数。確定して公開する人数と同じく、再登録の端末は除く
     total: members.filter((m) => !m.reRegistered).length,
     cells,
-    participants,
     expiresAt: epochSeconds(ctx.now() + DAY_MS),
   });
   if (cells.length > 0) {

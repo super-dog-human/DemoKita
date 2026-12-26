@@ -21,36 +21,33 @@ struct TimelineTab: View {
         }
     }
 
-    /// 自分が参加した後のメッセージと参加を、新しい順に 1 本に並べる
-    private var entries: [Entry] {
-        // 時刻はどちらも 5 分単位なので、参加したのと同じ枠のものは出る
-        guard let since = model.history.first(where: { $0.demoId == model.current?.id })?.joinedAt else { return [] }
-        let messages = model.currentMessages.map { Entry(id: $0.id, time: $0.postedAt, content: .message($0)) }
-        let joins = (model.snapshot?.participants ?? []).enumerated().map { index, p in
-            Entry(id: "join-\(index)", time: p.joinedAt, content: .join(p.name))
-        }
-        return (messages + joins).filter { $0.time >= since }.sorted { $0.time > $1.time }
-    }
-
     private var list: some View {
         List {
-            if entries.isEmpty { Text("まだありません").foregroundStyle(.secondary) }
-            ForEach(entries) { entry in
+            if model.timeline.isEmpty { Text("まだありません").foregroundStyle(.secondary) }
+            ForEach(model.timeline) { entry in
                 switch entry.content {
                 case .message(let message): row(message)
                 case .join(let name): joinRow(name, at: entry.time)
                 }
             }
+            if let next = model.timelineNext {
+                // 末尾が見えたら続きを読む。読むたびに作り直して、続けて見えている場合も次を読む
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .id(next)
+                    .task { await model.loadOlderTimeline() }
+            }
         }
         .listStyle(.plain)
-        .refreshable { await reload() }
+        .refreshable { await reload(reset: true) }
         .task { await reload() }
         .sheet(item: $opened) { MessageDetail(message: $0).sheetContent() }
     }
 
-    private func reload() async {
+    private func reload(reset: Bool = false) async {
         await model.sendPing()
         await model.loadMessages()
+        await model.updateTimeline(reset: reset)
     }
 
     private func joinRow(_ name: String, at time: Date) -> some View {
@@ -85,15 +82,4 @@ struct TimelineTab: View {
         }
         .buttonStyle(.plain)
     }
-}
-
-private struct Entry: Identifiable {
-    enum Content {
-        case message(Message)
-        case join(String)
-    }
-
-    let id: String
-    let time: Date
-    let content: Content
 }

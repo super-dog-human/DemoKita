@@ -18,7 +18,7 @@ export async function setRestricted(store: Store, accountId: string, restricted:
   await store.put({ ...profile, restricted });
   for (const history of await participations(store, accountId)) {
     const pk = keys.demo(history.demoId);
-    const member = await store.get(pk, `MEMBER#${history.participantId}`);
+    const member = await store.get(pk, history.memberKey);
     if (member) await store.put({ ...member, restricted });
     for (const message of await store.query(pk, { prefix: "MSG#" })) {
       if (message.participantId === history.participantId) await store.put({ ...message, restricted });
