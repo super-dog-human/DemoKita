@@ -9,6 +9,8 @@ resource "google_logging_project_exclusion" "requests" {
 
 # メッセージの通報を、メールで管理者に知らせる
 resource "google_monitoring_notification_channel" "reports" {
+  count = var.report_email == "" ? 0 : 1
+
   project      = var.project_id
   display_name = "${local.name} 通報"
   type         = "email"
@@ -20,6 +22,8 @@ resource "google_monitoring_notification_channel" "reports" {
 }
 
 resource "google_monitoring_alert_policy" "reports" {
+  count = var.report_email == "" ? 0 : 1
+
   project      = var.project_id
   display_name = "${local.name} メッセージの通報（${var.env}）"
   combiner     = "OR"
@@ -41,5 +45,5 @@ resource "google_monitoring_alert_policy" "reports" {
     content = "内容はログの jsonPayload.message を参照。対応の手順は services/api/README.md"
   }
 
-  notification_channels = [google_monitoring_notification_channel.reports.id]
+  notification_channels = [google_monitoring_notification_channel.reports[0].id]
 }

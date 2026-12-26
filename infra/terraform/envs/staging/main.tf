@@ -30,7 +30,8 @@ variable "project_id" {
 }
 
 variable "report_email" {
-  type = string
+  type    = string
+  default = ""
 }
 
 variable "apple_team_id" {

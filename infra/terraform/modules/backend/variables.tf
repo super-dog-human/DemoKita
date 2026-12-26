@@ -19,8 +19,13 @@ variable "region" {
 }
 
 variable "report_email" {
-  description = "通報の通知先。リポジトリに残さないため、terraform.tfvars に書く"
+  description = "通報の通知先。リポジトリに残さないため、terraform.tfvars に書く。空なら通知しない（staging だけ）"
   type        = string
+
+  validation {
+    condition     = var.env == "staging" || var.report_email != ""
+    error_message = "production では通報の通知先が必要です。"
+  }
 }
 
 variable "log_retention_days" {
