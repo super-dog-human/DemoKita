@@ -275,6 +275,7 @@ paths:
       tags: [messages]
       operationId: postMessage
       summary: 投稿する
+      description: 開始地点から radiusMeters 以内でだけ投稿できる（外は outside_area）。投稿の位置は丸めずに公開する
       requestBody:
         required: true
         content:
@@ -562,7 +563,7 @@ components:
         center: { $ref: "#/components/schemas/Point" }
         count: { type: integer, minimum: 1 }
     Location:
-      description: 端末が取得した位置。判定と集計に使う。記録には約 50m のマスに丸めて残し、正確な座標は保存しない
+      description: 端末が取得した位置。判定と集計に使う。参加の記録と分布には約 50m のマスに丸めて残す。メッセージの投稿位置だけは丸めずに保存して返す
       type: object
       required: [latitude, longitude, horizontalAccuracy, capturedAt, simulated, externalAccessory]
       properties:

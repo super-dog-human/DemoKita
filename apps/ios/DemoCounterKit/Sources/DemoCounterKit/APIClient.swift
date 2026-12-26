@@ -7,7 +7,7 @@ public struct APIError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch code {
         case "not_event_day": "このデモの開催日ではありません"
-        case "outside_area": "開始地点から 500m 以内で参加してください"
+        case "outside_area": "参加と投稿は、開始地点から 500m 以内でできます"
         case "low_accuracy": "位置の精度が足りません。空の見える場所でもう一度お試しください"
         case "stale_location": "位置の取得に時間がかかりました。端末の時刻を確認してもう一度お試しください"
         case "simulated_location": "シミュレートされた位置では参加できません"

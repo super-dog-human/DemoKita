@@ -22,6 +22,10 @@ struct ComposeView: View {
                     .onValueChange(of: text) { new in
                         if new.count > 100 { text = String(new.prefix(100)) }
                     }
+                Text("今いる場所が、そのまま地図に出ます。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Picker("種類", selection: $category) {
                     ForEach(MessageCategory.allCases, id: \.self) { Text($0.label) }
                 }

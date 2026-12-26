@@ -18,15 +18,21 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
     private var waiting: [CheckedContinuation<CLLocation, Error>] = []
     private var latest: CLLocation?
     private var timeout: Task<Void, Never>?
+    /// この精度（m）に届いたら、すぐに返す
+    private var goal = 100.0
+    /// 目標に届かないときに、より良い値を少しだけ待つ
+    private var settling: Task<Void, Never>?
 
     override init() {
         super.init()
         manager.delegate = self
-        manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
+        manager.desiredAccuracy = kCLLocationAccuracyBest
     }
 
-    func current() async throws -> LocationSample {
+    /// precise は、位置をそのまま地図に出すとき。精度が上がるのを少し待つ
+    func current(precise: Bool = false) async throws -> LocationSample {
         let location = try await withCheckedThrowingContinuation { continuation in
+            goal = precise ? 10 : (waiting.isEmpty ? 100 : goal)
             waiting.append(continuation)
             switch manager.authorizationStatus {
             case .notDetermined: manager.requestWhenInUseAuthorization()
@@ -59,6 +65,8 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
 
     private func finish(_ result: Result<CLLocation, Error>) {
         timeout?.cancel()
+        settling?.cancel()
+        settling = nil
         manager.stopUpdatingLocation()
         let continuations = waiting
         waiting = []
@@ -80,9 +88,17 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         MainActor.assumeIsolated {
             guard !waiting.isEmpty, let location = locations.last else { return }
-            latest = location
-            if -location.timestamp.timeIntervalSinceNow < 10, location.horizontalAccuracy <= 100 {
+            let fresh = -location.timestamp.timeIntervalSinceNow < 10
+            if latest.map({ !fresh || location.horizontalAccuracy <= $0.horizontalAccuracy }) ?? true { latest = location }
+            guard fresh, location.horizontalAccuracy <= 100 else { return }
+            if location.horizontalAccuracy <= goal {
                 finish(.success(location))
+            } else if settling == nil {
+                settling = Task { [weak self] in
+                    try? await Task.sleep(nanoseconds: 3_000_000_000)
+                    guard !Task.isCancelled, let self, let latest else { return }
+                    finish(.success(latest))
+                }
             }
         }
     }

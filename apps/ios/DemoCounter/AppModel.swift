@@ -102,8 +102,8 @@ final class AppModel: ObservableObject {
         _ = try? await locate()
     }
 
-    private func locate() async throws -> LocationSample {
-        let sample = try await location.current()
+    private func locate(precise: Bool = false) async throws -> LocationSample {
+        let sample = try await location.current(precise: precise)
         here = Point(latitude: sample.latitude, longitude: sample.longitude)
         return sample
     }
@@ -144,7 +144,7 @@ final class AppModel: ObservableObject {
     func post(text: String, category: MessageCategory) async -> Bool {
         guard let demo = current else { return false }
         let sent = await perform {
-            try await api.post(demoId: demo.id, text: text, category: category, location: try await locate())
+            try await api.post(demoId: demo.id, text: text, category: category, location: try await locate(precise: true))
         }
         await loadMessages()
         return sent

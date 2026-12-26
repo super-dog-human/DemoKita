@@ -327,6 +327,10 @@ test("メッセージの投稿、削除、通報", async () => {
   assert.equal((await post(a, { text: "あ".repeat(101) })).status, 400);
   const mine = await post(a, { text: "カイロがあると嬉しい" });
   assert.equal(mine.status, 201);
+  const at = a.location();
+  assert.deepEqual(mine.body.position, { latitude: at.latitude, longitude: at.longitude }, "投稿の位置は丸めない");
+  const away = { ...at, latitude: at.latitude + 0.01 };
+  assert.equal((await post(b, { text: "帰り道", location: away })).body.code, "outside_area");
   assert.equal((await post(a, { text: "連投" })).body.code, "rate_limited");
 
   const seen = (await b.request("GET", "/demos/demo1/messages")).body.messages;

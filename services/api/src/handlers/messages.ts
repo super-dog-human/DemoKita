@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { ApiError } from "../errors.ts";
-import { cellCenter } from "../geo.ts";
+import { distanceMeters } from "../geo.ts";
 import { accountId, type Call, newId, noContent, ok } from "../http.ts";
 import { id, invalid, location, parseJson, str } from "../input.ts";
 import { findDemo, type History, isEventDay, keys, participations, type Profile } from "../model.ts";
@@ -86,6 +86,8 @@ export async function postMessage(call: Call) {
   const at = location(body.location);
   const now = call.ctx.now();
   if (!isEventDay(demo, now)) throw new ApiError("not_event_day");
+  // 投稿の位置はそのまま地図に出るので、会場を離れた後（帰宅後など）の投稿は受け付けない
+  if (distanceMeters(at, demo.startPoint) > demo.radiusMeters) throw new ApiError("outside_area");
   if (body.category !== undefined && body.category !== "urgent" && body.category !== "info") invalid("unknown category");
   const category = (body.category as Category | undefined) ?? "info";
   // 改行は使えるが、空行の連続は 1 つにまとめる
@@ -115,7 +117,7 @@ export async function postMessage(call: Call) {
     displayName: profile.displayName,
     participantId: history.participantId,
     postedAt: slotOf(now),
-    position: cellCenter(at),
+    position: { latitude: at.latitude, longitude: at.longitude },
     expiresAt: epochSeconds(jstDayEnd(jstDate(Date.parse(demo.endAt))) + DAY_MS),
   };
   await call.ctx.store.put(message);
