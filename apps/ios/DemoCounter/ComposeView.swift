@@ -22,7 +22,7 @@ struct ComposeView: View {
                     .onValueChange(of: text) { new in
                         if new.count > 100 { text = String(new.prefix(100)) }
                     }
-                Text("今いる場所が、そのまま地図に出ます。")
+                Text("今いる場所に紐づいたメッセージを投稿できます。")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -32,12 +32,13 @@ struct ComposeView: View {
                 .pickerStyle(.segmented)
                 // 書いた内容を X の投稿画面に写す。投稿するかは X の側で決める。下書きは残す
                 Button("Xに投稿") { openURL(xPostURL) }
-                    .buttonStyle(.bordered)
+                    .font(.subheadline)
+                    .frame(minHeight: 44)
                     .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 Spacer()
             }
             .padding()
-            .navigationTitle("投稿")
+            .navigationTitle("メッセージ")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

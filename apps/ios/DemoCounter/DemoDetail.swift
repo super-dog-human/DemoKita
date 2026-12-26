@@ -58,35 +58,32 @@ struct DemoDetail: View {
     }
 
     var body: some View {
-        Stack {
-            // 半分の高さの画面に収まるように、詰めて並べる。文字を大きくしている人のためにスクロールはできる
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(demo.title).font(.headline)
-                    Text(period).font(.subheadline).foregroundStyle(.secondary)
-                    detail("主催", demo.organizer)
-                    detail("開催地", demo.venue)
-                    // Link はアプリ内ではなく、普段使っているブラウザで開く
-                    Link("デモカレンダーで見る", destination: demo.sourceUrl.flatMap(URL.init) ?? URL(string: "https://democalendar.jp/")!)
-                        .font(.subheadline)
-                        .padding(.top, 4)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
+        // 半分の高さの画面に収まるように、詰めて並べる。文字を大きくしている人のためにスクロールはできる
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                // 見出しは付けず、デモ名を上に置く
+                Text(demo.title).font(.headline).padding(.top, 12)
+                Text(period).font(.subheadline).foregroundStyle(.secondary)
+                detail("主催", demo.organizer)
+                detail("開催地", demo.venue)
+                // Link はアプリ内ではなく、普段使っているブラウザで開く
+                Link("デモカレンダーで見る", destination: demo.sourceUrl.flatMap(URL.init) ?? URL(string: "https://democalendar.jp/")!)
+                    .font(.subheadline)
+                    .padding(.top, 4)
             }
-            // 主な操作は、親指が届く下の端に置く
-            .safeAreaInset(edge: .bottom) {
-                VStack(spacing: 8) {
-                    if !model.isActive(demo), !model.hasLeft(demo) || demo.isEventDay(), let note {
-                        Text(note).font(.footnote).foregroundStyle(.secondary)
-                    }
-                    action.controlSize(.large)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding()
+        }
+        // 主な操作は、親指が届く下の端に置く
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 8) {
+                if !model.isActive(demo), !model.hasLeft(demo) || demo.isEventDay(), let note {
+                    Text(note).font(.footnote).foregroundStyle(.secondary)
                 }
-                .padding(.horizontal)
-                .padding(.bottom, 12)
+                action.controlSize(.large)
             }
-            .navigationTitle("デモの詳細")
-            .navigationBarTitleDisplayMode(.inline)
+            .padding(.horizontal)
+            .padding(.bottom, 12)
         }
         .halfSheet()
         // 開いている間は、近づいたら押せるようになる
