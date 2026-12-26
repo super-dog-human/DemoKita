@@ -109,11 +109,16 @@ private struct ErrorAlert: ViewModifier {
 
 private struct SheetContent: ViewModifier {
     @EnvironmentObject private var model: AppModel
+    /// このシートが何枚目か
+    @State private var depth = 0
 
     func body(content: Content) -> some View {
         content
-            .errorAlert()
-            .onAppear { model.sheetOpen = true }
-            .onDisappear { model.sheetOpen = false }
+            .errorAlert(enabled: depth == model.sheetDepth)
+            .onAppear {
+                model.sheetDepth += 1
+                depth = model.sheetDepth
+            }
+            .onDisappear { model.sheetDepth -= 1 }
     }
 }

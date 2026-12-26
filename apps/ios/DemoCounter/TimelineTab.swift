@@ -65,7 +65,7 @@ struct TimelineTab: View {
             }
             ForEach(model.timeline) { entry in
                 switch entry.content {
-                case .message(let message): row(message)
+                case .message(let message): MessageRow(message: message) { opened = message }
                 case .join(let name): joinRow(name, at: entry.time)
                 }
             }
@@ -95,11 +95,17 @@ struct TimelineTab: View {
         }
         .accessibilityElement(children: .combine)
     }
+}
 
-    private func row(_ message: Message) -> some View {
+/// 一覧の 1 件のメッセージ
+struct MessageRow: View {
+    let message: Message
+    let open: () -> Void
+
+    var body: some View {
         // 開く場所といいねを別々のボタンにする
         HStack {
-            Button { opened = message } label: {
+            Button(action: open) {
                 HStack(alignment: .top) {
                     Image(systemName: "circle.fill")
                         .font(.caption)

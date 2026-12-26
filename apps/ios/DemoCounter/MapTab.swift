@@ -10,6 +10,9 @@ struct MapTab: View {
     @State private var choices: [Message]?
     @State private var choosing = false
     @State private var composing = false
+    @State private var listing = false
+    /// 一覧で選んだデモ。一覧を閉じてから詳細を開く
+    @State private var picked: Demo?
     /// 広い範囲を表示しているときは、メッセージのピンを出さない
     @State private var zoomedIn = false
     @State private var region: MapRegion?
@@ -60,6 +63,29 @@ struct MapTab: View {
             .padding(.leading, 12)
             // 右上の方位磁針のボタンに重ねない
             .padding(.trailing, 72)
+        }
+        .safeAreaInset(edge: .bottom) {
+            // 左下の Google のロゴと、右下の現在地のボタンの間に置く
+            Button { listing = true } label: {
+                Text(tr("今日のデモ（%@件）", model.today.count.formatted()))
+                    .font(.subheadline.bold())
+                    .foregroundStyle(Color.primary)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 44)
+                    .background(.regularMaterial, in: Capsule())
+            }
+            .accessibilityInputLabels([tr("今日のデモ")])
+            .padding(.bottom, 8)
+        }
+        .sheet(isPresented: $listing, onDismiss: {
+            openedDemo = picked
+            picked = nil
+        }) {
+            DemoList { demo in
+                picked = demo
+                listing = false
+            }
+            .sheetContent()
         }
         .confirmationDialog(tr("どれを開きますか？"), isPresented: $choosing, titleVisibility: .visible, presenting: choices) { choices in
             ForEach(choices) { message in

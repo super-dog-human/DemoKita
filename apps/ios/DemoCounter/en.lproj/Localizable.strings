@@ -103,3 +103,8 @@
 "通信に失敗しました（%@）" = "Communication failed (%@)";
 "参加を終わりました" = "You stopped participating";
 "投稿しました" = "Posted";
+"今日のデモ（%@件）" = "Today's demonstrations (%@)";
+"今日のデモ" = "Today's demonstrations";
+"今日のデモはありません" = "No demonstrations today";
+"参加中" = "Joined";
+"メッセージを見る" = "View messages";

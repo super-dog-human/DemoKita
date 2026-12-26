@@ -44,8 +44,9 @@ final class AppModel: ObservableObject {
     @Published var busy = false
     /// 直近の現在地。地図の表示と、参加ボタンを有効にするかの判断に使う
     @Published var here: Point?
-    /// シートを開いている間は、お知らせをシート側に出す
-    @Published var sheetOpen = false
+    /// 重ねて開いているシートの数。お知らせは一番手前に出す
+    @Published var sheetDepth = 0
+    var sheetOpen: Bool { sheetDepth > 0 }
 
     private let api: APIClient
     private let location = LocationProvider()
@@ -84,12 +85,12 @@ final class AppModel: ObservableObject {
 
     func hasLeft(_ demo: Demo) -> Bool { history.contains { $0.demoId == demo.id && $0.leftAt != nil } }
 
-    /// 画面を開いている間、5 分ごとに更新する
     func setLanguage(_ code: String?) {
         AppLanguage.selected = code
         language = code
     }
 
+    /// 画面を開いている間、5 分ごとに更新する
     func run() async {
         // 現在地を待たずに、一覧を読み始める
         async let located: Void = firstLocation()
@@ -252,6 +253,13 @@ final class AppModel: ObservableObject {
             messages = loaded
             messagesLoaded = (ids, .now)
         }
+    }
+
+    /// 1 つのデモのメッセージ
+    func messages(of demo: Demo) async -> [Message] {
+        var loaded: [Message] = []
+        await perform { loaded = try await api.messages(demoId: demo.id) }
+        return loaded
     }
 
     func showHeatmap(of ids: Set<String>) async {
