@@ -32,7 +32,8 @@ export interface Store {
   /** 削除して、削除前の値を返す */
   take<T extends Item = Item>(pk: string, sk: string): Promise<T | undefined>;
   query<T extends Item = Item>(pk: string, options?: QueryOptions): Promise<T[]>;
-  increment(pk: string, sk: string, field: string): Promise<void>;
+  /** 数を足す。by を負にすると引く。expiresAt を渡すと期限も付ける */
+  increment(pk: string, sk: string, field: string, by?: number, expiresAt?: number): Promise<void>;
 }
 
 export class MemoryStore implements Store {
@@ -93,9 +94,10 @@ export class MemoryStore implements Store {
     return structuredClone(found.slice(0, limit ?? found.length)) as T[];
   }
 
-  async increment(pk: string, sk: string, field: string) {
-    const item = this.items.get(this.key(pk, sk)) ?? { pk, sk };
-    item[field] = ((item[field] as number) ?? 0) + 1;
+  async increment(pk: string, sk: string, field: string, by = 1, expiresAt?: number) {
+    const item: Item = this.items.get(this.key(pk, sk)) ?? { pk, sk };
+    item[field] = ((item[field] as number) ?? 0) + by;
+    if (expiresAt !== undefined) item.expiresAt = expiresAt;
     this.items.set(this.key(pk, sk), item);
   }
 }

@@ -111,14 +111,14 @@ export class DynamoStore implements Store {
     return items;
   }
 
-  async increment(pk: string, sk: string, field: string) {
+  async increment(pk: string, sk: string, field: string, by = 1, expiresAt?: number) {
     await this.db.send(
       new UpdateCommand({
         TableName: this.table,
         Key: { pk, sk },
-        UpdateExpression: "ADD #f :one",
+        UpdateExpression: "ADD #f :by" + (expiresAt === undefined ? "" : " SET expiresAt = :e"),
         ExpressionAttributeNames: { "#f": field },
-        ExpressionAttributeValues: { ":one": 1 },
+        ExpressionAttributeValues: { ":by": by, ...(expiresAt !== undefined && { ":e": expiresAt }) },
       }),
     );
   }

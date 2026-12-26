@@ -83,24 +83,28 @@ struct TimelineTab: View {
     }
 
     private func row(_ message: Message) -> some View {
-        Button { opened = message } label: {
-            HStack(alignment: .top) {
-                Image(systemName: "circle.fill")
-                    .font(.caption)
-                    .foregroundStyle(message.category.color)
-                    .accessibilityLabel(message.category.label)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(message.text).foregroundStyle(.primary)
-                    // 名前が長くても時刻が離れないよう、ひと続きの文にして折り返す
-                    (Text("\(message.author)　") + Text(message.postedAt, style: .time))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        // 開く場所といいねを別々のボタンにする
+        HStack {
+            Button { opened = message } label: {
+                HStack(alignment: .top) {
+                    Image(systemName: "circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(message.category.color)
+                        .accessibilityLabel(message.category.label)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(message.text).foregroundStyle(.primary)
+                        // 名前が長くても時刻が離れないよう、ひと続きの文にして折り返す
+                        (Text("\(message.author)　") + Text(message.postedAt, style: .time))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    }
                 }
+                // 余白を押しても開くように、行の幅いっぱいを当たり判定にする
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            // 余白を押しても開くように、行の幅いっぱいを当たり判定にする
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            LikeButton(message: message)
         }
-        .buttonStyle(.plain)
     }
 }

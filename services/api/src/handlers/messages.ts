@@ -3,6 +3,7 @@ import { ApiError } from "../errors.ts";
 import { distanceMeters } from "../geo.ts";
 import { accountId, type Call, newId, noContent, ok } from "../http.ts";
 import { id, invalid, location, parseJson, str } from "../input.ts";
+import { like, likeStates, type LikeState, unlike } from "../likes.ts";
 import { findDemo, type History, isEventDay, keys, participations, type Profile } from "../model.ts";
 import type { Item } from "../store.ts";
 import { DAY_MS, epochSeconds, jstDate, jstDayEnd, slotOf } from "../time.ts";
@@ -31,7 +32,8 @@ export interface Message extends Item {
   position: { latitude: number; longitude: number };
 }
 
-const view = (m: Message, mine: boolean) => ({
+const view = (m: Message, mine: boolean, state: LikeState) => ({
+  ...state,
   id: m.id,
   text: m.text,
   category: m.category,
@@ -70,12 +72,10 @@ export async function listMessages(call: Call) {
   const account = accountId(call);
   const { demoId, own } = await reader(call, account, call.params.demoId);
   const messages = await call.ctx.store.query<Message>(keys.demo(demoId), { prefix: "MSG#", reverse: true, limit: 50 });
-  return ok({
-    messages: messages
-      // 管理者が制限した人の投稿は、本人にだけ見せる（本人には制限が分からない）
-      .filter((m) => !m.restricted || own.has(m.participantId))
-      .map((m) => view(m, own.has(m.participantId))),
-  });
+  // 管理者が制限した人の投稿は、本人にだけ見せる（本人には制限が分からない）
+  const visible = messages.filter((m) => !m.restricted || own.has(m.participantId));
+  const likes = await likeStates(call.ctx.store, account, demoId, visible.map((m) => m.id));
+  return ok({ messages: visible.map((m) => view(m, own.has(m.participantId), likes(m.id))) });
 }
 
 const TIMELINE_PAGE = 50;
@@ -146,10 +146,10 @@ export async function timeline(call: Call) {
     || takenMessages.length < messages.items.length || takenMembers.length < members.items.length;
   const next: Cursor = { m: takenMessages.at(-1)?.sk ?? cursor.m, j: takenMembers.at(-1)?.sk ?? cursor.j };
 
+  const visible = takenMessages.filter((m) => !m.restricted || own.has(m.participantId));
+  const likes = await likeStates(call.ctx.store, account, demo.id, visible.map((m) => m.id));
   return ok({
-    messages: takenMessages
-      .filter((m) => !m.restricted || own.has(m.participantId))
-      .map((m) => view(m, own.has(m.participantId))),
+    messages: visible.map((m) => view(m, own.has(m.participantId), likes(m.id))),
     joins: takenMembers.map((m) => ({
       id: m.sk,
       displayName: m.restricted ? null : m.displayName,
@@ -203,7 +203,7 @@ export async function postMessage(call: Call) {
     expiresAt: epochSeconds(jstDayEnd(jstDate(Date.parse(demo.endAt))) + DAY_MS),
   };
   await call.ctx.store.put(message);
-  return ok(view(message, true), 201);
+  return ok(view(message, true, { likes: 0, liked: false }), 201);
 }
 
 export async function deleteMessage(call: Call) {
@@ -215,6 +215,35 @@ export async function deleteMessage(call: Call) {
   if (!own.has(message.participantId)) throw new ApiError("not_found", "message not found");
   await call.ctx.store.delete(message.pk, message.sk);
   return noContent();
+}
+
+/** いいねできるのは、開催日に参加中の人だけ。1 人 1 回 */
+async function likeable(call: Call) {
+  const account = accountId(call);
+  const demo = await findDemo(call.ctx.store, call.params.demoId);
+  await active(call, account, demo.id);
+  if (!isEventDay(demo, call.ctx.now())) throw new ApiError("not_event_day");
+  const message = await findMessage(call, demo.id, id(call.params.messageId, "messageId"));
+  if (message.restricted && !(await ownIds(call, account, demo.id)).has(message.participantId)) {
+    throw new ApiError("not_found", "message not found");
+  }
+  return { account, demoId: demo.id, message };
+}
+
+const likeState = async (call: Call, account: string, demoId: string, messageId: string) =>
+  ok((await likeStates(call.ctx.store, account, demoId, [messageId]))(messageId));
+
+export async function likeMessage(call: Call) {
+  const { account, demoId, message } = await likeable(call);
+  const { restricted } = await profileOf(call, account);
+  await like(call.ctx.store, account, { demoId, messageId: message.id, counted: !restricted, expiresAt: message.expiresAt });
+  return likeState(call, account, demoId, message.id);
+}
+
+export async function unlikeMessage(call: Call) {
+  const { account, demoId, message } = await likeable(call);
+  await unlike(call.ctx.store, account, demoId, message.id);
+  return likeState(call, account, demoId, message.id);
 }
 
 export async function reportMessage(call: Call) {

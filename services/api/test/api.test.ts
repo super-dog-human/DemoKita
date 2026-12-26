@@ -446,6 +446,7 @@ test("管理者が制限した人の投稿は本人にだけ見え、参加者�
   await bad.request("PATCH", "/me", { displayName: "迷惑な名前" });
   // 一覧には自分より後の参加が出るので、見る側が先に参加する
   await other.checkIn();
+  s.clock.now += 1000;
   await bad.checkIn();
   const post = () => bad.request("POST", "/demos/demo1/messages", { location: bad.location(), text: "迷惑な投稿" });
   const before = (await post()).body;
@@ -535,4 +536,42 @@ test("タイムラインは、自分の参加より後のものを 50 件ずつ�
   assert.deepEqual([joinsOnly.messages.length, joinsOnly.joins.length], [0, 50]);
   assert.equal((await me.request("GET", "/demos/demo1/timeline?only=x")).status, 400);
   assert.equal((await me.request("GET", "/demos/demo1/timeline?before=abc")).status, 400);
+});
+
+test("いいねは参加中の人が 1 回だけでき、件数だけが見える。制限した人の分は数えない", async () => {
+  const s = setup();
+  await seed(s);
+  const a = await member(s);
+  const b = await member(s);
+  const viewer = await member(s);
+  await a.checkIn();
+  await b.checkIn();
+  const posted = (await a.request("POST", "/demos/demo1/messages", { location: a.location(), text: "水があります" })).body;
+  assert.deepEqual([posted.likes, posted.liked], [0, false]);
+  const path = `/demos/demo1/messages/${posted.id}/like`;
+  const seen = async (d: Device) => {
+    const [m] = (await d.request("GET", "/demos/demo1/messages")).body.messages;
+    return [m.likes, m.liked];
+  };
+  assert.equal((await viewer.request("PUT", path)).body.code, "not_joined");
+  assert.deepEqual((await b.request("PUT", path)).body, { likes: 1, liked: true });
+  assert.deepEqual((await b.request("PUT", path)).body, { likes: 1, liked: true });
+  assert.deepEqual(await seen(viewer), [1, false]);
+  assert.deepEqual((await a.request("PUT", path)).body, { likes: 2, liked: true });
+  const [inTimeline] = (await b.request("GET", "/demos/demo1/timeline")).body.messages;
+  assert.deepEqual([inTimeline.likes, inTimeline.liked], [2, true]);
+
+  await setRestricted(s.ctx.store, b.accountId, true);
+  assert.deepEqual(await seen(a), [1, true]);
+  assert.deepEqual(await seen(b), [2, true], "本人には数えているように見える");
+  assert.deepEqual((await b.request("DELETE", path)).body, { likes: 1, liked: false });
+  assert.deepEqual((await b.request("PUT", path)).body, { likes: 2, liked: true });
+  assert.deepEqual(await seen(a), [1, true]);
+  await setRestricted(s.ctx.store, b.accountId, false);
+  assert.deepEqual(await seen(a), [2, true]);
+
+  assert.deepEqual((await a.request("DELETE", path)).body, { likes: 1, liked: false });
+  assert.deepEqual((await a.request("DELETE", path)).body, { likes: 1, liked: false });
+  await b.request("DELETE", "/me");
+  assert.deepEqual(await seen(a), [0, false]);
 });

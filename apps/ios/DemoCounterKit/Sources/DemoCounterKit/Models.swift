@@ -115,11 +115,23 @@ public struct Message: Codable, Identifiable, Hashable, Sendable {
     public var postedAt: Date
     public var position: Point
     public var mine: Bool
+    public var likes: Int
+    public var liked: Bool
     /// API の応答にはない。取得した側が入れる
     public var demoId: String?
 
     public var author: String { label(displayName, authorDemoCount) }
 
+}
+
+public struct LikeState: Codable, Sendable {
+    public var likes: Int
+    public var liked: Bool
+
+    public init(likes: Int, liked: Bool) {
+        self.likes = likes
+        self.liked = liked
+    }
 }
 
 public struct Profile: Codable, Sendable {

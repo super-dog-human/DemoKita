@@ -1,3 +1,4 @@
+import { countLikes } from "../likes.ts";
 import { accountId, type Call, noContent, ok } from "../http.ts";
 import { invalid, parseJson, str } from "../input.ts";
 import { type History, keys, participations } from "../model.ts";
@@ -66,6 +67,8 @@ export async function deleteAccount(call: Call) {
       if (message.participantId === h.participantId) await store.delete(pk, message.sk);
     }
   }
+  // 退会して登録し直しても数が増えないように、件数から引く
+  await countLikes(store, account, false);
   for (const item of await store.query(keys.device(account))) await store.delete(item.pk, item.sk);
   await store.delete(`KEY#${profile.keyId}`, "-");
   return noContent();

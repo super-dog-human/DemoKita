@@ -27,6 +27,7 @@ struct MessageDetail: View {
                     Text("\(message.author)\(message.mine ? "・自分" : "")・\(message.postedAt.formatted(date: .omitted, time: .shortened))")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                    LikeButton(message: message)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()

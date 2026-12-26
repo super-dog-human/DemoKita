@@ -34,6 +34,8 @@ final class AppModel: ObservableObject {
     /// この時間内に読んでいれば、画面や絞り込みの切り替えでは読み直さない
     private let timelineFreshness: TimeInterval = 30
     private var loadingOlder = false
+    /// いいねを送っている途中のメッセージ
+    private var liking: Set<String> = []
     /// タイムラインを片方に絞っているとき。nil は両方
     @Published private(set) var timelineOnly: TimelineKind?
     @Published var errorMessage: String?
@@ -285,6 +287,51 @@ final class AppModel: ObservableObject {
         await loadMessages()
     }
 
+    /// 開いた後に件数が変わっていれば、読み直した方を返す
+    func latest(_ message: Message) -> Message {
+        for entry in timeline {
+            if case .message(let found) = entry.content, found.id == message.id { return found }
+        }
+        return messages.first { $0.id == message.id } ?? message
+    }
+
+    /// いいねできるのは、そのデモに参加中の間だけ
+    func canLike(_ message: Message) -> Bool { current?.id == message.demoId }
+
+    /// 押したらすぐ画面に出し、送れなければ戻す
+    func toggleLike(_ message: Message) async {
+        let before = latest(message)
+        guard let demoId = before.demoId, liking.insert(before.id).inserted else { return }
+        defer { liking.remove(before.id) }
+        let liked = !before.liked
+        setLikes(before.id, LikeState(likes: max(0, before.likes + (liked ? 1 : -1)), liked: liked))
+        var state = LikeState(likes: before.likes, liked: before.liked)
+        await perform { state = try await api.setLike(demoId: demoId, messageId: before.id, liked: liked) }
+        setLikes(before.id, state)
+    }
+
+    private func setLikes(_ id: String, _ state: LikeState) {
+        func apply(_ message: inout Message) {
+            guard message.id == id else { return }
+            message.likes = state.likes
+            message.liked = state.liked
+        }
+        func apply(_ entries: inout [TimelineEntry]) {
+            for index in entries.indices {
+                guard case .message(var message) = entries[index].content, message.id == id else { continue }
+                apply(&message)
+                entries[index].content = .message(message)
+            }
+        }
+        for index in messages.indices { apply(&messages[index]) }
+        apply(&timeline)
+        for key in timelineCache.keys {
+            guard var cached = timelineCache[key] else { continue }
+            apply(&cached.entries)
+            timelineCache[key] = cached
+        }
+    }
+
     func report(_ message: Message, reason: ReportReason) async {
         guard let demoId = message.demoId else { return }
         await perform { try await api.report(demoId: demoId, messageId: message.id, reason: reason) }
@@ -351,7 +398,7 @@ struct TimelineEntry: Identifiable {
 
     let id: String
     let time: Date
-    let content: Content
+    var content: Content
 
     func matches(_ only: TimelineKind?) -> Bool {
         switch content {

@@ -1,0 +1,27 @@
+import DemoCounterKit
+import SwiftUI
+
+/// ハートと件数。誰が押したかは出さない。参加していなければ件数を見るだけ
+struct LikeButton: View {
+    @EnvironmentObject private var model: AppModel
+    let message: Message
+
+    var body: some View {
+        let current = model.latest(message)
+        Button { Task { await model.toggleLike(current) } } label: {
+            HStack(spacing: 4) {
+                Image(systemName: current.liked ? "heart.fill" : "heart")
+                if current.likes > 0 { Text(current.likes.formatted()).monospacedDigit() }
+            }
+            .font(.subheadline)
+            .foregroundStyle(current.liked ? Color.pink : .secondary)
+            // 小さな印でも押しやすいように、当たり判定を広げる
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .disabled(!model.canLike(current))
+        .accessibilityLabel("いいね")
+        .accessibilityValue("\(current.likes)件\(current.liked ? "・押しています" : "")")
+    }
+}

@@ -86,7 +86,17 @@ final class FlowTests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["messageField"].exists, "タイムラインには投稿欄を出さない")
         let posted = app.buttons.containing(.staticText, identifier: "Hello\nWorld").firstMatch
         XCTAssertTrue(posted.waitForExistence(timeout: 10), "投稿が表示されない")
+        // 開かずにいいねでき、もう一度押すと取り消せる
+        let like = app.buttons["いいね"].firstMatch
+        like.tap()
+        expectation(for: NSPredicate(format: "value == %@", "1件・押しています"), evaluatedWith: like)
+        waitForExpectations(timeout: 10)
+        XCTAssertFalse(app.buttons["その他"].exists, "いいねでメッセージが開いた")
         shot(app, "4-timeline")
+        like.tap()
+        expectation(for: NSPredicate(format: "value == %@", "0件"), evaluatedWith: like)
+        waitForExpectations(timeout: 10)
+        like.tap()
         // 片方に絞れる。残りを消すと、もう片方に入れ替わる
         let notice = app.staticTexts["主権者（1）さんがデモに参加しました"].firstMatch
         app.buttons["参加のお知らせ"].tap()
@@ -102,6 +112,9 @@ final class FlowTests: XCTestCase {
         posted.tap()
         let more = app.buttons["その他"]
         XCTAssertTrue(more.waitForExistence(timeout: 5), "メッセージの詳細が開かない")
+        let likes = app.buttons.matching(identifier: "いいね").allElementsBoundByIndex
+        let detailValue = likes.last?.value as? String ?? ""
+        XCTAssertEqual(detailValue, "1件・押しています", "詳細にも反映する")
         shot(app, "5-message")
         more.tap()
         XCTAssertTrue(app.buttons["削除"].waitForExistence(timeout: 5), "メニューに削除がない")

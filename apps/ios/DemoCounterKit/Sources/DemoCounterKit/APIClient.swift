@@ -155,6 +155,10 @@ public actor APIClient {
         _ = try await send("DELETE", "demos/\(demoId)/messages/\(messageId)", token: currentToken())
     }
 
+    public func setLike(demoId: String, messageId: String, liked: Bool) async throws -> LikeState {
+        try await authorized(liked ? "PUT" : "DELETE", "demos/\(demoId)/messages/\(messageId)/like")
+    }
+
     public func report(demoId: String, messageId: String, reason: ReportReason) async throws {
         let body = ["demoId": demoId, "messageId": messageId, "reason": reason.rawValue]
         _ = try await send("POST", "reports", body: Self.encoder.encode(body), token: currentToken())
