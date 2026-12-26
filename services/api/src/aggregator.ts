@@ -62,6 +62,10 @@ export async function exportLog(ctx: Context, demo: Demo): Promise<ExportCursor>
   return next;
 }
 
+// 会場を離れた人の移動が追えないように、公開するのは範囲内だけ
+const withinRadius = <T extends { center: Point }>(demo: Demo, cells: T[]) =>
+  cells.filter((c) => distanceMeters(c.center, demo.startPoint) <= demo.radiusMeters);
+
 export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
   const pk = keys.demo(demo.id);
   const [presence, members] = await Promise.all([
@@ -81,6 +85,11 @@ export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
   });
   if (cells.length > 0) {
     await ctx.heatmap.put(`snapshots/${demo.id}/${generatedAt}.json`, JSON.stringify({ time: generatedAt, cells }));
+    // Web 版が開催中の移り変わりを 1 回で読めるように、書き足していく
+    const saved = await ctx.heatmap.get(`live/${demo.id}.json`);
+    const frames: { time: string }[] = saved ? JSON.parse(saved).frames : [];
+    const frame = { time: generatedAt, cells: withinRadius(demo, cells) };
+    await ctx.heatmap.put(`live/${demo.id}.json`, JSON.stringify({ frames: [...frames.filter((f) => f.time !== generatedAt), frame] }));
   }
 }
 
@@ -109,10 +118,7 @@ export async function finalize(ctx: Context, demo: Demo): Promise<void> {
   const frames = [];
   for (const key of await ctx.heatmap.list(`snapshots/${demo.id}/`)) {
     const frame = JSON.parse((await ctx.heatmap.get(key))!);
-    // 会場を離れた人の移動が追えないように、公開するのは範囲内だけ
-    frame.cells = frame.cells.filter(
-      (c: { center: Point }) => distanceMeters(c.center, demo.startPoint) <= demo.radiusMeters,
-    );
+    frame.cells = withinRadius(demo, frame.cells);
     frames.push(frame);
   }
   await ctx.heatmap.put(`timelines/${demo.id}.json`, JSON.stringify({ frames }));

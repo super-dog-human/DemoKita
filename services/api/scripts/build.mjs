@@ -1,7 +1,7 @@
 // Cloud Run functions に渡すソースを dist に作る。api と aggregator は同じソースで、入口だけが違う。
 // ライブラリはまとめず、Cloud Build で同じバージョンを入れる
 import { build } from "esbuild";
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { cp, readFile, rm, writeFile } from "node:fs/promises";
 
 await rm("dist", { recursive: true, force: true });
 await build({
@@ -13,6 +13,8 @@ await build({
   format: "esm",
   packages: "external",
 });
+
+await cp("../../apps/web/public", "dist/web", { recursive: true });
 
 const { dependencies } = JSON.parse(await readFile("package.json", "utf8"));
 const exact = {};

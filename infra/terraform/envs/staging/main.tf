@@ -44,6 +44,11 @@ variable "devicecheck_key_id" {
   default = ""
 }
 
+variable "maps_web_key" {
+  type    = string
+  default = ""
+}
+
 module "backend" {
   source = "../../modules/backend"
 
@@ -54,6 +59,7 @@ module "backend" {
   max_instances      = 3
   apple_team_id      = var.apple_team_id
   apple_bundle_id    = "jp.demolog.app.staging"
+  maps_web_key       = var.maps_web_key
   devicecheck_key_id = var.devicecheck_key_id
 }
 

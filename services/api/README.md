@@ -47,3 +47,15 @@ GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run import-demos -- demos.json
 ```
 
 形式は [`demos.example.json`](demos.example.json) を参照。参加できる範囲 `radiusMeters` は 100〜1000（省略すると 500）。
+
+## Web 版
+
+`apps/web/public` を、API と同じ場所（`/`）で配信する。見るだけで、参加と投稿はできない。通報はできる。
+
+```
+MAPS_WEB_KEY=… DEMOS=demos.json npm run dev   # http://127.0.0.1:8787/
+```
+
+`MAPS_WEB_KEY` は Maps JavaScript API のキー。ページに含まれて公開されるので、iOS 用とは別に発行し、
+「ウェブサイト」（参照元）の制限と、API の制限（Maps JavaScript API のみ）を付ける。
+クラウドでは `terraform.tfvars` の `maps_web_key` に書く。テストは `apps/web` で `npm test`。

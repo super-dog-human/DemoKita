@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
+import type { Context } from "../context.ts";
 import { ApiError } from "../errors.ts";
 import { distanceMeters } from "../geo.ts";
 import { accountId, type Call, newId, noContent, ok } from "../http.ts";
 import { id, invalid, location, parseJson, str } from "../input.ts";
 import { like, likeStates, type LikeState, unlike } from "../likes.ts";
 import { findDemo, type History, isEventDay, keys, participations, type Profile } from "../model.ts";
-import type { Item } from "../store.ts";
+import type { Item, Store } from "../store.ts";
 import { DAY_MS, epochSeconds, jstDate, jstDayEnd, slotOf } from "../time.ts";
 import { profileOf } from "./auth.ts";
 import { active } from "./demos.ts";
@@ -47,8 +48,8 @@ const view = (m: Message, mine: boolean, state: LikeState) => ({
 /** メッセージ ID は「時刻 + 乱数」。sk はそのまま ID を使うので、新しい順に取れる */
 const messageKey = (messageId: string) => `MSG#${messageId}`;
 
-async function findMessage(call: Call, demoId: string, messageId: string): Promise<Message> {
-  const message = await call.ctx.store.get<Message>(keys.demo(demoId), messageKey(messageId));
+export async function findMessage(store: Store, demoId: string, messageId: string): Promise<Message> {
+  const message = await store.get<Message>(keys.demo(demoId), messageKey(messageId));
   if (!message) throw new ApiError("not_found", "message not found");
   return message;
 }
@@ -211,7 +212,7 @@ export async function deleteMessage(call: Call) {
   const demoId = call.params.demoId;
   const own = await ownIds(call, account, demoId);
   if (own.size === 0) throw new ApiError("not_joined");
-  const message = await findMessage(call, demoId, id(call.params.messageId, "messageId"));
+  const message = await findMessage(call.ctx.store, demoId, id(call.params.messageId, "messageId"));
   if (!own.has(message.participantId)) throw new ApiError("not_found", "message not found");
   await call.ctx.store.delete(message.pk, message.sk);
   return noContent();
@@ -223,7 +224,7 @@ async function likeable(call: Call) {
   const demo = await findDemo(call.ctx.store, call.params.demoId);
   await active(call, account, demo.id);
   if (!isEventDay(demo, call.ctx.now())) throw new ApiError("not_event_day");
-  const message = await findMessage(call, demo.id, id(call.params.messageId, "messageId"));
+  const message = await findMessage(call.ctx.store, demo.id, id(call.params.messageId, "messageId"));
   if (message.restricted && !(await ownIds(call, account, demo.id)).has(message.participantId)) {
     throw new ApiError("not_found", "message not found");
   }
@@ -250,13 +251,20 @@ export async function reportMessage(call: Call) {
   const account = accountId(call);
   const body = parseJson(call.body);
   const { demoId } = await reader(call, account, id(body.demoId, "demoId"));
-  const message = await findMessage(call, demoId, id(body.messageId, "messageId"));
-  const reason = str(body.reason, "reason");
-  if (!["spam", "personal_info", "other"].includes(reason)) invalid("unknown reason");
+  const message = await findMessage(call.ctx.store, demoId, id(body.messageId, "messageId"));
+  const reason = reportReason(str(body.reason, "reason")) ?? invalid("unknown reason");
   const detail = body.detail === undefined ? undefined : str(body.detail, "detail", 500);
   // 同じ人の同じ通報は 1 件にまとめる。アカウント ID はそのまま残さない
   const reportId = `${message.id}#${createHash("sha256").update(account).digest("hex").slice(0, 16)}`;
-  const isNew = await call.ctx.store.put(
+  await fileReport(call.ctx, demoId, message, reportId, reason, detail);
+  return noContent(202);
+}
+
+export const reportReason = (reason: string) => (["spam", "personal_info", "other"].includes(reason) ? reason : undefined);
+
+/** 通報を残して、管理者に知らせる。同じ reportId は 2 回目から何もしない */
+export async function fileReport(ctx: Context, demoId: string, message: Message, reportId: string, reason: string, detail?: string) {
+  const isNew = await ctx.store.put(
     {
       pk: `REPORT#${demoId}`,
       sk: reportId,
@@ -265,16 +273,14 @@ export async function reportMessage(call: Call) {
       // 投稿が消えた後でも制限できるように残す
       authorAccountId: message.accountId,
       message: { id: message.id, text: message.text },
-      expiresAt: epochSeconds(call.ctx.now() + REPORT_DAYS * DAY_MS),
+      expiresAt: epochSeconds(ctx.now() + REPORT_DAYS * DAY_MS),
     },
     { notExists: true },
   );
   if (isNew) {
-    await call.ctx.notify(
+    await ctx.notify(
       "DemoLog: メッセージの通報",
       JSON.stringify({ demoId, messageId: message.id, reason, detail, text: message.text }, null, 2),
     );
   }
-  return noContent(202);
 }
-

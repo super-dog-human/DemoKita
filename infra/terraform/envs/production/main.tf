@@ -43,8 +43,15 @@ variable "devicecheck_key_id" {
   default = ""
 }
 
+variable "maps_web_key" {
+  type    = string
+  default = ""
+}
+
 module "backend" {
   source = "../../modules/backend"
+
+  maps_web_key = var.maps_web_key
 
   env                = "production"
   project_id         = var.project_id

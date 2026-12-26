@@ -13,6 +13,7 @@ import { saveDemo } from "./model.ts";
 import { MemoryObjects } from "./objects.ts";
 import { handle } from "./router.ts";
 import { MemoryStore } from "./store.ts";
+import { staticFile } from "./web.ts";
 
 const ctx: Context = {
   store: new MemoryStore(),
@@ -43,6 +44,11 @@ createServer(async (req, res) => {
     chunks.push(chunk);
   }
   const url = new URL(req.url ?? "/", "http://localhost");
+  const file = await staticFile({ method: req.method ?? "GET", path: url.pathname }, process.env);
+  if (file) {
+    res.writeHead(200, file.headers);
+    return res.end(file.body);
+  }
   const response = await handle(ctx, {
     method: req.method ?? "GET",
     path: url.pathname,

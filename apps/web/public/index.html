@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>デモろぐ</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <div id="map"></div>
+    <p id="notice" role="status" hidden></p>
+    <header>
+      <h1>デモろぐ</h1>
+      <label>日付 <input id="date" type="date"></label>
+    </header>
+    <footer>
+      <button id="play" type="button">再生</button>
+      <output id="time" for="slider">--:--</output>
+      <input id="slider" type="range" step="5" aria-label="時刻">
+      <button id="latest" type="button">最新</button>
+    </footer>
+  </main>
+  <aside>
+    <h2>タイムライン</h2>
+    <ol id="timeline"></ol>
+  </aside>
+
+  <dialog id="detail">
+    <div id="detail-body"></div>
+    <form method="dialog"><button>閉じる</button></form>
+  </dialog>
+
+  <dialog id="report">
+    <form id="report-form">
+      <h2>管理者に通報</h2>
+      <blockquote id="report-text"></blockquote>
+      <label><input type="radio" name="reason" value="spam" required> 迷惑な投稿・宣伝</label>
+      <label><input type="radio" name="reason" value="personal_info"> 個人情報が含まれる</label>
+      <label><input type="radio" name="reason" value="other"> その他</label>
+      <textarea name="detail" maxlength="500" rows="3" placeholder="補足（任意）"></textarea>
+      <p id="report-error" role="alert"></p>
+      <button type="submit">送る</button>
+      <button type="button" id="report-cancel">やめる</button>
+    </form>
+  </dialog>
+
+  <dialog id="key">
+    <form id="key-form">
+      <p>これは開発用の環境です。合言葉を入力してください。</p>
+      <input name="key" type="password" autocomplete="off" required>
+      <button type="submit">開く</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -27,6 +27,7 @@ locals {
       environment = merge(local.common_environment, {
         APPLE_TEAM_ID      = var.apple_team_id
         APPLE_BUNDLE_ID    = var.apple_bundle_id
+        MAPS_WEB_KEY       = var.maps_web_key
         DEVICECHECK_KEY_ID = var.devicecheck_key_id
       })
     }

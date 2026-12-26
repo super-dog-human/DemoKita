@@ -8,7 +8,8 @@ Design Doc: https://claude.ai/artifact/ELxWYRGJVCUvy1pPtJpmFs
 
 | ディレクトリ | 内容 |
 | --- | --- |
-| `apps/ios/` | iOS アプリ（SwiftUI）。Android 版・Web 版は `apps/android/`、`apps/web/` に追加する |
+| `apps/ios/` | iOS アプリ（SwiftUI）。Android 版は `apps/android/` に追加する |
+| `apps/web/` | 見るだけの Web 版（地図と再生、通報）。API と一緒に配信する |
 | `api/openapi.yaml` | API 定義。全クライアントとサーバーの正 |
 | `services/api/` | Cloud Run functions のコード。全クライアントで共有する |
 | `infra/terraform/` | Google Cloud のリソース定義 |
