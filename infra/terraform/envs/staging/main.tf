@@ -53,6 +53,7 @@ module "backend" {
   log_retention_days = 1
   max_instances      = 3
   apple_team_id      = var.apple_team_id
+  apple_bundle_id    = "jp.demolog.app.staging"
   devicecheck_key_id = var.devicecheck_key_id
 }
 

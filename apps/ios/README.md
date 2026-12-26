@@ -23,6 +23,14 @@ API_BASE_URL[config=Debug] = https:/$()/（terraform output の api_url のホ�
 DEV_ACCESS_KEY[config=Debug] = （demolog-dev-access-key に登録した値）
 ```
 
+有料の Apple Developer Program があれば、staging で App Attest と DeviceCheck も試せる。`Local.xcconfig` に次を足し、Terraform の `terraform.tfvars` に `apple_team_id` と `devicecheck_key_id` を書く。
+
+```
+APP_BUNDLE_ID = jp.demolog.app.staging
+ATTESTATION[sdk=iphoneos*] = appattest
+CODE_SIGN_ENTITLEMENTS[config=Debug][sdk=iphoneos*] = DemoLog.entitlements
+```
+
 ## 署名方式
 
 | 構成 | 方式 | 条件 |

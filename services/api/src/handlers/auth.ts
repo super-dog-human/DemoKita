@@ -72,7 +72,9 @@ export async function registerDevice(call: Call) {
 
   // 同じアカウントに鍵を足すだけのときは、再登録とは扱わない
   let reRegistered = previous?.reRegistered ?? false;
-  if (ctx.devices) {
+  // staging のシミュレータは DeviceCheck のトークンを作れないので、開発用の認証でトークンがなければ確かめない
+  const unsupported = verifier.provider === "dev" && ctx.allowSimulatedLocation && body.deviceToken === undefined;
+  if (ctx.devices && !unsupported) {
     const token = str(body.deviceToken, "deviceToken", 8000);
     const { wasRegistered } = await ctx.devices.markRegistered(token);
     if (!previous) reRegistered = wasRegistered;

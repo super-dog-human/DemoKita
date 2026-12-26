@@ -248,6 +248,9 @@ test("再登録した端末は、主な人数から除いて別に数える", as
   });
   await seed(s);
   assert.equal((await new Device(s).register()).status, 400, "端末トークンがなければ登録できない");
+  s.ctx.allowSimulatedLocation = true;
+  assert.equal((await new Device(s).register()).status, 200, "staging の開発用の認証は、トークンがなくても登録できる");
+  s.ctx.allowSimulatedLocation = false;
   for (const token of ["phone-a", "phone-a", "phone-b"]) {
     const d = new Device(s);
     await d.register({ deviceToken: token });
