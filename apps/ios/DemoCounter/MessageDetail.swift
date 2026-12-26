@@ -25,9 +25,13 @@ struct MessageDetail: View {
                         Text(message.text)
                     }
                     .font(.title3)
-                    Text("\(message.author)\(message.mine ? "・自分" : "")・\(message.postedAt.formatted(date: .omitted, time: .shortened))")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    HStack {
+                        Text("\(message.author)\(message.mine ? "・自分" : "")・\(message.postedAt.formatted(date: .omitted, time: .shortened))")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        LikeButton(message: message, prominent: true)
+                    }
                     // 通報や削除はめったに使わないので、小さな印だけにする
                     if message.mine { deleteButton } else { reportButton }
                 }
@@ -36,12 +40,6 @@ struct MessageDetail: View {
             }
             .navigationTitle("メッセージ")
             .navigationBarTitleDisplayMode(.inline)
-            // いちばん押しやすい下の端は、いいねに使う
-            .safeAreaInset(edge: .bottom) {
-                LikeButton(message: message, large: true)
-                    .padding(.horizontal)
-                    .padding(.bottom, 8)
-            }
         }
         .halfSheet()
     }
