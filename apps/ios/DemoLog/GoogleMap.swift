@@ -166,7 +166,7 @@ enum PinImage {
     /// デモの位置を合わせる、四角の下端の高さ
     static let anchorHeight: CGFloat = 46
 
-    /// デモは緑の角丸の四角。参加中は右上にチェックの印を付ける（色に頼らず見分けられる）。名前があれば下に添える
+    /// デモは角丸の四角で、緑。参加中は黄色にして右上にチェックの印を付ける（印があるので、色に頼らず見分けられる）。名前があれば下に添える
     static func demo(title: String?, joined: Bool) -> UIImage {
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = .byTruncatingTail
@@ -178,21 +178,21 @@ enum PinImage {
         return UIGraphicsImageRenderer(size: size).image { _ in
             let square = CGRect(x: (size.width - 38) / 2, y: 6, width: 38, height: 38)
             let shape = UIBezierPath(roundedRect: square, cornerRadius: 10)
-            UIColor.systemGreen.setFill()
+            (joined ? UIColor.systemYellow : .systemGreen).setFill()
             shape.fill()
             UIColor.white.setStroke()
             shape.lineWidth = 2.5
             shape.stroke()
-            draw("megaphone.fill", size: 17, at: square)
+            draw("megaphone.fill", size: 17, at: square, color: joined ? UIColor(white: 0.15, alpha: 1) : .white)
             if joined {
                 let badge = CGRect(x: square.maxX - 12, y: square.minY - 5, width: 19, height: 19)
                 let circle = UIBezierPath(ovalIn: badge)
-                UIColor.white.setFill()
+                UIColor.systemGreen.setFill()
                 circle.fill()
-                UIColor.systemGreen.setStroke()
+                UIColor.white.setStroke()
                 circle.lineWidth = 2
                 circle.stroke()
-                draw("checkmark", size: 10, at: badge, color: .systemGreen)
+                draw("checkmark", size: 10, at: badge)
             }
             guard let title else { return }
             let label = CGRect(x: (size.width - textWidth - 8) / 2, y: anchorHeight + 2, width: textWidth + 8, height: ceil(font.lineHeight))
