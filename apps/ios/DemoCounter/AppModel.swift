@@ -48,6 +48,9 @@ final class AppModel: ObservableObject {
     private let api: APIClient
     private let location = LocationProvider()
 
+    /// 前回読んだデモの一覧。起動してすぐ地図にピンを出すために、端末に残す（公開の情報だけ）
+    private static let demosKey = "demos"
+
     init() {
         let info = Bundle.main.infoDictionary ?? [:]
         let base = URL(string: info["APIBaseURL"] as? String ?? "")!
@@ -60,6 +63,8 @@ final class AppModel: ObservableObject {
         api = APIClient(baseURL: base, attestor: attestor, store: store,
                         synced: KeychainStore(service: Bundle.main.bundleIdentifier!, synchronizable: true),
                         appVersion: info["CFBundleShortVersionString"] as? String ?? "0")
+        demos = UserDefaults.standard.data(forKey: Self.demosKey)
+            .flatMap { try? JSONDecoder().decode([Demo].self, from: $0) } ?? []
     }
 
     /// 参加中のデモ。今日参加したもののうち、いる会場を優先し、どこにもいなければ最後に参加したもの
@@ -79,16 +84,27 @@ final class AppModel: ObservableObject {
 
     /// 画面を開いている間、5 分ごとに更新する
     func run() async {
-        await perform { _ = try await locate() }
+        // 現在地を待たずに、一覧を読み始める
+        async let located: Void = firstLocation()
+        await refreshIfStale()
+        await located
         while !Task.isCancelled {
-            // 一覧と履歴はめったに変わらないので、1 時間ごとと日付が変わったときだけ読む
-            if refreshed.map({ -$0.timeIntervalSinceNow > 3600 || !Calendar.current.isDateInToday($0) }) ?? true { await refresh() }
+            await refreshIfStale()
             await sendPing()
             await loadMessages()
             await loadHeatmap()
             if timelineVisible { await updateTimeline() }
             try? await Task.sleep(nanoseconds: 300_000_000_000)
         }
+    }
+
+    private func firstLocation() async {
+        await perform { _ = try await locate() }
+    }
+
+    /// 一覧と履歴はめったに変わらないので、1 時間ごとと日付が変わったときだけ読む
+    private func refreshIfStale() async {
+        if refreshed.map({ -$0.timeIntervalSinceNow > 3600 || !Calendar.current.isDateInToday($0) }) ?? true { await refresh() }
     }
 
     func refresh() async {
@@ -98,6 +114,7 @@ final class AppModel: ObservableObject {
             let from = calendar.date(byAdding: .day, value: -14, to: .now)!.formatted(format)
             let to = calendar.date(byAdding: .day, value: 60, to: .now)!.formatted(format)
             demos = try await api.demos(from: from, to: to)
+            UserDefaults.standard.set(try? JSONEncoder().encode(demos), forKey: Self.demosKey)
             history = try await api.history()
             refreshed = .now
         }
