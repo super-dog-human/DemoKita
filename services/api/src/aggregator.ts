@@ -94,6 +94,8 @@ export async function finalize(ctx: Context, demo: Demo): Promise<void> {
   const rejected = await ctx.store.get(pk, "REJECTED");
   const summary = {
     demoId: demo.id,
+    // 人数を検証するときに、どの範囲で数えたかが分かるように残す
+    radiusMeters: demo.radiusMeters,
     total: first.length,
     duringEventHours: first.filter((c) => c.duringEvent).length,
     reRegistered: checkins.length - first.length,

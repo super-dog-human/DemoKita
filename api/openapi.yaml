@@ -652,7 +652,7 @@ components:
         startAt: { type: string, format: date-time }
         endAt: { type: string, format: date-time }
         startPoint: { $ref: "#/components/schemas/Point" }
-        radiusMeters: { type: integer, default: 500 }
+        radiusMeters: { type: integer, default: 500, minimum: 100, maximum: 1000 }
         sourceUrl: { type: string, format: uri }
         organizer: { type: string, description: 主催者の名前 }
         venue: { type: string, description: 開催地の名前 }

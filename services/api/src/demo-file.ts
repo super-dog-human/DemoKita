@@ -1,5 +1,10 @@
 import type { Demo } from "./model.ts";
 
+/** 参加できる範囲（開始地点からの距離）。広げすぎると、離れた場所からも参加できて人数の信頼性が落ちる */
+const DEFAULT_RADIUS_M = 500;
+const MIN_RADIUS_M = 100; // 位置の精度の許容値より狭くしない
+const MAX_RADIUS_M = 1000;
+
 /** 手動登録用の JSON を検査する */
 export function parseDemos(json: string): Demo[] {
   const list = JSON.parse(json);
@@ -14,13 +19,15 @@ export function parseDemos(json: string): Demo[] {
     if (Number.isNaN(endAt) || endAt <= startAt || endAt - startAt > 14 * 86_400_000) throw bad("endAt");
     const { latitude, longitude } = d.startPoint ?? {};
     if (!(Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180)) throw bad("startPoint");
+    const radiusMeters = d.radiusMeters ?? DEFAULT_RADIUS_M;
+    if (!Number.isInteger(radiusMeters) || radiusMeters < MIN_RADIUS_M || radiusMeters > MAX_RADIUS_M) throw bad("radiusMeters");
     return {
       id: d.id,
       title: d.title,
       startAt: new Date(startAt).toISOString(),
       endAt: new Date(endAt).toISOString(),
       startPoint: { latitude, longitude },
-      radiusMeters: d.radiusMeters ?? 500,
+      radiusMeters,
       sourceUrl: d.sourceUrl,
       organizer: d.organizer,
       venue: d.venue,

@@ -46,4 +46,4 @@ GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run moderate -- release <account
 GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run import-demos -- demos.json
 ```
 
-形式は [`demos.example.json`](demos.example.json) を参照。
+形式は [`demos.example.json`](demos.example.json) を参照。参加できる範囲 `radiusMeters` は 100〜1000（省略すると 500）。
