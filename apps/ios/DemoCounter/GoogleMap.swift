@@ -39,6 +39,8 @@ struct GoogleMap: UIViewRepresentable {
         map.delegate = context.coordinator
         map.isMyLocationEnabled = true
         map.settings.myLocationButton = true
+        // 地図を回したときに右上に出る。押すと北が上に戻る
+        map.settings.compassButton = true
         // 地図は平面で見せる。建物の立体表示と、傾ける操作を止める
         map.isBuildingsEnabled = false
         map.settings.tiltGestures = false
