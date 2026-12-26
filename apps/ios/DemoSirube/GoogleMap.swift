@@ -53,17 +53,8 @@ struct GoogleMap: UIViewRepresentable {
         coordinator.parent = self
 
         if appearance != coordinator.appearance {
-            // SDK はスタイルを変えると面をいったん消して描き直すので、変える前の絵を重ねて隠す
-            let cover = coordinator.appearance != nil && map.window != nil ? map.snapshotView(afterScreenUpdates: false) : nil
             coordinator.appearance = appearance
             appearance.apply(to: map)
-            if let cover {
-                cover.isUserInteractionEnabled = false
-                map.addSubview(cover)
-                UIView.animate(withDuration: 0.25, delay: 0.5, options: [], animations: { cover.alpha = 0 }) { _ in
-                    cover.removeFromSuperview()
-                }
-            }
         }
 
         // 最初に現在地が分かったときだけ、周辺を表示する。以後は利用者の操作を優先する
