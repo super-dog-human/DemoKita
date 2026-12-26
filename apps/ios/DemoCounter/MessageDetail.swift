@@ -11,6 +11,7 @@ struct MessageDetail: View {
     let message: Message
     @State private var reporting = false
     @State private var reported = false
+    @State private var deleting = false
 
     var body: some View {
         Stack {
@@ -27,32 +28,30 @@ struct MessageDetail: View {
                     Text("\(message.author)\(message.mine ? "・自分" : "")・\(message.postedAt.formatted(date: .omitted, time: .shortened))")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                    LikeButton(message: message)
+                    // 通報や削除はめったに使わないので、小さな印だけにする
+                    if message.mine { deleteButton } else { reportButton }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
             }
             .navigationTitle("メッセージ")
             .navigationBarTitleDisplayMode(.inline)
-            // 通報などはめったに使わないので、メニューにまとめる
-            .toolbar {
-                Menu {
-                    if message.mine {
-                        Button("削除", systemImage: "trash", role: .destructive) {
-                            Task {
-                                await model.delete(message)
-                                dismiss()
-                            }
-                        }
-                    } else {
-                        Button(reported ? "連絡しました" : "管理者に連絡", systemImage: "flag") { reporting = true }
-                            .disabled(reported)
-                    }
-                } label: {
-                    Label("その他", systemImage: "ellipsis")
-                }
+            // いちばん押しやすい下の端は、いいねに使う
+            .safeAreaInset(edge: .bottom) {
+                LikeButton(message: message, large: true)
+                    .padding(.horizontal)
+                    .padding(.bottom, 8)
             }
-            .confirmationDialog("連絡する理由", isPresented: $reporting, titleVisibility: .visible) {
+        }
+        .halfSheet()
+    }
+
+    private var reportButton: some View {
+        Button { reporting = true } label: { smallIcon(reported ? "flag.fill" : "flag") }
+            .buttonStyle(.plain)
+            .disabled(reported)
+            .accessibilityLabel(reported ? "連絡しました" : "管理者に連絡")
+            .confirmationDialog("管理者に連絡する理由", isPresented: $reporting, titleVisibility: .visible) {
                 ForEach(ReportReason.allCases, id: \.self) { reason in
                     Button(reason.label) {
                         Task {
@@ -62,7 +61,28 @@ struct MessageDetail: View {
                     }
                 }
             }
-        }
-        .halfSheet()
+    }
+
+    /// 1 回押しただけでは消さない
+    private var deleteButton: some View {
+        Button { deleting = true } label: { smallIcon("trash") }
+            .buttonStyle(.plain)
+            .accessibilityLabel("削除")
+            .confirmationDialog("このメッセージを削除しますか？", isPresented: $deleting, titleVisibility: .visible) {
+                Button("削除する", role: .destructive) {
+                    Task {
+                        await model.delete(message)
+                        dismiss()
+                    }
+                }
+            }
+    }
+
+    private func smallIcon(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .frame(width: 44, height: 44, alignment: .leading)
+            .contentShape(Rectangle())
     }
 }

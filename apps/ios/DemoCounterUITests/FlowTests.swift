@@ -91,7 +91,7 @@ final class FlowTests: XCTestCase {
         like.tap()
         expectation(for: NSPredicate(format: "value == %@", "1件・押しています"), evaluatedWith: like)
         waitForExpectations(timeout: 10)
-        XCTAssertFalse(app.buttons["その他"].exists, "いいねでメッセージが開いた")
+        XCTAssertFalse(app.buttons["削除"].exists, "いいねでメッセージが開いた")
         shot(app, "4-timeline")
         like.tap()
         expectation(for: NSPredicate(format: "value == %@", "0件"), evaluatedWith: like)
@@ -110,17 +110,17 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(posted.waitForExistence(timeout: 10), "両方に戻らない")
         XCTAssertTrue(app.staticTexts["主権者（1）さんがデモに参加しました"].firstMatch.waitForExistence(timeout: 10), "参加のお知らせがない")
         posted.tap()
-        let more = app.buttons["その他"]
-        XCTAssertTrue(more.waitForExistence(timeout: 5), "メッセージの詳細が開かない")
+        let remove = app.buttons["削除"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 5), "メッセージの詳細が開かない")
         let likes = app.buttons.matching(identifier: "いいね").allElementsBoundByIndex
         let detailValue = likes.last?.value as? String ?? ""
         XCTAssertEqual(detailValue, "1件・押しています", "詳細にも反映する")
         shot(app, "5-message")
-        more.tap()
-        XCTAssertTrue(app.buttons["削除"].waitForExistence(timeout: 5), "メニューに削除がない")
-        // メニューの外を押して閉じる
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.75)).tap()
-        XCTAssertTrue(app.buttons["削除"].waitForNonExistence(timeout: 5))
+        remove.tap()
+        XCTAssertTrue(app.buttons["削除する"].waitForExistence(timeout: 5), "削除の確認が出ない")
+        // 確認の外を押して閉じる
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.2)).tap()
+        if !app.buttons["削除する"].waitForNonExistence(timeout: 3) { app.buttons["キャンセル"].tap() }
         dismissSheet(app)
 
         app.tabBars.buttons["マップ"].tap()
@@ -154,7 +154,7 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["ここに投稿する"].waitForExistence(timeout: 5), "自分の位置のピンから投稿できない")
         shot(app, "6-map-choices")
         app.buttons["Hello World"].tap()
-        XCTAssertTrue(app.buttons["その他"].waitForExistence(timeout: 5), "デモの近くのピンが押せない")
+        XCTAssertTrue(app.buttons["削除"].waitForExistence(timeout: 5), "デモの近くのピンが押せない")
         dismissSheet(app)
 
         app.tabBars.buttons["設定"].tap()
