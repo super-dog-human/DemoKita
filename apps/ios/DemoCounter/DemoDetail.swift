@@ -16,12 +16,11 @@ struct DemoDetail: View {
         return "\(demo.startAt.formatted(full))〜\(demo.endAt.formatted(sameDay ? .dateTime.hour().minute() : full))"
     }
 
-    private var note: String {
+    /// 参加できないときの理由。参加できるときは出さない
+    private var note: String? {
         guard demo.isEventDay() else { return "参加できるのは開催日だけです。" }
         guard let distance else { return "現在地を確認できないため、参加できません。位置情報の利用を許可してください。" }
-        guard !inRange else {
-            return model.hasLeft(demo) ? "参加を終わりました。「参加する」を押すと、参加中に戻ります。" : "「参加する」を押すと、参加が記録されます。"
-        }
+        guard !inRange else { return nil }
         let away = distance < 1000 ? "\(Int(distance.rounded()))m" : String(format: "%.1fkm", distance / 1000)
         return "開始地点から約\(away)離れています。\(Int(demo.radiusMeters))m以内で参加できます。"
     }
@@ -55,15 +54,16 @@ struct DemoDetail: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(demo.title).font(.headline)
                     Text(period).font(.subheadline).foregroundStyle(.secondary)
+                    action
+                        .controlSize(.large)
+                        .padding(.vertical, 12)
+                    if !model.isActive(demo), !model.hasLeft(demo) || demo.isEventDay(), let note {
+                        Text(note).font(.footnote).foregroundStyle(.secondary)
+                    }
                     // Link はアプリ内ではなく、普段使っているブラウザで開く
                     Link("デモカレンダーで見る", destination: demo.sourceUrl.flatMap(URL.init) ?? URL(string: "https://democalendar.jp/")!)
                         .font(.subheadline)
-                    action
-                        .controlSize(.large)
-                        .padding(.top, 6)
-                    if !model.isActive(demo), !model.hasLeft(demo) || demo.isEventDay() {
-                        Text(note).font(.footnote).foregroundStyle(.secondary)
-                    }
+                        .frame(maxWidth: .infinity)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
