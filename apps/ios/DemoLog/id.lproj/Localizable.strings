@@ -17,7 +17,7 @@
 "同じデモの参加者が見られるもの" = "Dapat dilihat peserta demonstrasi yang sama";
 "名前、参加したデモの数、参加した時刻（5分刻み）。デモの数は設定で隠せます。" = "Nama, jumlah demonstrasi yang pernah diikuti, dan waktu bergabung (kelipatan 5 menit). Jumlah demonstrasi dapat disembunyikan di Pengaturan.";
 "デモの後に公開されるもの" = "Dipublikasikan setelah demonstrasi";
-"総参加人数と、開始地点の周辺の分布の移り変わり。" = "Total peserta dan perubahan sebaran di sekitar titik awal.";
+"参加人数と、開始地点の周辺の分布の移り変わり。" = "Jumlah peserta dan perubahan sebaran di sekitar titik awal.";
 "位置を送るとき" = "Kapan lokasi dikirim";
 "参加中で、アプリを開いていて、会場の中にいる間だけ地図に載ります。この分布のための位置は、約50mに丸めて保存します。" = "Anda hanya muncul di peta saat sedang ikut, membuka aplikasi, dan berada di lokasi acara. Lokasi untuk sebaran ini dibulatkan sekitar 50 m sebelum disimpan.";
 "記録するもの" = "Yang dicatat";
@@ -49,8 +49,8 @@
 "ヒートマップ" = "Peta panas";
 "施設名" = "Nama tempat";
 "投稿" = "Posting";
-"総参加人数：%@人" = "Total peserta: %@";
-"総参加人数：集計中" = "Total peserta: sedang dihitung";
+"参加人数：%@人" = "Jumlah peserta: %@";
+"参加人数：集計中" = "Jumlah peserta: sedang dihitung";
 "どれを開きますか？" = "Mana yang ingin dibuka?";
 "表示" = "Ditampilkan";
 "非表示" = "Disembunyikan";

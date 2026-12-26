@@ -42,7 +42,7 @@ export async function updateProfile(call: Call) {
 
 export async function listHistory(call: Call) {
   const items = await histories(call, accountId(call));
-  // 総参加人数は、開催日が終わって確定したデモにだけ付ける
+  // 参加人数は、開催日が終わって確定したデモにだけ付ける
   const withTotal = await Promise.all(items.map(async (h) => {
     const summary = await call.ctx.store.get(keys.demo(h.demoId), "SUMMARY");
     return {

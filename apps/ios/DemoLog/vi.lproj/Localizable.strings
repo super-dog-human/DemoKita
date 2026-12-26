@@ -17,7 +17,7 @@
 "同じデモの参加者が見られるもの" = "Người tham gia cùng cuộc biểu tình xem được";
 "名前、参加したデモの数、参加した時刻（5分刻み）。デモの数は設定で隠せます。" = "Tên, số cuộc biểu tình đã tham gia, thời điểm tham gia (theo bước 5 phút). Có thể ẩn số cuộc biểu tình trong Cài đặt.";
 "デモの後に公開されるもの" = "Công bố sau cuộc biểu tình";
-"総参加人数と、開始地点の周辺の分布の移り変わり。" = "Tổng số người tham gia và sự thay đổi phân bố quanh điểm xuất phát.";
+"参加人数と、開始地点の周辺の分布の移り変わり。" = "Số người tham gia và sự thay đổi phân bố quanh điểm xuất phát.";
 "位置を送るとき" = "Khi nào vị trí được gửi đi";
 "参加中で、アプリを開いていて、会場の中にいる間だけ地図に載ります。この分布のための位置は、約50mに丸めて保存します。" = "Bạn chỉ xuất hiện trên bản đồ khi đang tham gia, đang mở ứng dụng và ở trong khu vực tổ chức. Vị trí dùng cho phân bố này được làm tròn khoảng 50 m trước khi lưu.";
 "記録するもの" = "Thông tin được ghi lại";
@@ -49,8 +49,8 @@
 "ヒートマップ" = "Bản đồ nhiệt";
 "施設名" = "Tên địa điểm";
 "投稿" = "Đăng tin";
-"総参加人数：%@人" = "Tổng số người tham gia: %@";
-"総参加人数：集計中" = "Tổng số người tham gia: đang tổng hợp";
+"参加人数：%@人" = "Số người tham gia: %@";
+"参加人数：集計中" = "Số người tham gia: đang tổng hợp";
 "どれを開きますか？" = "Bạn muốn mở mục nào?";
 "表示" = "Đang hiện";
 "非表示" = "Đang ẩn";

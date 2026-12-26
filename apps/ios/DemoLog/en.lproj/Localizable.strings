@@ -17,7 +17,7 @@
 "同じデモの参加者が見られるもの" = "Visible to participants of the same demonstration";
 "名前、参加したデモの数、参加した時刻（5分刻み）。デモの数は設定で隠せます。" = "Your name, the number of demonstrations you have joined, and when you joined (in 5-minute steps). You can hide the number in Settings.";
 "デモの後に公開されるもの" = "Published after the demonstration";
-"総参加人数と、開始地点の周辺の分布の移り変わり。" = "The total number of participants and how the distribution around the starting point changed over time.";
+"参加人数と、開始地点の周辺の分布の移り変わり。" = "The number of participants and how the distribution around the starting point changed over time.";
 "位置を送るとき" = "When your location is sent";
 "参加中で、アプリを開いていて、会場の中にいる間だけ地図に載ります。この分布のための位置は、約50mに丸めて保存します。" = "You appear on the map only while you are participating, have the app open, and are inside the venue. Locations for this distribution are rounded to about 50 m before being stored.";
 "記録するもの" = "What is recorded";
@@ -49,8 +49,8 @@
 "ヒートマップ" = "Heatmap";
 "施設名" = "Place names";
 "投稿" = "Post";
-"総参加人数：%@人" = "Total participants: %@";
-"総参加人数：集計中" = "Total participants: counting";
+"参加人数：%@人" = "Participants: %@";
+"参加人数：集計中" = "Participants: counting";
 "どれを開きますか？" = "Which one do you want to open?";
 "表示" = "Shown";
 "非表示" = "Hidden";

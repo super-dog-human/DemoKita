@@ -15,7 +15,7 @@ struct RecordTab: View {
                         Text(item.joinedAt, format: .dateTime.year().month().day().hour().minute())
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        Text(item.total.map { tr("総参加人数：%@人", $0.formatted()) } ?? tr("総参加人数：集計中"))
+                        Text(item.total.map { tr("参加人数：%@人", $0.formatted()) } ?? tr("参加人数：集計中"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

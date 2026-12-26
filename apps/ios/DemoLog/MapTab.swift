@@ -54,7 +54,7 @@ struct MapTab: View {
                 }
                 if model.current != nil {
                     // 集計は 5 分ごとなので、最初の集計までは人数を出さない
-                    Text(model.snapshot.map { $0.total > 0 ? tr("総参加人数：%@人", $0.total.formatted()) : tr("総参加人数：集計中") } ?? tr("総参加人数：集計中"))
+                    Text(model.snapshot.map { $0.total > 0 ? tr("参加人数：%@人", $0.total.formatted()) : tr("参加人数：集計中") } ?? tr("参加人数：集計中"))
                         .font(.headline)
                         .padding(8)
                         .background(.thinMaterial, in: Capsule())

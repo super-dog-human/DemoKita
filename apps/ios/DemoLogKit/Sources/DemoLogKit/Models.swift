@@ -64,7 +64,7 @@ public struct Participation: Codable, Identifiable, Hashable, Sendable {
     public var id: String { demoId }
     /// 「参加を終わる」を押した時刻
     public var leftAt: Date?
-    /// このデモの総参加人数。開催日が終わって確定するまではない
+    /// このデモの参加人数。開催日が終わって確定するまではない
     public var total: Int?
 }
 
@@ -90,7 +90,7 @@ public struct Participant: Codable, Identifiable, Hashable, Sendable {
 public struct Snapshot: Codable, Sendable {
     public var generatedAt: Date
     public var cells: [Cell]
-    /// このデモの現在までの総参加人数
+    /// このデモの現在までの参加人数
     public var total: Int
 }
 
