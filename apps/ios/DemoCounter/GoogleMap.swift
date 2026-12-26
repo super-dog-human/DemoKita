@@ -63,7 +63,7 @@ struct GoogleMap: UIViewRepresentable {
             map.camera = GMSCameraPosition(target: here.coordinate, zoom: 15)
         }
 
-        let drawn = Drawn(cells: cells, messages: messages.map(\.id), demos: demos.map(\.id), joined: joinedIDs, language: AppLanguage.current)
+        let drawn = Drawn(cells: cells, messages: messages.map(\.id), demos: demos.map(\.id), joined: joinedIDs)
         guard drawn != coordinator.drawn else { return }
         coordinator.drawn = drawn
         map.clear()
@@ -78,15 +78,15 @@ struct GoogleMap: UIViewRepresentable {
             marker.title = "\(message.category.label): \(message.text)"
             marker.userData = message.id
             marker.groundAnchor = PinImage.messageAnchor
-            // 小さなピンなので、デモのピンより手前に置いて隠れないようにする
-            marker.zIndex = 3
+            marker.zIndex = 2
             marker.map = map
         }
         coordinator.demoMarkers = demos.map { demo in
             let marker = GMSMarker(position: demo.startPoint.coordinate)
             marker.title = tr(joinedIDs.contains(demo.id) ? "参加中のデモ: %@" : "デモ: %@", demo.title)
             marker.userData = demo.id
-            marker.zIndex = 2
+            // デモのピンは、いつもメッセージより手前に置く
+            marker.zIndex = 3
             marker.map = map
             return marker
         }
@@ -98,7 +98,6 @@ struct GoogleMap: UIViewRepresentable {
         var messages: [String]
         var demos: [String]
         var joined: Set<String>
-        var language: String
     }
 
     @MainActor final class Coordinator: NSObject, @preconcurrency GMSMapViewDelegate {

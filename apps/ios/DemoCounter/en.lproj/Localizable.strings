@@ -81,7 +81,6 @@
 "ナイトビジョン" = "Night vision";
 "言語" = "Language";
 "端末の設定に合わせる" = "Use device setting";
-"地図の地名など一部は、アプリを開き直すと切り替わります。" = "Some text, such as place names on the map, changes after you reopen the app.";
 "お問い合わせ" = "Contact us";
 "データを削除する" = "Delete my data";
 "参加履歴と投稿が削除され、元に戻せません。人数の記録は匿名で残ります。" = "Your history and posts will be deleted and cannot be restored. The participant count remains anonymously.";
@@ -102,3 +101,7 @@
 "参加すると利用できます" = "Available after you join";
 "見つかりませんでした" = "Not found";
 "通信に失敗しました（%@）" = "Communication failed (%@)";
+"言語を切り替えるため、アプリを終了します" = "The app will close to change the language";
+"終了する" = "Close";
+"キャンセル" = "Cancel";
+"終了したら、もう一度開いてください。" = "Open the app again after it closes.";

@@ -20,11 +20,6 @@ struct RootView: View {
                 tabOutdated = true
                 refreshTimelineTab()
             }
-            // 言語を変えたら、タブの文字も描き直す
-            .onValueChange(of: model.language) { _ in
-                tabOutdated = true
-                refreshTimelineTab()
-            }
             // 参加はシートの中で行うので、閉じた後にもタブの見た目を合わせる
             .onValueChange(of: model.sheetOpen) { _ in refreshTimelineTab() }
             .errorAlert(enabled: !model.sheetOpen)
