@@ -26,43 +26,47 @@ struct DemoDetail: View {
         return "開始地点から約\(away)離れています。\(Int(demo.radiusMeters))m以内で参加できます。"
     }
 
+    @ViewBuilder private var action: some View {
+        if model.isActive(demo) || (model.hasLeft(demo) && !demo.isEventDay()) {
+            // 当日の参加中は地図のピンで分かるので、文は出さない
+            if demo.isEventDay() {
+                Button { Task { await model.leave(demo) } } label: { Text("参加を終わる").frame(maxWidth: .infinity) }
+                    .buttonStyle(.bordered)
+                    .disabled(model.busy)
+            } else {
+                Label("参加しました", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+            }
+        } else {
+            Button {
+                Task { if await model.join(demo) { dismiss() } }
+            } label: {
+                Text(model.busy ? "確認しています…" : "参加する").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(model.busy || !demo.isEventDay() || !inRange)
+            .accessibilityIdentifier("join")
+        }
+    }
+
     var body: some View {
         Stack {
-            List {
-                Section {
-                    Text(demo.title).font(.title3.bold())
-                    HStack {
-                        Text("日時")
-                        Spacer()
-                        Text(period).foregroundStyle(.secondary)
-                    }
+            // 半分の高さの画面に収まるように、詰めて並べる。文字を大きくしている人のためにスクロールはできる
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(demo.title).font(.headline)
+                    Text(period).font(.subheadline).foregroundStyle(.secondary)
                     // Link はアプリ内ではなく、普段使っているブラウザで開く
                     Link("デモカレンダーで見る", destination: demo.sourceUrl.flatMap(URL.init) ?? URL(string: "https://democalendar.jp/")!)
-                }
-                Section {
-                    if model.isActive(demo) || (model.hasLeft(demo) && !demo.isEventDay()) {
-                        Label(demo.isEventDay() ? "参加中です" : "参加しました", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                        if demo.isEventDay() {
-                            Button("参加を終わる") { Task { await model.leave(demo) } }
-                                .disabled(model.busy)
-                        }
-                    } else {
-                        Button {
-                            Task { if await model.join(demo) { dismiss() } }
-                        } label: {
-                            Text(model.busy ? "確認しています…" : "参加する").frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
+                        .font(.subheadline)
+                    action
                         .controlSize(.large)
-                        .disabled(model.busy || !demo.isEventDay() || !inRange)
-                        .accessibilityIdentifier("join")
-                        // 行の枠を出さず、ボタンだけを置く
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets())
+                        .padding(.top, 6)
+                    if !model.isActive(demo), !model.hasLeft(demo) || demo.isEventDay() {
+                        Text(note).font(.footnote).foregroundStyle(.secondary)
                     }
-                } footer: {
-                    if !model.isActive(demo), !model.hasLeft(demo) || demo.isEventDay() { Text(note) }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
             }
             .navigationTitle("デモの詳細")
             .navigationBarTitleDisplayMode(.inline)

@@ -92,7 +92,8 @@ struct TimelineTab: View {
                         .foregroundStyle(message.category.color)
                         .accessibilityLabel(message.category.label)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(message.text).foregroundStyle(.primary)
+                        // 改行の多い投稿で一覧が埋まらないように、全文は詳細で読む
+                        Text(message.text).foregroundStyle(.primary).lineLimit(5)
                         // 名前が長くても時刻が離れないよう、ひと続きの文にして折り返す
                         (Text("\(message.author)　") + Text(message.postedAt, style: .time))
                         .font(.caption)
