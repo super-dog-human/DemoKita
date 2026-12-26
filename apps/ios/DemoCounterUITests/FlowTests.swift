@@ -65,10 +65,10 @@ final class FlowTests: XCTestCase {
         join.tap()
         XCTAssertTrue(join.waitForNonExistence(timeout: 20), "もう一度参加できない")
 
-        // 自分の位置（地図の中央の青い点）を押すと、投稿の画面が出る
+        // 右上の鉛筆で、投稿の画面が出る
         sleep(3)
         shot(app, "4-map")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        app.buttons["投稿"].tap()
         let field = app.descendants(matching: .any)["messageField"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10), "投稿の画面が出ない")
         sleep(1)
@@ -149,10 +149,6 @@ final class FlowTests: XCTestCase {
         let pin = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "情報: Hello")).firstMatch
         XCTAssertTrue(pin.waitForExistence(timeout: 10), "投稿のピンがない")
         pin.tap()
-        // 自分の位置と重なっているので、メッセージを開くか投稿するかを選ぶ
-        XCTAssertTrue(app.buttons["ここに投稿する"].waitForExistence(timeout: 5), "自分の位置のピンから投稿できない")
-        shot(app, "6-map-choices")
-        app.buttons["Hello World"].tap()
         XCTAssertTrue(app.buttons["削除"].waitForExistence(timeout: 5), "デモの近くのピンが押せない")
         dismissSheet(app)
 

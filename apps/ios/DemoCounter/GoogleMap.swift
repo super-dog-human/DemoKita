@@ -26,8 +26,8 @@ struct GoogleMap: UIViewRepresentable {
     var appearance: MapAppearance
     var onRegion: (MapRegion) -> Void
     var onDemo: (Demo) -> Void
-    /// 地図を押した位置にあるメッセージと、そこが自分の位置かどうか
-    var onMessages: ([Message], Bool) -> Void
+    /// 地図を押した位置にあるメッセージ
+    var onMessages: ([Message]) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -133,17 +133,11 @@ struct GoogleMap: UIViewRepresentable {
         /// 押した位置の近くにあるメッセージを集める。重なったピンはずらさず、まとめて渡して選んでもらう
         private func tapped(_ coordinate: CLLocationCoordinate2D, on map: GMSMapView) {
             let point = map.projection.point(for: coordinate)
-            func isNear(_ other: Point, within distance: CGFloat) -> Bool {
-                let p = map.projection.point(for: other.coordinate)
-                return hypot(p.x - point.x, p.y - point.y) < distance
-            }
-            // 青い点は小さいので、すぐ近くを押した場合も自分の位置とみなす
-            let mine = parent.here.map { isNear($0, within: 30) } ?? false
             let messages = parent.messages.filter {
                 let p = map.projection.point(for: $0.position.coordinate)
                 return hypot(p.x + PinImage.messageCenter.x - point.x, p.y + PinImage.messageCenter.y - point.y) < 22
             }
-            if mine || !messages.isEmpty { parent.onMessages(messages, mine) }
+            if !messages.isEmpty { parent.onMessages(messages) }
         }
 
         func mapView(_ mapView: GMSMapView, didTapMyLocation location: CLLocationCoordinate2D) {

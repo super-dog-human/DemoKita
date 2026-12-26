@@ -25,6 +25,16 @@ struct DemoDetail: View {
         return "開始地点から約\(away)離れています。\(Int(demo.radiusMeters))m以内で参加できます。"
     }
 
+    @ViewBuilder private func detail(_ label: String, _ value: String?) -> some View {
+        if let value, !value.isEmpty {
+            HStack(alignment: .firstTextBaseline) {
+                Text(label).foregroundStyle(.secondary).frame(width: 56, alignment: .leading)
+                Text(value)
+            }
+            .font(.subheadline)
+        }
+    }
+
     @ViewBuilder private var action: some View {
         if model.isActive(demo) || (model.hasLeft(demo) && !demo.isEventDay()) {
             // 当日の参加中は地図のピンで分かるので、文は出さない
@@ -54,19 +64,26 @@ struct DemoDetail: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(demo.title).font(.headline)
                     Text(period).font(.subheadline).foregroundStyle(.secondary)
-                    action
-                        .controlSize(.large)
-                        .padding(.vertical, 12)
-                    if !model.isActive(demo), !model.hasLeft(demo) || demo.isEventDay(), let note {
-                        Text(note).font(.footnote).foregroundStyle(.secondary)
-                    }
+                    detail("主催", demo.organizer)
+                    detail("開催地", demo.venue)
                     // Link はアプリ内ではなく、普段使っているブラウザで開く
                     Link("デモカレンダーで見る", destination: demo.sourceUrl.flatMap(URL.init) ?? URL(string: "https://democalendar.jp/")!)
                         .font(.subheadline)
-                        .frame(maxWidth: .infinity)
+                        .padding(.top, 4)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
+            }
+            // 主な操作は、親指が届く下の端に置く
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 8) {
+                    if !model.isActive(demo), !model.hasLeft(demo) || demo.isEventDay(), let note {
+                        Text(note).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    action.controlSize(.large)
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 12)
             }
             .navigationTitle("デモの詳細")
             .navigationBarTitleDisplayMode(.inline)

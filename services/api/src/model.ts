@@ -11,6 +11,9 @@ export interface Demo {
   startPoint: Point;
   radiusMeters: number;
   sourceUrl?: string;
+  /** 主催者と開催地の名前。表示するだけで、参加の判定には使わない */
+  organizer?: string;
+  venue?: string;
 }
 
 export interface Profile extends Item {

@@ -22,6 +22,8 @@ export function parseDemos(json: string): Demo[] {
       startPoint: { latitude, longitude },
       radiusMeters: d.radiusMeters ?? 500,
       sourceUrl: d.sourceUrl,
+      organizer: d.organizer,
+      venue: d.venue,
     };
   });
 }

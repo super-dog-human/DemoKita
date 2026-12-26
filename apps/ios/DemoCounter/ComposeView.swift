@@ -1,7 +1,7 @@
 import DemoCounterKit
 import SwiftUI
 
-/// 地図の自分の位置から開く投稿の画面
+/// 地図の右上の鉛筆から開く投稿の画面
 struct ComposeView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss

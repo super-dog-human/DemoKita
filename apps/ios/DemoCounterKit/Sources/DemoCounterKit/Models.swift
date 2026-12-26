@@ -19,6 +19,8 @@ public struct Demo: Codable, Identifiable, Hashable, Sendable {
     public var startPoint: Point
     public var radiusMeters: Double
     public var sourceUrl: String?
+    public var organizer: String?
+    public var venue: String?
 
     /// 開始地点からの距離（m）。参加できるかの目安で、判定するのはサーバー
     public func distance(to point: Point) -> Double {

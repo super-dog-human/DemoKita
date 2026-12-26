@@ -6,8 +6,8 @@ struct MapTab: View {
     @EnvironmentObject private var model: AppModel
     @State private var openedDemo: Demo?
     @State private var openedMessage: Message?
-    /// 重なったピンなど、押した場所に選べるものが複数あるとき
-    @State private var choices: Choices?
+    /// ピンが重なっていて、どれを開くか選ぶとき
+    @State private var choices: [Message]?
     @State private var choosing = false
     @State private var composing = false
     /// 広い範囲を表示しているときは、メッセージのピンを出さない
@@ -38,35 +38,39 @@ struct MapTab: View {
             if let region { showMessages(in: region) }
         }
         .safeAreaInset(edge: .top) {
-            HStack {
-                toggleButton("ヒートマップ", isOn: $showHeatmap, symbol: showHeatmap ? "person.fill" : "person", color: .blue)
-                toggleButton("施設名", isOn: settings.$shops, symbol: settings.shops ? "building.2.fill" : "building.2", color: .blue)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    toggleButton("ヒートマップ", isOn: $showHeatmap, symbol: showHeatmap ? "person.fill" : "person", color: .blue)
+                    toggleButton("施設名", isOn: settings.$shops, symbol: settings.shops ? "building.2.fill" : "building.2", color: .blue)
+                    Spacer()
+                    // 投稿できるのは参加中だけ
+                    if model.current != nil {
+                        Button { composing = true } label: { roundIcon("pencil", color: .blue) }
+                            .accessibilityLabel("投稿")
+                    }
+                }
                 if model.current != nil {
                     // 集計は 5 分ごとなので、最初の集計までは人数を出さない
                     Text(model.snapshot.map { $0.total > 0 ? "総参加人数：\($0.total.formatted())人" : "総参加人数：集計中" } ?? "総参加人数：集計中")
                         .font(.headline)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
                         .padding(8)
                         .background(.thinMaterial, in: Capsule())
                 }
-                Spacer()
             }
             .padding(.leading, 12)
             // 右上の方位磁針のボタンに重ねない
             .padding(.trailing, 72)
         }
         .confirmationDialog("どれを開きますか？", isPresented: $choosing, titleVisibility: .visible, presenting: choices) { choices in
-            ForEach(choices.messages) { message in
+            ForEach(choices) { message in
                 Button(message.text.replacingOccurrences(of: "\n", with: " ")) { openedMessage = message }
             }
-            if choices.canPost { Button("ここに投稿する") { composing = true } }
         }
         .sheet(isPresented: $composing) { ComposeView().sheetContent() }
         .sheet(item: $openedDemo) { DemoDetail(demo: $0).sheetContent() }
         .sheet(item: $openedMessage) { MessageDetail(message: $0).sheetContent() }
         .task {
-            // 位置の送信は 5 分ごとの更新に任せる。自分の位置を押したかの判定には、今の位置を使う
+            // 位置の送信は 5 分ごとの更新に任せる。地図の最初の表示には、今の位置を使う
             await model.updateLocation()
             await model.loadMessages(unlessRecent: true)
         }
@@ -75,35 +79,27 @@ struct MapTab: View {
     /// 地図の左上の、表示を切り替える丸いボタン
     private func toggleButton(_ label: String, isOn: Binding<Bool>, symbol: String, color: Color) -> some View {
         Button { isOn.wrappedValue.toggle() } label: {
-            Image(systemName: symbol)
-                .font(.title3)
-                .foregroundStyle(isOn.wrappedValue ? color : .gray)
-                .frame(width: 44, height: 44)
-                .background(.regularMaterial, in: Circle())
+            roundIcon(symbol, color: isOn.wrappedValue ? color : .gray)
         }
         .accessibilityLabel(label)
         .accessibilityValue(isOn.wrappedValue ? "表示" : "非表示")
     }
 
-    /// 押した場所にメッセージがあれば開く。自分の位置なら投稿できる
-    private func open(_ messages: [Message], mine: Bool) {
-        let canPost = mine && model.current != nil
-        if messages.isEmpty {
-            compose()
-        } else if messages.count == 1, !canPost {
-            openedMessage = messages[0]
-        } else {
-            choices = Choices(messages: messages, canPost: canPost)
-            choosing = true
-        }
+    private func roundIcon(_ symbol: String, color: Color) -> some View {
+        Image(systemName: symbol)
+            .font(.title3)
+            .foregroundStyle(color)
+            .frame(width: 44, height: 44)
+            .background(.regularMaterial, in: Circle())
     }
 
-    /// 自分の位置を押したら投稿する。投稿できるのは参加中だけ
-    private func compose() {
-        if model.current == nil {
-            model.errorMessage = "デモに参加すると投稿できます。"
+    /// 押した場所のメッセージを開く。重なっていれば選んでもらう
+    private func open(_ messages: [Message]) {
+        if messages.count == 1 {
+            openedMessage = messages[0]
         } else {
-            composing = true
+            choices = messages
+            choosing = true
         }
     }
 
@@ -131,11 +127,6 @@ struct MapTab: View {
         model.visibleDemoIDs = ids
         Task { await model.loadMessages() }
     }
-}
-
-private struct Choices {
-    var messages: [Message]
-    var canPost: Bool
 }
 
 extension Point {

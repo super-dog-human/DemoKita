@@ -654,6 +654,8 @@ components:
         startPoint: { $ref: "#/components/schemas/Point" }
         radiusMeters: { type: integer, default: 500 }
         sourceUrl: { type: string, format: uri }
+        organizer: { type: string, description: 主催者の名前 }
+        venue: { type: string, description: 開催地の名前 }
     Participation:
       type: object
       required: [demoId, title, joinedAt]
