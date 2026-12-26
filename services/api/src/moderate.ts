@@ -1,11 +1,10 @@
 // 使い方:
-//   TABLE_NAME=demolog-prod npm run moderate -- restrict <demoId> <messageId>
-//   TABLE_NAME=demolog-prod npm run moderate -- release <accountId>
-import { required } from "./lambda-common.ts";
+//   GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run moderate -- restrict <demoId> <messageId>
+//   GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run moderate -- release <accountId>
 import { authorOf, setRestricted } from "./moderation.ts";
-import { DynamoStore } from "./store-dynamo.ts";
+import { FirestoreStore } from "./store-firestore.ts";
 
-const store = new DynamoStore(required("TABLE_NAME"));
+const store = new FirestoreStore();
 const [command, ...args] = process.argv.slice(2);
 
 if (command === "restrict" && args.length === 2) {

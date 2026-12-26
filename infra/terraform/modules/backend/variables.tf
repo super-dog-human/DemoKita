@@ -1,49 +1,48 @@
 variable "env" {
-  description = "環境名（dev, prod）"
+  description = "環境名（staging, production）"
   type        = string
-}
-
-variable "log_lock_mode" {
-  description = "認証ログの Object Lock モード。COMPLIANCE は保持期間中だれも削除できない"
-  type        = string
-  default     = "GOVERNANCE"
 
   validation {
-    condition     = contains(["GOVERNANCE", "COMPLIANCE"], var.log_lock_mode)
-    error_message = "GOVERNANCE か COMPLIANCE を指定してください。"
+    condition     = contains(["staging", "production"], var.env)
+    error_message = "staging か production を指定してください。"
   }
 }
 
+variable "project_id" {
+  description = "環境ごとに分けた Google Cloud プロジェクト"
+  type        = string
+}
+
+variable "region" {
+  type    = string
+  default = "asia-northeast1"
+}
+
+variable "report_email" {
+  description = "通報の通知先。リポジトリに残さないため、terraform.tfvars に書く"
+  type        = string
+}
+
 variable "log_retention_days" {
-  description = "認証ログの保持日数"
+  description = "認証ログの保持日数。この間は上書きも削除もできない"
   type        = number
 }
 
-variable "throttle_rate_limit" {
-  description = "API 全体の定常リクエスト数（毎秒）"
+variable "log_retention_locked" {
+  description = "true にすると保持の設定を短くも外しもできなくなる。元に戻せない"
+  type        = bool
+  default     = false
+}
+
+variable "max_instances" {
+  description = "API の同時起動数の上限。想定外の呼び出しで費用が膨らまないようにする"
   type        = number
-}
-
-variable "throttle_burst_limit" {
-  description = "API 全体のバースト上限"
-  type        = number
-}
-
-variable "api_domain_name" {
-  description = "API の独自ドメイン。null なら作らない"
-  type        = string
-  default     = null
-}
-
-variable "dns_zone_name" {
-  description = "api_domain_name を登録する Route 53 ホストゾーン"
-  type        = string
-  default     = "demolog.jp"
 }
 
 variable "apple_team_id" {
-  description = "Apple Developer のチーム ID。App Attest には有料の Apple Developer Program が必要"
+  description = "Apple Developer のチーム ID。空なら App Attest と DeviceCheck を使わない（staging だけ）"
   type        = string
+  default     = ""
 }
 
 variable "apple_bundle_id" {
@@ -51,12 +50,8 @@ variable "apple_bundle_id" {
   default = "jp.demolog.app"
 }
 
-variable "apple_environment" {
-  description = "App Attest と DeviceCheck の環境（development, production）"
-  type        = string
-}
-
 variable "devicecheck_key_id" {
-  description = "DeviceCheck 用の鍵の ID（秘密鍵の中身は SSM に登録する）"
+  description = "DeviceCheck 用の鍵の ID。空なら使わない（staging だけ）。秘密鍵の中身は Secret Manager に登録する"
   type        = string
+  default     = ""
 }

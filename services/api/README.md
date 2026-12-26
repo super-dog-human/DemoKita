@@ -6,12 +6,19 @@ API 定義は [`api/openapi.yaml`](../../api/openapi.yaml)。
 npm ci
 npm test          # App Attest の検証は Apple 公開のサンプルで確かめる
 npm run typecheck
-npm run build     # Lambda 用。terraform の前に実行する
+npm run build     # クラウドに渡すソースを作る。terraform の前に実行する
+```
+
+Firestore 版の保存先は、エミュレータで同じテストを流して確かめる（Java 21 が必要）。
+
+```sh
+gcloud emulators firestore start --host-port=127.0.0.1:8686
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8686 GOOGLE_CLOUD_PROJECT=demo-test npm test   # 別の端末で
 ```
 
 ## ローカルで動かす
 
-AWS なしで動く。データはメモリに置き、終了すると消える。
+クラウドなしで動く。データはメモリに置き、終了すると消える。
 
 ```sh
 DEMOS=demos.example.json npm run dev                                   # この Mac だけ
@@ -19,15 +26,15 @@ HOST=0.0.0.0 ALLOW_SIMULATED=1 DEMOS=demos.json npm run dev            # 同じ 
 ```
 
 ローカルサーバーは端末が本物かを確かめない（`dev` 方式）。インターネットに公開しないこと。
-Lambda のコードには `dev` 方式は含まれない。
+クラウドでは、合言葉で守った staging だけが `dev` 方式を受け付ける。
 
 ## 通報への対応
 
-通報は SNS で届く。投稿者を制限するには、通知にある `demoId` と `messageId` を指定する。
+通報はメール（Cloud Monitoring のアラート）で届き、内容はログの `jsonPayload.message` にある。投稿者を制限するには、通知にある `demoId` と `messageId` を指定する。
 
 ```sh
-TABLE_NAME=demolog-prod npm run moderate -- restrict <demoId> <messageId>
-TABLE_NAME=demolog-prod npm run moderate -- release <accountId>   # 解除
+GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run moderate -- restrict <demoId> <messageId>
+GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run moderate -- release <accountId>   # 解除
 ```
 
 制限された人には知らせない。投稿は本人にだけ見え、参加者の一覧では名前が初期値になる。参加人数には数える。
@@ -36,7 +43,7 @@ TABLE_NAME=demolog-prod npm run moderate -- release <accountId>   # 解除
 ## デモの登録
 
 ```sh
-TABLE_NAME=demolog-dev npm run import-demos -- demos.json
+GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run import-demos -- demos.json
 ```
 
 形式は [`demos.example.json`](demos.example.json) を参照。

@@ -8,6 +8,9 @@ API_BASE_URL[config=Release] = https:/$()/api.demolog.jp/v1
 ATTESTATION = dev
 CODE_SIGN_ENTITLEMENTS[config=Release] = DemoLog.entitlements
 
+// staging を使うときの合言葉。Local.xcconfig に DEV_ACCESS_KEY[config=Debug] として書く
+DEV_ACCESS_KEY =
+
 // Google Maps の API キー。各自のキーを Local.xcconfig に書く
 GOOGLE_MAPS_API_KEY =
 

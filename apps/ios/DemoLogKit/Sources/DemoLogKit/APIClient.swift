@@ -45,11 +45,14 @@ public actor APIClient {
     private let store: SecretStore
     private let synced: SecretStore
     private let session: URLSession
+    /// staging を使うための合言葉。production と Release ビルドでは使わない
+    private let devAccessKey: String?
     private let appVersion: String
     private var token: Token?
     private var signingIn: Task<Token, Error>?
 
-    public init(baseURL: URL, attestor: Attestor, store: SecretStore, synced: SecretStore, appVersion: String, session: URLSession = .shared) {
+    public init(baseURL: URL, attestor: Attestor, store: SecretStore, synced: SecretStore, appVersion: String, devAccessKey: String? = nil, session: URLSession = .shared) {
+        self.devAccessKey = devAccessKey
         self.baseURL = baseURL
         self.attestor = attestor
         self.store = store
@@ -339,6 +342,7 @@ public actor APIClient {
         request.httpBody = body
         request.setValue("ios", forHTTPHeaderField: "X-Platform")
         request.setValue(appVersion, forHTTPHeaderField: "X-App-Version")
+        if let devAccessKey { request.setValue(devAccessKey, forHTTPHeaderField: "X-Dev-Access-Key") }
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let proof { request.setValue(proof, forHTTPHeaderField: "X-Integrity-Proof") }

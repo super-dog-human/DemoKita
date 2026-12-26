@@ -14,11 +14,20 @@ APP_BUNDLE_ID = （例: com.example.demolog.dev）
 API_BASE_URL[config=Debug][sdk=iphoneos*] = http:/$()/（Mac の名前）.local:8787/v1
 ```
 
+## staging につなぐ
+
+`Local.xcconfig` に、staging の URL と合言葉を書く。合言葉は Debug ビルドだけが送る。
+
+```
+API_BASE_URL[config=Debug] = https:/$()/（terraform output の api_url のホスト）/v1
+DEV_ACCESS_KEY[config=Debug] = （demolog-dev-access-key に登録した値）
+```
+
 ## 署名方式
 
 | 構成 | 方式 | 条件 |
 | --- | --- | --- |
-| Debug | `dev`（端末内の鍵の署名のみ） | ローカル開発サーバー専用。本番の API は受け付けない |
+| Debug | `dev`（端末内の鍵の署名のみ） | ローカル開発サーバーと staging 用。production は受け付けない |
 | Release | App Attest + DeviceCheck | 有料の Apple Developer Program が必要 |
 
 ## テスト

@@ -9,10 +9,18 @@ import { saveDemo } from "../src/model.ts";
 import { authorOf, setRestricted } from "../src/moderation.ts";
 import { MemoryObjects } from "../src/objects.ts";
 import { handle } from "../src/router.ts";
-import { MemoryStore } from "../src/store.ts";
+import { MemoryStore, type Store } from "../src/store.ts";
+import { FirestoreStore } from "../src/store-firestore.ts";
 
 const PLACE = { latitude: 35.6759, longitude: 139.7448 };
 const NOON = Date.parse("2027-03-07T12:00:00+09:00");
+
+// FIRESTORE_EMULATOR_HOST があれば、同じテストを Firestore エミュレータに対して行う
+let stores = 0;
+const newStore = (now: () => number): Store =>
+  process.env.FIRESTORE_EMULATOR_HOST
+    ? new FirestoreStore({ root: `test-${process.pid}-${Date.now()}-${++stores}`, now })
+    : new MemoryStore(now);
 
 function setup(devices?: DeviceRegistry) {
   const clock = { now: NOON };
@@ -20,7 +28,7 @@ function setup(devices?: DeviceRegistry) {
   const logs = new MemoryObjects();
   const heatmap = new MemoryObjects();
   const ctx: Context = {
-    store: new MemoryStore(() => clock.now),
+    store: newStore(() => clock.now),
     logs,
     heatmap,
     verifiers: [devVerifier()],

@@ -1,4 +1,4 @@
-// DynamoDB の単一テーブルと同じ形の保存先。テストとローカル開発ではメモリ実装を使う
+// pk と sk で引く 1 件ずつの保存先。テストとローカル開発ではメモリ実装を使う
 export interface Item {
   pk: string;
   sk: string;

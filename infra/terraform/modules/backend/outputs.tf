@@ -1,15 +1,7 @@
-output "api_endpoint" {
-  value = aws_apigatewayv2_api.this.api_endpoint
-}
-
-output "report_topic_arn" {
-  value = aws_sns_topic.reports.arn
-}
-
-output "table_name" {
-  value = aws_dynamodb_table.app.name
+output "api_url" {
+  value = google_cloudfunctions2_function.this["api"].service_config[0].uri
 }
 
 output "log_bucket" {
-  value = aws_s3_bucket.logs.bucket
+  value = google_storage_bucket.logs.name
 }

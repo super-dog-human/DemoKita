@@ -10,45 +10,56 @@ Design Doc: https://claude.ai/artifact/ELxWYRGJVCUvy1pPtJpmFs
 | --- | --- |
 | `apps/ios/` | iOS アプリ（SwiftUI）。Android 版・Web 版は `apps/android/`、`apps/web/` に追加する |
 | `api/openapi.yaml` | API 定義。全クライアントとサーバーの正 |
-| `services/api/` | Lambda のコード。全クライアントで共有する |
-| `infra/terraform/` | AWS のリソース定義 |
+| `services/api/` | Cloud Run functions のコード。全クライアントで共有する |
+| `infra/terraform/` | Google Cloud のリソース定義 |
 
 ## インフラ
 
-Terraform 1.10 以上が必要。環境は `envs/dev` と `envs/prod` に分ける。
+Google Cloud を使う。Terraform 1.10 以上と `gcloud` が必要。
+
+| 環境 | 用途 | 認証 |
+| --- | --- | --- |
+| `envs/staging` | 開発用。実際の参加者のデータは入れない | 合言葉を知る人だけ。開発用の `dev` 方式とシミュレートされた位置を受け付ける |
+| `envs/production` | 公開用 | App Attest と DeviceCheck だけ |
+
+環境ごとに Google Cloud のプロジェクトを分ける。
 
 ### 事前準備（環境ごとに1回、手動）
 
-1. state を保存する S3 バケットを作る（バージョニング有効）
-2. `backend.hcl.example` を `backend.hcl` にコピーしてバケット名を書く
-3. SSM Parameter Store に SecureString を登録する（値を state に残さないため、Terraform では作らない）
-   - `/demolog/<env>/session-token-key` : セッショントークンの署名鍵
-   - `/demolog/<env>/devicecheck-key` : DeviceCheck 用の秘密鍵（.p8 の中身）
+```sh
+gcloud auth login
+gcloud auth application-default login
+P=<プロジェクトID>
+gcloud services enable secretmanager.googleapis.com storage.googleapis.com cloudresourcemanager.googleapis.com serviceusage.googleapis.com --project $P
 
-### 独自ドメイン（任意）
+# Terraform の state を置くバケット
+gcloud storage buckets create gs://$P-tfstate --project $P --location asia-northeast1 --uniform-bucket-level-access --public-access-prevention
+gcloud storage buckets update gs://$P-tfstate --versioning
 
-`demolog.jp` を取得し、Route 53 にホストゾーンを作ってから、各環境の `main.tf` の `api_domain_name` を有効にする。
+# 秘密の値（state に残さないため、Terraform では作らない）
+openssl rand -base64 48 | tr -d '\n' | gcloud secrets create demolog-session-token-key --project $P --data-file=-
+openssl rand -base64 32 | tr -d '\n' | gcloud secrets create demolog-dev-access-key --project $P --data-file=-   # staging だけ
+# DeviceCheck の鍵（production。チーム ID と鍵の ID は terraform.tfvars に書く）
+gcloud secrets create demolog-devicecheck-key --project $P --data-file=AuthKey_XXXXXXXXXX.p8
+```
+
+`backend.hcl.example` を `backend.hcl`、`terraform.tfvars.example` を `terraform.tfvars` にコピーして値を書く。
 
 ### 適用
 
-`terraform.tfvars.example` を `terraform.tfvars` にコピーして値を書いてから実行する。
-
 ```sh
 (cd services/api && npm ci && npm run build)
-cd infra/terraform/envs/dev
+cd infra/terraform/envs/staging
 terraform init -backend-config=backend.hcl
 terraform plan
 terraform apply
 ```
 
-### 適用後（環境ごとに1回、手動）
-
-通報の通知先を、SNS トピック `demolog-<env>-reports` に購読登録する（メールの場合は確認メールの承認が必要）。
-
 ### 注意
 
-認証ログのバケットは S3 Object Lock を使う。初期設定は `GOVERNANCE`（権限があれば解除できる）。
-`COMPLIANCE` に変えると、保持期間が過ぎるまで root ユーザーでもオブジェクトを削除できない。
+- 認証ログのバケットは保持期間を設定していて、その間は上書きも削除もできない。`log_retention_locked` を true にすると、設定を短くも外しもできなくなる（元に戻せない）。
+- 送信元 IP を残さないため、Cloud Run のリクエストログは保存しない。
+- 独自ドメイン（`api.demolog.jp`）の割り当ては、まだ定義していない。
 
 ## ライセンス
 

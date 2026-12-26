@@ -1,12 +1,24 @@
-data "aws_caller_identity" "current" {}
-data "aws_region" "current" {}
-data "aws_partition" "current" {}
-
 locals {
-  name = "demolog-${var.env}"
-  ssm_parameter_arn = join(":", [
-    "arn", data.aws_partition.current.partition, "ssm",
-    data.aws_region.current.region, data.aws_caller_identity.current.account_id,
-    "parameter/demolog/${var.env}/*",
-  ])
+  name    = "demolog"
+  staging = var.env == "staging"
+
+  services = [
+    "artifactregistry", "cloudbuild", "cloudfunctions", "cloudscheduler", "firestore",
+    "iam", "logging", "monitoring", "run", "secretmanager", "storage",
+  ]
+
+  # 秘密の値は手で登録する（state に残さないため）。staging だけ開発用の合言葉を使う
+  secrets = merge(
+    { SESSION_TOKEN_KEY = "demolog-session-token-key" },
+    local.staging ? { DEV_ACCESS_KEY = "demolog-dev-access-key" } : {},
+    var.devicecheck_key_id == "" ? {} : { DEVICECHECK_KEY = "demolog-devicecheck-key" },
+  )
+}
+
+resource "google_project_service" "this" {
+  for_each = toset(local.services)
+
+  project            = var.project_id
+  service            = "${each.value}.googleapis.com"
+  disable_on_destroy = false
 }

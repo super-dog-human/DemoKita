@@ -60,12 +60,15 @@ final class AppModel: ObservableObject {
         let store = KeychainStore(service: Bundle.main.bundleIdentifier!)
         #if DEBUG
         let attestor: Attestor = info["Attestation"] as? String == "appattest" ? AppAttestor() : DevAttestor(store: store)
+        let devAccessKey = (info["DevAccessKey"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         #else
         let attestor: Attestor = AppAttestor()
+        let devAccessKey: String? = nil
         #endif
         api = APIClient(baseURL: base, attestor: attestor, store: store,
                         synced: KeychainStore(service: Bundle.main.bundleIdentifier!, synchronizable: true),
-                        appVersion: info["CFBundleShortVersionString"] as? String ?? "0")
+                        appVersion: info["CFBundleShortVersionString"] as? String ?? "0",
+                        devAccessKey: devAccessKey)
         demos = UserDefaults.standard.data(forKey: Self.demosKey)
             .flatMap { try? JSONDecoder().decode([Demo].self, from: $0) } ?? []
     }

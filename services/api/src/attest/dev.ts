@@ -1,6 +1,6 @@
-// ローカル開発専用。App Attest が使えない環境（無料の開発者アカウント、シミュレータ）向けに、
+// 開発専用。App Attest が使えない環境（無料の開発者アカウント、シミュレータ）向けに、
 // 端末内の P-256 鍵の署名だけを確かめる。端末やアプリが本物かは一切確かめない。
-// Lambda の入口（lambda-api.ts）からは読み込まないこと。
+// 使うのは、ローカル開発サーバーと、合言葉で守った staging だけ（environment.ts）。
 import { createHash, createPublicKey, verify } from "node:crypto";
 import { ApiError } from "../errors.ts";
 import type { Verifier } from "./types.ts";

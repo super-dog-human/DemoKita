@@ -1,4 +1,4 @@
-/** S3 のバケット 1 つ分。テストとローカル開発ではメモリ実装を使う */
+/** バケット 1 つ分。テストとローカル開発ではメモリ実装を使う */
 export interface ObjectStore {
   /** 同じキーがあれば書かずに false */
   create(key: string, body: string): Promise<boolean>;
