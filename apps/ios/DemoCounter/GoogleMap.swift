@@ -26,8 +26,8 @@ struct GoogleMap: UIViewRepresentable {
     var appearance: MapAppearance
     var onRegion: (MapRegion) -> Void
     var onDemo: (Demo) -> Void
-    var onMessage: (Message) -> Void
-    var onMyLocation: () -> Void
+    /// 地図を押した位置にあるメッセージと、そこが自分の位置かどうか
+    var onMessages: ([Message], Bool) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -67,7 +67,6 @@ struct GoogleMap: UIViewRepresentable {
         guard drawn != coordinator.drawn else { return }
         coordinator.drawn = drawn
         map.clear()
-        coordinator.messageMarkers = []
         coordinator.demoMarkers = []
 
         if !cells.isEmpty {
@@ -78,11 +77,11 @@ struct GoogleMap: UIViewRepresentable {
             marker.icon = PinImage.message(message.category)
             marker.title = "\(message.category.label): \(message.text)"
             marker.userData = message.id
-            marker.zIndex = 1
+            marker.groundAnchor = CGPoint(x: 0.5, y: 0.5)
+            // 小さな点なので、デモのピンより手前に置いて隠れないようにする
+            marker.zIndex = 3
             marker.map = map
-            coordinator.messageMarkers.append(marker)
         }
-        // デモのピンは手前に置いて、メッセージに隠れないようにする
         coordinator.demoMarkers = demos.map { demo in
             let marker = GMSMarker(position: demo.startPoint.coordinate)
             marker.title = "\(joinedIDs.contains(demo.id) ? "参加中の" : "")デモ: \(demo.title)"
@@ -92,7 +91,6 @@ struct GoogleMap: UIViewRepresentable {
             return marker
         }
         coordinator.styleDemos(on: map)
-        coordinator.spreadMessages(on: map)
     }
 
     struct Drawn: Equatable {
@@ -107,15 +105,11 @@ struct GoogleMap: UIViewRepresentable {
         var drawn: Drawn?
         var appearance: MapAppearance?
         var centered = false
-        var messageMarkers: [GMSMarker] = []
         var demoMarkers: [GMSMarker] = []
-        /// 地図を引いているときは、デモ名を出さない
-        private var titled = true
-
         /// 縮尺に合わせて、デモ名の有無を切り替える。ピンの大きさは変えない
         func styleDemos(on map: GMSMapView) {
             // 起動直後の縮尺（15）から、およそ 2 倍より広く引いたら名前を消す
-            titled = map.camera.zoom >= 14
+            let titled = map.camera.zoom >= 14
             for marker in demoMarkers {
                 guard let demo = parent.demos.first(where: { $0.id == marker.userData as? String }) else { continue }
                 let icon = PinImage.demo(title: titled ? demo.title : nil, joined: parent.joinedIDs.contains(demo.id))
@@ -126,42 +120,8 @@ struct GoogleMap: UIViewRepresentable {
 
         init(_ parent: GoogleMap) { self.parent = parent }
 
-        /// メッセージのピンが、デモのピンやほかのメッセージに重なるときは、画面上で横にずらす。
-        /// 地図上の位置は変えず、アイコンの置き方だけを変える
-        func spreadMessages(on map: GMSMapView) {
-            // デモのピン（四角と、拡大しているときは名前）が占める範囲
-            let demoAreas = parent.demos.map { demo in
-                let point = map.projection.point(for: demo.startPoint.coordinate)
-                return CGRect(x: point.x - (titled ? 34 : 21), y: point.y - PinImage.anchorHeight,
-                              width: titled ? 68 : 42, height: PinImage.anchorHeight + (titled ? 22 : 0))
-            }
-            // 自分の位置は押して投稿するので、ピンで隠さない
-            var placed: [CGPoint] = parent.here.map { [map.projection.point(for: $0.coordinate)] } ?? []
-            func isFree(_ p: CGPoint) -> Bool {
-                !demoAreas.contains { $0.insetBy(dx: -15, dy: -15).contains(p) }
-                    && !placed.contains { hypot($0.x - p.x, $0.y - p.y) < 30 }
-            }
-            for marker in messageMarkers {
-                let origin = map.projection.point(for: marker.position)
-                // 近い順に、空いている場所を探す
-                let candidates = [origin] + stride(from: 16.0, through: 160, by: 16).flatMap { radius in
-                    (0..<12).map { step in
-                        let angle = Double(step) * .pi / 6
-                        return CGPoint(x: origin.x + radius * cos(angle), y: origin.y + radius * sin(angle))
-                    }
-                }
-                let spot = candidates.first(where: isFree) ?? origin
-                placed.append(spot)
-                let size = marker.icon?.size ?? CGSize(width: 38, height: 38)
-                marker.groundAnchor = CGPoint(x: 0.5 - (spot.x - origin.x) / size.width,
-                                              y: 0.5 - (spot.y - origin.y) / size.height)
-            }
-        }
-
         func mapView(_ mapView: GMSMapView, idleAt position: GMSCameraPosition) {
-            // 縮尺や向きが変わると重なり方も変わる
             styleDemos(on: mapView)
-            spreadMessages(on: mapView)
             let bounds = GMSCoordinateBounds(region: mapView.projection.visibleRegion())
             parent.onRegion(MapRegion(
                 center: Point(latitude: position.target.latitude, longitude: position.target.longitude),
@@ -170,24 +130,32 @@ struct GoogleMap: UIViewRepresentable {
             ))
         }
 
-        func mapView(_ mapView: GMSMapView, didTapMyLocation location: CLLocationCoordinate2D) {
-            parent.onMyLocation()
+        /// 押した位置の近くにあるメッセージを集める。重なったピンはずらさず、まとめて渡して選んでもらう
+        private func tapped(_ coordinate: CLLocationCoordinate2D, on map: GMSMapView) {
+            let point = map.projection.point(for: coordinate)
+            func isNear(_ other: Point, within distance: CGFloat) -> Bool {
+                let p = map.projection.point(for: other.coordinate)
+                return hypot(p.x - point.x, p.y - point.y) < distance
+            }
+            // 青い点は小さいので、すぐ近くを押した場合も自分の位置とみなす
+            let mine = parent.here.map { isNear($0, within: 30) } ?? false
+            let messages = parent.messages.filter { isNear($0.position, within: 22) }
+            if mine || !messages.isEmpty { parent.onMessages(messages, mine) }
         }
 
-        /// 青い点は小さいので、すぐ近くを押した場合も自分の位置とみなす
+        func mapView(_ mapView: GMSMapView, didTapMyLocation location: CLLocationCoordinate2D) {
+            tapped(location, on: mapView)
+        }
+
         func mapView(_ mapView: GMSMapView, didTapAt coordinate: CLLocationCoordinate2D) {
-            guard let here = parent.here else { return }
-            let mine = mapView.projection.point(for: here.coordinate)
-            let tapped = mapView.projection.point(for: coordinate)
-            if hypot(mine.x - tapped.x, mine.y - tapped.y) < 30 { parent.onMyLocation() }
+            tapped(coordinate, on: mapView)
         }
 
         func mapView(_ mapView: GMSMapView, didTap marker: GMSMarker) -> Bool {
-            let id = marker.userData as? String
-            if let demo = parent.demos.first(where: { $0.id == id }) {
+            if let demo = parent.demos.first(where: { $0.id == marker.userData as? String }) {
                 parent.onDemo(demo)
-            } else if let message = parent.messages.first(where: { $0.id == id }) {
-                parent.onMessage(message)
+            } else {
+                tapped(marker.position, on: mapView)
             }
             // 吹き出しは出さず、詳細の画面を開く
             return true
@@ -226,17 +194,25 @@ enum PinImage {
         }
     }
 
-    /// メッセージは小さな丸。見た目より広く押せるように、余白を付ける
+    /// メッセージは小さな丸。緊急は赤の塗りつぶし、情報は青の輪にして、現在地の青い点と区別する。
+    /// 見た目より広く押せるように、余白を付ける
     static func message(_ category: MessageCategory) -> UIImage {
-        UIGraphicsImageRenderer(size: CGSize(width: 38, height: 38)).image { _ in
-            let circle = CGRect(x: 6, y: 6, width: 26, height: 26)
-            let shape = UIBezierPath(ovalIn: circle)
-            UIColor(category.color).setFill()
-            shape.fill()
+        UIGraphicsImageRenderer(size: CGSize(width: 28, height: 28)).image { _ in
+            let urgent = category == .urgent
+            let circle = CGRect(x: 6, y: 6, width: 16, height: 16)
+            (urgent ? UIColor(category.color) : .white).setFill()
+            UIBezierPath(ovalIn: circle).fill()
+            // 情報の輪は内側に太く描き、外側は白で縁取る
+            if !urgent {
+                let ring = UIBezierPath(ovalIn: circle.insetBy(dx: 3, dy: 3))
+                UIColor(category.color).setStroke()
+                ring.lineWidth = 4
+                ring.stroke()
+            }
+            let edge = UIBezierPath(ovalIn: circle)
             UIColor.white.setStroke()
-            shape.lineWidth = 1.5
-            shape.stroke()
-            draw(category == .urgent ? "exclamationmark" : "info", size: 12, at: circle)
+            edge.lineWidth = 2
+            edge.stroke()
         }
     }
 

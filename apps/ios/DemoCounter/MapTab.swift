@@ -6,6 +6,9 @@ struct MapTab: View {
     @EnvironmentObject private var model: AppModel
     @State private var openedDemo: Demo?
     @State private var openedMessage: Message?
+    /// 重なったピンなど、押した場所に選べるものが複数あるとき
+    @State private var choices: Choices?
+    @State private var choosing = false
     @State private var composing = false
     /// 広い範囲を表示しているときは、メッセージのピンを出さない
     @State private var zoomedIn = false
@@ -24,8 +27,7 @@ struct MapTab: View {
                 GoogleMap(
                     cells: showHeatmap ? model.heatmap : [], messages: pins, demos: model.today,
                     joinedIDs: model.activeIDs, here: model.here, appearance: settings.appearance,
-                    onRegion: showMessages, onDemo: { openedDemo = $0 }, onMessage: { openedMessage = $0 },
-                    onMyLocation: compose
+                    onRegion: showMessages, onDemo: { openedDemo = $0 }, onMessages: open
                 )
                 .ignoresSafeArea()
             } else {
@@ -54,6 +56,12 @@ struct MapTab: View {
             // 右上の方位磁針のボタンに重ねない
             .padding(.trailing, 72)
         }
+        .confirmationDialog("どれを開きますか？", isPresented: $choosing, titleVisibility: .visible, presenting: choices) { choices in
+            ForEach(choices.messages) { message in
+                Button(message.text.replacingOccurrences(of: "\n", with: " ")) { openedMessage = message }
+            }
+            if choices.canPost { Button("ここに投稿する") { composing = true } }
+        }
         .sheet(isPresented: $composing) { ComposeView().sheetContent() }
         .sheet(item: $openedDemo) { DemoDetail(demo: $0).sheetContent() }
         .sheet(item: $openedMessage) { MessageDetail(message: $0).sheetContent() }
@@ -74,6 +82,19 @@ struct MapTab: View {
         }
         .accessibilityLabel(label)
         .accessibilityValue(isOn.wrappedValue ? "表示" : "非表示")
+    }
+
+    /// 押した場所にメッセージがあれば開く。自分の位置なら投稿できる
+    private func open(_ messages: [Message], mine: Bool) {
+        let canPost = mine && model.current != nil
+        if messages.isEmpty {
+            compose()
+        } else if messages.count == 1, !canPost {
+            openedMessage = messages[0]
+        } else {
+            choices = Choices(messages: messages, canPost: canPost)
+            choosing = true
+        }
     }
 
     /// 自分の位置を押したら投稿する。投稿できるのは参加中だけ
@@ -109,6 +130,11 @@ struct MapTab: View {
         model.visibleDemoIDs = ids
         Task { await model.loadMessages() }
     }
+}
+
+private struct Choices {
+    var messages: [Message]
+    var canPost: Bool
 }
 
 extension Point {

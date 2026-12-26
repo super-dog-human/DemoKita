@@ -121,10 +121,14 @@ final class FlowTests: XCTestCase {
         shot(app, "6-map-noshops")
         XCTAssertEqual(app.buttons["施設名"].value as? String, "非表示")
         app.buttons["施設名"].tap()
-        // 自分の投稿（デモと同じ場所）のピンも、ずれて押せる
+        // 自分の投稿のピンは、ずらさずに押せる
         let pin = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "情報: Hello")).firstMatch
         XCTAssertTrue(pin.waitForExistence(timeout: 10), "投稿のピンがない")
         pin.tap()
+        // 自分の位置と重なっているので、メッセージを開くか投稿するかを選ぶ
+        XCTAssertTrue(app.buttons["ここに投稿する"].waitForExistence(timeout: 5), "自分の位置のピンから投稿できない")
+        shot(app, "6-map-choices")
+        app.buttons["Hello World"].tap()
         XCTAssertTrue(app.buttons["その他"].waitForExistence(timeout: 5), "デモの近くのピンが押せない")
         dismissSheet(app)
 
