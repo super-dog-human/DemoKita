@@ -29,7 +29,7 @@ struct DemoDetail: View {
         if model.isActive(demo) || (model.hasLeft(demo) && !demo.isEventDay()) {
             // 当日の参加中は地図のピンで分かるので、文は出さない
             if demo.isEventDay() {
-                Button { Task { await model.leave(demo) } } label: { Text("参加を終わる").frame(maxWidth: .infinity) }
+                Button { Task { if await model.leave(demo) { dismiss() } } } label: { Text("参加を終わる").frame(maxWidth: .infinity) }
                     .buttonStyle(.bordered)
                     .disabled(model.busy)
             } else {

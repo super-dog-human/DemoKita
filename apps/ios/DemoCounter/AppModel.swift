@@ -283,16 +283,20 @@ final class AppModel: ObservableObject {
         return sent
     }
 
-    func leave(_ demo: Demo) async {
-        await perform {
+    func leave(_ demo: Demo) async -> Bool {
+        let left = await perform {
             busy = true
             defer { busy = false }
             try await api.leave(demoId: demo.id)
             history = try await api.history()
         }
         clearTimeline()
-        await sendPing()
-        await loadMessages()
+        // 詳細の画面はすぐ閉じたいので、地図の更新は待たせない
+        Task {
+            await sendPing()
+            await loadMessages()
+        }
+        return left
     }
 
     func delete(_ message: Message) async {
