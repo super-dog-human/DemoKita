@@ -6,6 +6,9 @@ struct RootView: View {
     @EnvironmentObject private var model: AppModel
     @State private var page = Page.map
 
+    /// タブの見た目を描き直す必要がある
+    @State private var tabOutdated = false
+
     private var joined: Bool { model.current != nil }
 
     var body: some View {
@@ -13,6 +16,7 @@ struct RootView: View {
             // 参加していない状態になったら、使えないタブから移る
             .onValueChange(of: joined) { joined in
                 if !joined, page == .timeline { page = .map }
+                tabOutdated = true
                 refreshTimelineTab()
             }
             // 参加はシートの中で行うので、閉じた後にもタブの見た目を合わせる
@@ -22,6 +26,9 @@ struct RootView: View {
 
     /// iOS 27 では、無効の指定を変えてもタブの見た目が変わらないことがある
     private func refreshTimelineTab() {
+        // 描き直すとタブが一瞬動くので、参加の状態が変わったときだけにする
+        guard tabOutdated else { return }
+        if !model.sheetOpen { tabOutdated = false }
         Task { setTimelineTab(enabled: model.current != nil) }
     }
 

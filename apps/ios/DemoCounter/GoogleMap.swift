@@ -194,25 +194,15 @@ enum PinImage {
         }
     }
 
-    /// メッセージは小さな丸。緊急は赤の塗りつぶし、情報は青の輪にして、現在地の青い点と区別する。
-    /// 見た目より広く押せるように、余白を付ける
+    /// メッセージは色を塗った小さな丸を、白で縁取る。見た目より広く押せるように、余白を付ける
     static func message(_ category: MessageCategory) -> UIImage {
         UIGraphicsImageRenderer(size: CGSize(width: 28, height: 28)).image { _ in
-            let urgent = category == .urgent
-            let circle = CGRect(x: 6, y: 6, width: 16, height: 16)
-            (urgent ? UIColor(category.color) : .white).setFill()
-            UIBezierPath(ovalIn: circle).fill()
-            // 情報の輪は内側に太く描き、外側は白で縁取る
-            if !urgent {
-                let ring = UIBezierPath(ovalIn: circle.insetBy(dx: 3, dy: 3))
-                UIColor(category.color).setStroke()
-                ring.lineWidth = 4
-                ring.stroke()
-            }
-            let edge = UIBezierPath(ovalIn: circle)
+            let shape = UIBezierPath(ovalIn: CGRect(x: 5, y: 5, width: 18, height: 18))
+            UIColor(category.color).setFill()
+            shape.fill()
             UIColor.white.setStroke()
-            edge.lineWidth = 2
-            edge.stroke()
+            shape.lineWidth = 3
+            shape.stroke()
         }
     }
 

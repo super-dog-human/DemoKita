@@ -53,7 +53,6 @@ struct ComposeView: View {
                 typing = true
             }
         }
-        .halfSheet()
     }
 
     /// X の投稿画面を、本文とハッシュタグを入れた状態で開く URL。
