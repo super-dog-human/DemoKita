@@ -134,8 +134,9 @@ public actor APIClient {
         }
     }
 
-    public func timeline(demoId: String, before: String? = nil) async throws -> TimelinePage {
-        var page: TimelinePage = try await authorized("GET", "demos/\(demoId)/timeline" + (before.map { "?before=\($0)" } ?? ""))
+    public func timeline(demoId: String, only: TimelineKind? = nil, before: String? = nil) async throws -> TimelinePage {
+        let query = [only.map { "only=\($0.rawValue)" }, before.map { "before=\($0)" }].compactMap { $0 }.joined(separator: "&")
+        var page: TimelinePage = try await authorized("GET", "demos/\(demoId)/timeline" + (query.isEmpty ? "" : "?\(query)"))
         for index in page.messages.indices { page.messages[index].demoId = demoId }
         return page
     }

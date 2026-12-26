@@ -17,8 +17,28 @@ struct TimelineTab: View {
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
+                ToolbarItemGroup(placement: .navigationBarTrailing) {
+                    filterButton("参加のお知らせ", symbol: "person", kind: .joins, other: .messages)
+                    filterButton("メッセージ", symbol: "bubble.left", kind: .messages, other: .joins)
+                }
             }
         }
+    }
+
+    /// 参加のお知らせとメッセージの表示を切り替える。両方は消せないので、残りを消すと入れ替わる
+    private func filterButton(_ label: String, symbol: String, kind: TimelineKind, other: TimelineKind) -> some View {
+        let shown = model.timelineOnly != other
+        return Button {
+            // 両方出ていれば消し、消えていれば両方に戻す。これだけを出しているときは、もう片方に移る
+            let only: TimelineKind? = !shown ? nil : other
+            Task { await model.filterTimeline(only) }
+        } label: {
+            Image(systemName: shown ? "\(symbol).fill" : symbol)
+                .font(.footnote)
+                .foregroundStyle(shown ? Color.accentColor : .gray)
+        }
+        .accessibilityLabel(label)
+        .accessibilityValue(shown ? "表示" : "非表示")
     }
 
     private var list: some View {
@@ -52,7 +72,7 @@ struct TimelineTab: View {
 
     private func joinRow(_ name: String, at time: Date) -> some View {
         HStack(alignment: .top) {
-            Image(systemName: "person.fill.checkmark").foregroundStyle(.secondary)
+            Image(systemName: "person.fill").foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(name)さんがデモに参加しました").foregroundStyle(.secondary)
                 Text(time, style: .time).font(.caption).foregroundStyle(.secondary)
@@ -63,7 +83,8 @@ struct TimelineTab: View {
     private func row(_ message: Message) -> some View {
         Button { opened = message } label: {
             HStack(alignment: .top) {
-                Image(systemName: message.category.symbol)
+                Image(systemName: "circle.fill")
+                    .font(.caption)
                     .foregroundStyle(message.category.color)
                     .accessibilityLabel(message.category.label)
                 VStack(alignment: .leading, spacing: 4) {

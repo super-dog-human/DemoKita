@@ -3,7 +3,6 @@ import SwiftUI
 
 extension MessageCategory {
     var color: Color { self == .urgent ? .red : .blue }
-    var symbol: String { self == .urgent ? "exclamationmark.triangle.fill" : "info.circle.fill" }
 }
 
 struct MessageDetail: View {
@@ -18,7 +17,8 @@ struct MessageDetail: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .firstTextBaseline) {
-                        Image(systemName: message.category.symbol)
+                        Image(systemName: "circle.fill")
+                            .font(.caption)
                             .foregroundStyle(message.category.color)
                             .accessibilityLabel(message.category.label)
                         Text(message.text)

@@ -86,6 +86,17 @@ final class FlowTests: XCTestCase {
         let posted = app.buttons.containing(.staticText, identifier: "Hello\nWorld").firstMatch
         XCTAssertTrue(posted.waitForExistence(timeout: 10), "投稿が表示されない")
         shot(app, "4-timeline")
+        // 片方に絞れる。残りを消すと、もう片方に入れ替わる
+        let notice = app.staticTexts["主権者（1）さんがデモに参加しました"].firstMatch
+        app.buttons["参加のお知らせ"].tap()
+        XCTAssertTrue(notice.waitForNonExistence(timeout: 10), "参加のお知らせが消えない")
+        XCTAssertTrue(posted.waitForExistence(timeout: 10))
+        shot(app, "4-timeline-messages")
+        app.buttons["メッセージ"].tap()
+        XCTAssertTrue(notice.waitForExistence(timeout: 10), "お知らせだけに入れ替わらない")
+        XCTAssertTrue(posted.waitForNonExistence(timeout: 10))
+        app.buttons["メッセージ"].tap()
+        XCTAssertTrue(posted.waitForExistence(timeout: 10), "両方に戻らない")
         XCTAssertTrue(app.staticTexts["主権者（1）さんがデモに参加しました"].firstMatch.waitForExistence(timeout: 10), "参加のお知らせがない")
         posted.tap()
         let more = app.buttons["その他"]
@@ -139,7 +150,7 @@ final class FlowTests: XCTestCase {
         nameField.tap()
         nameField.typeText("Taro\n")
         XCTAssertFalse(app.buttons["保存"].exists)
-        app.tabBars.buttons["参加記録"].tap()
+        app.tabBars.buttons["参加履歴"].tap()
         sleep(2)
         app.terminate()
         app.launch()
@@ -159,7 +170,7 @@ final class FlowTests: XCTestCase {
         sleep(3)
         shot(app, "9-map-night")
 
-        app.tabBars.buttons["参加記録"].tap()
+        app.tabBars.buttons["参加履歴"].tap()
         XCTAssertTrue(app.staticTexts["今日のテストデモ"].waitForExistence(timeout: 5))
         shot(app, "7-record")
     }

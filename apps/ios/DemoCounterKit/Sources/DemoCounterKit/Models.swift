@@ -92,6 +92,11 @@ public struct Snapshot: Codable, Sendable {
     public var total: Int
 }
 
+/// タイムラインを片方に絞るときの種類
+public enum TimelineKind: String, Sendable {
+    case messages, joins
+}
+
 /// タイムラインの 1 回分。next があれば、それより古いものが残っている
 public struct TimelinePage: Codable, Sendable {
     public var messages: [Message]

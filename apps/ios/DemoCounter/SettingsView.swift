@@ -39,7 +39,7 @@ struct SettingsView: View {
                     Button("データを削除する", role: .destructive) { confirmingDelete = true }
                 }
             }
-            .navigationTitle("設定")
+            .navigationBarHidden(true)
             .dismissesKeyboardOnScroll()
             .task {
                 guard let profile = await model.profile() else { return }

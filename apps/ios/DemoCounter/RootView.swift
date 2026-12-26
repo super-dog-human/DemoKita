@@ -58,7 +58,7 @@ struct RootView: View {
                 Tab("マップ", systemImage: "map", value: Page.map) { MapTab() }
                 Tab("タイムライン", systemImage: "list.bullet", value: Page.timeline) { TimelineTab() }
                     .disabled(!joined)
-                Tab("参加記録", systemImage: "megaphone", value: Page.record) { RecordTab() }
+                Tab("参加履歴", systemImage: "megaphone", value: Page.record) { RecordTab() }
                 Tab("設定", systemImage: "gearshape", value: Page.settings) { SettingsView() }
             }
         } else {
@@ -66,7 +66,7 @@ struct RootView: View {
             TabView(selection: Binding(get: { page }, set: { if $0 != .timeline || joined { page = $0 } })) {
                 MapTab().tabItem { Label("マップ", systemImage: "map") }.tag(Page.map)
                 TimelineTab().tabItem { Label("タイムライン", systemImage: "list.bullet") }.tag(Page.timeline)
-                RecordTab().tabItem { Label("参加記録", systemImage: "megaphone") }.tag(Page.record)
+                RecordTab().tabItem { Label("参加履歴", systemImage: "megaphone") }.tag(Page.record)
                 SettingsView().tabItem { Label("設定", systemImage: "gearshape") }.tag(Page.settings)
             }
         }

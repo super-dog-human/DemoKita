@@ -255,6 +255,10 @@ paths:
       summary: 参加中のデモのメッセージと参加を、新しい順に少しずつ返す
       description: 自分が参加した時刻より後のものだけを返す。messages と joins を合わせて 50 件まで。参加中でなければ not_joined
       parameters:
+        - name: only
+          in: query
+          description: 片方だけを返す。省略すると両方
+          schema: { type: string, enum: [messages, joins] }
         - name: before
           in: query
           description: 直前の応答の next。省略すると最新から

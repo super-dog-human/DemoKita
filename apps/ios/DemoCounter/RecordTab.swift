@@ -14,7 +14,7 @@ struct RecordTab: View {
                         Text(item.joinedAt, format: .dateTime.year().month().day().hour().minute())
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        Text(item.total.map { "総参加人数：\($0.formatted())人" } ?? "総参加人数：開催の翌日に確定")
+                        Text(item.total.map { "総参加人数：\($0.formatted())人" } ?? "総参加人数：集計中")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -22,10 +22,11 @@ struct RecordTab: View {
             }
             .overlay {
                 if model.history.isEmpty {
-                    EmptyNotice(title: "参加記録はまだありません", symbol: "checkmark.circle", text: "地図のデモのピンから参加できます")
+                    EmptyNotice(title: "参加履歴はまだありません", symbol: "checkmark.circle", text: "地図のデモのピンから参加できます")
                 }
             }
-            .navigationTitle("参加記録")
+            // 何の画面かは見れば分かるので、大きな見出しは出さない
+            .navigationBarHidden(true)
             .refreshable { await model.refresh() }
         }
     }

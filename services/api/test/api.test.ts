@@ -524,5 +524,11 @@ test("タイムラインは、自分の参加より後のものを 50 件ずつ�
   assert.equal(new Set(joins).size, 61);
   const history = (await s.ctx.store.query("DEMO#demo1", { prefix: "CHECKIN#" })).map((c) => c.participantId as string);
   assert.ok(joins.every((j) => history.every((p) => !j.includes(p))), "一覧の ID に参加 ID を使わない");
+  const only = async (kind: string) => (await me.request("GET", `/demos/demo1/timeline?only=${kind}`)).body;
+  const messagesOnly = await only("messages");
+  assert.deepEqual([messagesOnly.messages.length, messagesOnly.joins.length], [50, 0]);
+  const joinsOnly = await only("joins");
+  assert.deepEqual([joinsOnly.messages.length, joinsOnly.joins.length], [0, 50]);
+  assert.equal((await me.request("GET", "/demos/demo1/timeline?only=x")).status, 400);
   assert.equal((await me.request("GET", "/demos/demo1/timeline?before=abc")).status, 400);
 });

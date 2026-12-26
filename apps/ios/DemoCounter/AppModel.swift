@@ -20,6 +20,8 @@ final class AppModel: ObservableObject {
     @Published var timelineNext: String?
     private var timelineDemoID: String?
     private var loadingOlder = false
+    /// タイムラインを片方に絞っているとき。nil は両方
+    @Published private(set) var timelineOnly: TimelineKind?
     @Published var errorMessage: String?
     @Published var busy = false
     /// 直近の現在地。地図の表示と、参加ボタンを有効にするかの判断に使う
@@ -124,8 +126,10 @@ final class AppModel: ObservableObject {
             timelineDemoID = nil
             return
         }
+        let only = timelineOnly
         await perform {
-            let page = try await api.timeline(demoId: demo.id)
+            let page = try await api.timeline(demoId: demo.id, only: only)
+            guard only == timelineOnly else { return }
             let latest = TimelineEntry.list(page)
             let ids = Set(latest.map(\.id))
             // 読んである分と重ならなければ、間が抜けるので、最新の分からやり直す
@@ -141,14 +145,22 @@ final class AppModel: ObservableObject {
         }
     }
 
+    func filterTimeline(_ only: TimelineKind?) async {
+        timelineOnly = only
+        timeline = []
+        timelineNext = nil
+        await updateTimeline(reset: true)
+    }
+
     /// 一覧の末尾まで来たら、続きを読む
     func loadOlderTimeline() async {
         guard !loadingOlder, let next = timelineNext, let demo = current, demo.id == timelineDemoID else { return }
         loadingOlder = true
         defer { loadingOlder = false }
+        let only = timelineOnly
         await perform {
-            let page = try await api.timeline(demoId: demo.id, before: next)
-            guard timelineNext == next else { return }
+            let page = try await api.timeline(demoId: demo.id, only: only, before: next)
+            guard only == timelineOnly, timelineNext == next else { return }
             let known = Set(timeline.map(\.id))
             timeline += TimelineEntry.list(page).filter { !known.contains($0.id) }
             timelineNext = page.next

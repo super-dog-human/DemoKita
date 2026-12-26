@@ -106,13 +106,15 @@ function parseCursor(value: string | undefined): Cursor {
 
 /**
  * 参加中のデモの、自分が参加した時刻より後のメッセージと参加を、新しい順に少しずつ返す。
- * 2 種類を混ぜて 1 回に 50 件まで
+ * 2 種類を混ぜて 1 回に 50 件まで。only で片方に絞れる
  */
 export async function timeline(call: Call) {
   const account = accountId(call);
   const demo = await findDemo(call.ctx.store, call.params.demoId);
   const history = await active(call, account, demo.id);
   const cursor = parseCursor(call.query.before);
+  const { only } = call.query;
+  if (only !== undefined && only !== "messages" && only !== "joins") invalid("unknown only");
   const own = await ownIds(call, account, demo.id);
 
   const older = async <T extends Item>(from: string, before: string | undefined, end: string) => {
@@ -124,8 +126,11 @@ export async function timeline(call: Call) {
     return { items: found.filter((i) => i.sk !== before), more: found.length > TIMELINE_PAGE };
   };
   // 投稿の時刻も参加の時刻も 5 分刻みなので、参加したのと同じ枠のものは含まれる
-  const messages = await older<Message & Item>(messageKey(String(Date.parse(history.joinedAt))), cursor.m, messageKey("~"));
-  const members = await older<Member>(`MEMBER#${history.joinedAt}`, cursor.j, "MEMBER#~");
+  // 絞り込むときは、もう片方は読まない
+  const messages = only === "joins" ? { items: [], more: false }
+    : await older<Message & Item>(messageKey(String(Date.parse(history.joinedAt))), cursor.m, messageKey("~"));
+  const members = only === "messages" ? { items: [], more: false }
+    : await older<Member>(`MEMBER#${history.joinedAt}`, cursor.j, "MEMBER#~");
 
   const page = [
     ...messages.items.map((item) => ({ time: item.postedAt, message: item, member: undefined })),
