@@ -342,7 +342,11 @@ test("メッセージの投稿、削除、通報", async () => {
   await b.request("POST", "/reports", report);
   assert.equal(s.notices.length, 1, "同じ人の同じ通報は 1 回だけ知らせる");
 
+  const inTimeline = async () => (await b.request("GET", "/demos/demo1/timeline")).body.messages.map((m: any) => m.id);
+  assert.deepEqual(await inTimeline(), [mine.body.id]);
   assert.equal((await a.request("DELETE", `/demos/demo1/messages/${mine.body.id}`)).status, 204);
+  assert.deepEqual(await inTimeline(), [], "削除した投稿は、タイムラインにも出ない");
+  assert.deepEqual((await b.request("GET", "/demos/demo1/messages")).body.messages, []);
   assert.equal((await a.request("GET", "/demos/demo1/messages")).body.messages.length, 0);
 });
 
@@ -525,6 +529,10 @@ test("タイムラインは、自分の参加より後のものを 50 件ずつ�
     pages++;
   } while (before && pages < 10);
   assert.deepEqual(texts, Array.from({ length: 60 }, (_, i) => `投稿${59 - i}`));
+  // 地図から消える 60 分を過ぎても、タイムラインには残る
+  s.clock.now += 61 * 60_000;
+  await me.login();
+  assert.equal((await me.request("GET", "/demos/demo1/timeline?only=messages")).body.messages.length, 50);
   assert.equal(joins.length, 61, "自分と、後から参加した 60 人");
   assert.equal(new Set(joins).size, 61);
   const history = (await s.ctx.store.query("DEMO#demo1", { prefix: "CHECKIN#" })).map((c) => c.participantId as string);
