@@ -45,7 +45,7 @@ struct MapTab: View {
                     Spacer()
                     // 投稿できるのは参加中だけ
                     if model.current != nil {
-                        Button { composing = true } label: { roundIcon("pencil", color: .blue) }
+                        Button { composing = true } label: { roundIcon("pencil", color: .primary) }
                             .accessibilityLabel(tr("投稿"))
                     }
                 }

@@ -76,9 +76,12 @@ struct DemoDetail: View {
                 detail(tr("主催"), demo.organizer)
                 detail(tr("開催地"), demo.venue)
                 // Link はアプリ内ではなく、普段使っているブラウザで開く
-                Link(tr("デモカレンダーで見る"), destination: demo.sourceUrl.flatMap(URL.init) ?? URL(string: "https://democalendar.jp/")!)
-                    .font(.subheadline)
-                    .padding(.top, 4)
+                Link(destination: demo.sourceUrl.flatMap(URL.init) ?? URL(string: "https://democalendar.jp/")!) {
+                    // 押しやすいように、高さを取る
+                    Text(tr("デモカレンダーで見る"))
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
