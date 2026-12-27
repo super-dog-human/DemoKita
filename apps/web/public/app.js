@@ -12,7 +12,7 @@ const timeFormat = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", ho
 const today = () => dayFormat.format(Date.now());
 
 /** minutes は選んだ日の 0 時（日本時間）からの分。following の間は、最新の時刻を追いかける */
-const state = { date: today(), demos: [], minutes: 0, following: true, playing: undefined, loading: 0, selected: undefined };
+const state = { date: today(), demos: [], minutes: 0, following: true, playing: undefined, loading: 0, selected: undefined, wanted: undefined };
 let config, map, heat;
 const markers = [];
 
@@ -25,6 +25,47 @@ function element(tag, props = {}, ...children) {
 function notice(text) {
   $("notice").textContent = text ?? "";
   $("notice").hidden = !text;
+}
+
+// MARK: URL
+// 見ている日とデモを URL に残し、そのまま共有できるようにする
+
+/** 履歴は増やさず、今の URL だけを書き換える */
+function syncUrl() {
+  const url = new URL(location.href);
+  const demo = state.selected ?? state.wanted;
+  url.searchParams.set("date", state.date);
+  if (demo) url.searchParams.set("demo", demo);
+  else url.searchParams.delete("demo");
+  history.replaceState(null, "", url);
+}
+
+/** 開いた URL の日付とデモを読む。デモは、一覧を読み込んでから選ぶ */
+function readUrl() {
+  const params = new URLSearchParams(location.search);
+  const date = params.get("date") ?? "";
+  // ない日付や、明日以降は今日にする
+  const time = Date.parse(`${date}T00:00:00+09:00`);
+  if (!Number.isNaN(time) && dayFormat.format(time) === date && date <= today()) state.date = date;
+  state.wanted = params.get("demo") ?? undefined;
+}
+
+/** スマートフォンでは共有の画面を開き、それ以外では URL をコピーする */
+async function share() {
+  syncUrl();
+  const title = [selectedDemo()?.title, "デモろぐ"].filter(Boolean).join(" | ");
+  if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+    // 途中でやめた場合は、何もしない
+    await navigator.share({ title, url: location.href }).catch(() => {});
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(location.href);
+  } catch {
+    return notice(location.href);
+  }
+  $("share").textContent = "コピーしました";
+  setTimeout(() => { $("share").textContent = "共有"; }, 2000);
 }
 
 // MARK: 通信
@@ -58,8 +99,13 @@ async function load() {
       const { frames = [], total } = previous.get(demo.id) ?? {};
       return { ...demo, frames, total };
     });
-    notice(demos.length === 0 ? "この日のデモはありません。" : undefined);
+    notice(undefined);
     drawList();
+    // URL で指定されたデモがこの日にあれば選ぶ
+    const wanted = state.demos.find((d) => d.id === state.wanted);
+    state.wanted = undefined;
+    if (wanted) return select(wanted);
+    syncUrl();
     refresh();
     loadFrames();
   } catch (error) {
@@ -282,6 +328,7 @@ function createMap() {
 async function select(demo) {
   stop();
   state.selected = demo.id;
+  syncUrl();
   // 最初はスライダーの左端（0 時）を指す
   state.following = false;
   state.minutes = 0;
@@ -306,6 +353,8 @@ async function select(demo) {
 function closePanel() {
   stop();
   state.selected = undefined;
+  state.wanted = undefined;
+  syncUrl();
   showList(true);
   draw();
 }
@@ -326,6 +375,7 @@ $("date").addEventListener("change", (event) => {
   // 明日以降は選べない（手で打ち込んだ場合は今日にする）
   if (event.target.value > today()) event.target.value = today();
   Object.assign(state, { date: event.target.value, demos: [], following: true });
+  syncUrl();
   drawList();
   refresh();
   showJapan();
@@ -358,6 +408,7 @@ $("latest").addEventListener("click", () => {
   load();
 });
 $("back").addEventListener("click", closePanel);
+$("share").addEventListener("click", share);
 $("key-form").addEventListener("submit", (event) => {
   event.preventDefault();
   localStorage.setItem("devAccessKey", new FormData(event.target).get("key").trim());
@@ -366,8 +417,9 @@ $("key-form").addEventListener("submit", (event) => {
 });
 
 config = await (await fetch("/config.json")).json();
+readUrl();
 $("date").value = state.date;
-$("date").max = state.date;
+$("date").max = today();
 createMap();
 await load();
 // 開いたままでも、今日の分は新しくする。分布は 5 分ごとにしか変わらない
