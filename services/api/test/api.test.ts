@@ -350,7 +350,7 @@ test("メッセージの投稿、削除、通報", async () => {
 
   const seen = (await b.request("GET", "/demos/demo1/messages")).body.messages;
   assert.deepEqual([seen.length, seen[0].mine], [1, false]);
-  assert.deepEqual([seen[0].category, seen[0].authorDemoCount], ["info", 1]);
+  assert.deepEqual(seen[0].category, "info");
   assert.equal((await b.request("DELETE", `/demos/demo1/messages/${mine.body.id}`)).status, 404);
 
   const report = { demoId: "demo1", messageId: mine.body.id, reason: "spam" };
@@ -384,7 +384,7 @@ test("メッセージの種類は投稿者が選ぶ。改行は使えて、空�
   assert.equal((await post({ text: "1行目\r\n\n\n\n2行目\n" })).text, "1行目\n\n2行目");
 });
 
-test("参加回数を隠すと、投稿済みのメッセージからも消える。表示名の変更は他の設定を変えない", async () => {
+test("表示名を変えると、投稿済みのメッセージにも反映する", async () => {
   const s = setup();
   await seed(s);
   const a = await member(s);
@@ -392,16 +392,9 @@ test("参加回数を隠すと、投稿済みのメッセージからも消え�
   await a.checkIn();
   await b.checkIn();
   await a.request("POST", "/demos/demo1/messages", { location: a.location(), text: "カイロがあると嬉しい" });
-  const seen = async () => (await b.request("GET", "/demos/demo1/messages")).body.messages[0];
-  assert.equal((await seen()).authorDemoCount, 1);
-  assert.equal((await a.request("PATCH", "/me", { hideDemoCount: true })).status, 204);
-  assert.equal((await seen()).authorDemoCount, undefined);
   await a.request("PATCH", "/me", { displayName: "はなこ" });
-  assert.deepEqual((await a.request("GET", "/me")).body, { displayName: "はなこ", hideDemoCount: true });
-  assert.deepEqual([(await seen()).displayName, (await seen()).authorDemoCount], ["はなこ", undefined]);
-  await a.request("PATCH", "/me", { hideDemoCount: false });
-  assert.equal((await seen()).authorDemoCount, 1);
-  assert.equal((await a.request("PATCH", "/me", { hideDemoCount: "yes" })).status, 400);
+  assert.deepEqual((await a.request("GET", "/me")).body, { displayName: "はなこ" });
+  assert.equal((await b.request("GET", "/demos/demo1/messages")).body.messages[0].displayName, "はなこ");
 });
 
 test("参加していない人は、メッセージを読むことも通報も投稿もできない。分布は開催日に見られる", async () => {
@@ -427,17 +420,6 @@ test("参加していない人は、メッセージを読むことも通報も�
   assert.equal((await list()).body.code, "not_joined");
   assert.deepEqual((await heat()).body.cells, [], "開催日の後は出さない");
   assert.equal((await a.request("GET", "/demos/demo1/messages")).status, 200, "参加者は後から読める");
-});
-
-test("参加者の一覧にも参加回数を付け、隠した人には付けない", async () => {
-  const s = setup();
-  await seed(s);
-  const a = await member(s);
-  await a.checkIn();
-  const first = async () => (await a.request("GET", "/demos/demo1/timeline")).body.joins[0];
-  assert.equal((await first()).demoCount, 1);
-  await a.request("PATCH", "/me", { hideDemoCount: true });
-  assert.equal((await first()).demoCount, undefined);
 });
 
 test("参加を終わると投稿と位置の送信ができなくなる。記録と人数は残り、再び参加しても増えない", async () => {

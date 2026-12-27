@@ -19,10 +19,6 @@ export interface Message extends Item {
   id: string;
   text: string;
   category: Category;
-  /** 投稿した時点で参加認証したことのあるデモの数 */
-  authorDemoCount: number;
-  /** 投稿者が参加回数を隠している */
-  hideDemoCount: boolean;
   /** 管理者による制限と、そのときに使う投稿者。どちらも応答には含めない */
   restricted: boolean;
   accountId: string;
@@ -37,7 +33,6 @@ const view = (m: Message, mine: boolean, state: LikeState) => ({
   id: m.id,
   text: m.text,
   category: m.category,
-  authorDemoCount: m.hideDemoCount ? undefined : m.authorDemoCount,
   displayName: m.displayName,
   postedAt: m.postedAt,
   position: m.position,
@@ -79,8 +74,6 @@ const TIMELINE_PAGE = 50;
 /** 参加者の一覧の項目。制限した人は匿名にする */
 interface Member extends Item {
   displayName: string | null;
-  demoCount: number;
-  hideDemoCount: boolean;
   restricted: boolean;
   joinedAt: string;
 }
@@ -149,7 +142,6 @@ export async function timeline(call: Call) {
     joins: takenMembers.map((m) => ({
       id: m.sk,
       displayName: m.restricted ? null : m.displayName,
-      demoCount: m.restricted || m.hideDemoCount ? undefined : m.demoCount,
       joinedAt: m.joinedAt,
     })),
     next: more ? Buffer.from(JSON.stringify(next)).toString("base64url") : null,
@@ -180,7 +172,6 @@ export async function postMessage(call: Call) {
   if (!(await call.ctx.store.put(cooldown, { notExists: true }))) throw new ApiError("rate_limited");
 
   const profile: Profile = await profileOf(call, account);
-  const joinedDemos = await call.ctx.store.query(keys.device(account), { prefix: "HISTORY#" });
   const messageId = `${now}-${newId()}`;
   const message: Message = {
     pk: keys.demo(demo.id),
@@ -188,8 +179,6 @@ export async function postMessage(call: Call) {
     id: messageId,
     text,
     category,
-    authorDemoCount: joinedDemos.length,
-    hideDemoCount: profile.hideDemoCount,
     restricted: profile.restricted,
     accountId: account,
     displayName: profile.displayName,

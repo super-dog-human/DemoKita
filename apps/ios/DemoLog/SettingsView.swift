@@ -7,7 +7,6 @@ struct SettingsView: View {
     @State private var name = ""
     /// 保存済みの表示名。入力と違えば、画面を離れるときに保存する
     @State private var savedName = ""
-    @State private var hideCount = false
     /// 読み込みが終わるまでは、切り替えを保存しない
     @State private var loaded = false
     @State private var confirmingDelete = false
@@ -19,15 +18,6 @@ struct SettingsView: View {
                 Section(tr("表示名")) {
                     TextField(tr("主権者"), text: $name)
                         .accessibilityLabel(tr("表示名"))
-                }
-                Section {
-                    Toggle(tr("参加回数を隠す"), isOn: Binding(get: { hideCount }, set: { hidden in
-                        hideCount = hidden
-                        Task { if !(await model.setHideDemoCount(hidden)) { hideCount = !hidden } }
-                    }))
-                    .disabled(!loaded)
-                } footer: {
-                    Text(tr("名前の後ろに表示される、参加したデモの数を隠します。"))
                 }
                 Section(tr("地図の見た目")) {
                     Picker(tr("地図の見た目"), selection: map.$preset) {
@@ -63,7 +53,6 @@ struct SettingsView: View {
                     name = profile.displayName ?? ""
                     savedName = name
                 }
-                hideCount = profile.hideDemoCount
                 loaded = true
             }
             .confirmationDialog(tr("参加履歴と投稿が削除され、元に戻せません。人数の記録は匿名で残ります。"), isPresented: $confirmingDelete, titleVisibility: .visible) {

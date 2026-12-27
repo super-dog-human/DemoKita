@@ -24,7 +24,6 @@ export interface Profile extends Item {
   counter: number;
   secretHash: string;
   displayName: string | null;
-  hideDemoCount: boolean;
   /** 管理者による制限 */
   restricted: boolean;
   reRegistered: boolean;

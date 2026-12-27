@@ -8,8 +8,8 @@ const histories = (call: Call, account: string) =>
   call.ctx.store.query<History>(keys.device(account), { prefix: "HISTORY#" });
 
 export async function getProfile(call: Call) {
-  const { displayName, hideDemoCount } = await profileOf(call, accountId(call));
-  return ok({ displayName, hideDemoCount });
+  const { displayName } = await profileOf(call, accountId(call));
+  return ok({ displayName });
 }
 
 /** 指定した項目だけを変える */
@@ -17,24 +17,20 @@ export async function updateProfile(call: Call) {
   const account = accountId(call);
   const body = parseJson(call.body);
   const profile = await profileOf(call, account);
-  let { displayName, hideDemoCount } = profile;
+  let { displayName } = profile;
   if (body.displayName !== undefined) {
     displayName = body.displayName === null ? null : str(body.displayName, "displayName", 100).trim();
     if (displayName !== null && (displayName.length === 0 || [...displayName].length > 30)) invalid("invalid displayName");
   }
-  if (body.hideDemoCount !== undefined) {
-    if (typeof body.hideDemoCount !== "boolean") invalid("invalid hideDemoCount");
-    hideDemoCount = body.hideDemoCount as boolean;
-  }
   const { store } = call.ctx;
-  await store.put({ ...profile, displayName, hideDemoCount });
+  await store.put({ ...profile, displayName });
   // 参加中のデモの一覧と、投稿済みのメッセージにも反映する
   for (const h of await participations(store, account)) {
     const pk = keys.demo(h.demoId);
     const member = await store.get(pk, h.memberKey);
-    if (member) await store.put({ ...member, displayName, hideDemoCount });
+    if (member) await store.put({ ...member, displayName });
     for (const message of await store.query(pk, { prefix: "MSG#" })) {
-      if (message.participantId === h.participantId) await store.put({ ...message, displayName, hideDemoCount });
+      if (message.participantId === h.participantId) await store.put({ ...message, displayName });
     }
   }
   return noContent();

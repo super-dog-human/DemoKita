@@ -96,7 +96,6 @@ export async function registerDevice(call: Call) {
     counter: 0,
     secretHash: sha256(recoverySecret).toString("hex"),
     displayName: previous?.displayName ?? null,
-    hideDemoCount: previous?.hideDemoCount ?? false,
     restricted: previous?.restricted ?? false,
     reRegistered,
     appVersion: call.headers["x-app-version"] ?? "",

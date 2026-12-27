@@ -283,7 +283,6 @@ paths:
                       properties:
                         id: { type: string, description: 一覧の中で参加を区別する値。参加 ID とは無関係 }
                         displayName: { type: [string, "null"], description: null はアプリで「主権者」と表示する }
-                        demoCount: { type: integer, description: 参加認証したデモの数。本人が隠している場合は省略 }
                         joinedAt: { type: string, format: date-time }
                   next: { type: [string, "null"], description: これより古いものを読むときの before。null はもうない }
         default: { $ref: "#/components/responses/Error" }
@@ -417,10 +416,9 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [displayName, hideDemoCount]
+                required: [displayName]
                 properties:
                   displayName: { type: [string, "null"] }
-                  hideDemoCount: { type: boolean }
         default: { $ref: "#/components/responses/Error" }
     patch:
       tags: [me]
@@ -434,9 +432,6 @@ paths:
               type: object
               properties:
                 displayName: { type: [string, "null"], maxLength: 30 }
-                hideDemoCount:
-                  type: boolean
-                  description: メッセージに参加デモ数を表示しない。投稿済みのメッセージにも反映する
       responses:
         "204": { description: 変更した }
         default: { $ref: "#/components/responses/Error" }
@@ -680,9 +675,6 @@ components:
       properties:
         id: { type: string }
         category: { type: string, enum: [urgent, info] }
-        authorDemoCount:
-          type: integer
-          description: 投稿した時点で、投稿者が参加認証したことのあるデモの数。投稿者が隠している場合は省略
         text: { type: string }
         displayName: { type: [string, "null"] }
         postedAt: { type: string, format: date-time, description: 5 分刻み }

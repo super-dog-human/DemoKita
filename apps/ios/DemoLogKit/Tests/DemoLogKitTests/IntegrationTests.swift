@@ -31,21 +31,19 @@ final class IntegrationTests: XCTestCase {
         XCTAssertEqual(history, [joined])
 
         try await a.post(demo: demo, text: "カイロがあると\n嬉しい", category: .info, location: here())
-        // 参加していなくても読める
+        // 参加していない人は読めない
         let c = client()
-        let visible = try await c.messages(demoId: demo.id)
-        XCTAssertTrue(visible.contains { !$0.mine && $0.demoId == demo.id })
+        do {
+            _ = try await c.messages(demoId: demo.id)
+            XCTFail("参加していないのに読めた")
+        } catch let error as APIError {
+            XCTAssertEqual(error.code, "not_joined")
+        }
         try await c.deleteAccount()
         let seen = try await b.messages(demoId: demo.id)
         let message = try XCTUnwrap(seen.first { !$0.mine })
         XCTAssertEqual(message.text, "カイロがあると\n嬉しい")
         XCTAssertEqual(message.category, .info)
-        XCTAssertEqual(message.authorDemoCount, 1)
-        try await a.setHideDemoCount(true)
-        let hidden = try await b.messages(demoId: demo.id)
-        XCTAssertNil(hidden.first { $0.id == message.id }?.authorDemoCount)
-        let profile = try await a.profile()
-        XCTAssertTrue(profile.hideDemoCount)
         try await b.report(demoId: demo.id, messageId: message.id, reason: .spam)
         try await a.delete(demoId: demo.id, messageId: message.id)
 

@@ -158,7 +158,7 @@ final class FlowTests: XCTestCase {
         dismissSheet(app)
 
         app.tabBars.buttons["設定"].tap()
-        XCTAssertTrue(app.switches["参加回数を隠す"].waitForExistence(timeout: 5), "設定が開かない")
+        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 5), "設定が開かない")
         // 名前は保存ボタンなしで、タブを切り替えると保存される
         let nameField = app.textFields.firstMatch
         nameField.tap()

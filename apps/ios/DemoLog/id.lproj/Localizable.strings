@@ -15,7 +15,6 @@
 "誰でも見られるもの（参加していない人にも）" = "Dapat dilihat siapa saja (termasuk yang tidak ikut)";
 "・地図上の人数の分布。参加中のあなたの位置は約50m単位で載り、そこにいるのが1人でも表示されます。" = "• Sebaran jumlah orang di peta. Selama Anda ikut, lokasi Anda ditampilkan dalam satuan sekitar 50 m, meskipun hanya Anda sendiri di sana.";
 "同じデモの参加者が見られるもの" = "Dapat dilihat peserta demonstrasi yang sama";
-"・名前、参加したデモの数、参加した時刻（5分刻み）。デモの数は設定で隠せます。\n・投稿したメッセージと、その名前、参加したデモの数、投稿した場所（丸めない、そのままの位置）。" = "• Nama, jumlah demonstrasi yang pernah diikuti, dan waktu bergabung (kelipatan 5 menit). Jumlah demonstrasi dapat disembunyikan di Pengaturan.\n• Pesan yang Anda kirim beserta nama, jumlah demonstrasi yang pernah diikuti, dan lokasi pengiriman (tidak dibulatkan, lokasi sebenarnya).";
 "デモの後に公開されるもの" = "Dipublikasikan setelah demonstrasi";
 "参加人数と、開始地点の周辺の分布の移り変わり。" = "Jumlah peserta dan perubahan sebaran di sekitar titik awal.";
 "位置を送るとき" = "Kapan lokasi dikirim";
@@ -72,8 +71,6 @@
 "設定" = "Pengaturan";
 "閉じる" = "Tutup";
 "表示名" = "Nama tampilan";
-"参加回数を隠す" = "Sembunyikan jumlah keikutsertaan";
-"名前の後ろに表示される、参加したデモの数を隠します。" = "Menyembunyikan jumlah demonstrasi yang tampil setelah nama Anda.";
 "地図の見た目" = "Tampilan peta";
 "標準" = "Standar";
 "ライトグレー" = "Abu-abu muda";
@@ -86,8 +83,6 @@
 "参加のお知らせ" = "Pemberitahuan keikutsertaan";
 "まだありません" = "Belum ada apa-apa";
 "%@さんがデモに参加しました" = "%@ ikut demonstrasi";
-"%1$@（%2$@）" = "%1$@ (%2$@)";
-"？" = "?";
 "位置情報の利用が許可されていません。設定アプリで許可してください" = "Akses lokasi belum diizinkan. Izinkan di aplikasi Pengaturan.";
 "位置を取得できませんでした" = "Lokasi tidak dapat diperoleh";
 "このデモの開催日ではありません" = "Hari ini bukan hari demonstrasi ini";
@@ -111,3 +106,4 @@
 "正確な位置情報がオフです" = "Lokasi akurat nonaktif";
 "正確な位置情報がオフのため、参加できません。設定でオンにしてください。" = "Anda tidak bisa ikut karena lokasi akurat nonaktif. Aktifkan di Pengaturan.";
 "設定を開く" = "Buka Pengaturan";
+"・名前と、参加した時刻（5分刻み）。\n・投稿したメッセージと、その名前、投稿した場所（丸めない、そのままの位置）。" = "• Nama dan waktu bergabung (kelipatan 5 menit).\n• Pesan yang Anda kirim beserta nama dan lokasi pengiriman (tidak dibulatkan, lokasi sebenarnya).";

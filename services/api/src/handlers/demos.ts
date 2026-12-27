@@ -90,8 +90,6 @@ export async function checkIn(call: Call) {
   const joinedAt = slotOf(now);
   const participantId = newId();
   const endOfDemo = jstDayEnd(jstDate(Date.parse(demo.endAt)));
-  // この参加を含めた、参加認証したデモの数
-  const demoCount = (await store.query(keys.device(account), { prefix: "HISTORY#" })).length + 1;
   // 同じ 5 分の枠の中でも参加した順に並ぶようにする
   const memberKey = `MEMBER#${joinedAt}#${now}-${newId()}`;
   const history: History = {
@@ -112,8 +110,6 @@ export async function checkIn(call: Call) {
         pk,
         sk: memberKey,
         displayName: profile.displayName,
-        demoCount,
-        hideDemoCount: profile.hideDemoCount,
         restricted: profile.restricted,
         reRegistered: profile.reRegistered,
         joinedAt,

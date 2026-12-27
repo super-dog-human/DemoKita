@@ -96,17 +96,10 @@ extension [Cell] {
     }
 }
 
-/// 画面に出す名前。後ろに参加回数（参加認証したデモの数）を付ける。隠している人は「？」にする。
-/// 何も付けないと、名前に「（100）」などと書いた人と区別できないため
-private func label(_ name: String?, _ count: Int?) -> String {
-    tr("%1$@（%2$@）", name ?? tr("主権者"), count.map(String.init) ?? tr("？"))
-}
-
 public struct Participant: Codable, Identifiable, Hashable, Sendable {
     public var id: String
     public var displayName: String?
-    public var demoCount: Int?
-    public var name: String { label(displayName, demoCount) }
+    public var name: String { displayName ?? tr("主権者") }
     public var joinedAt: Date
 }
 
@@ -133,9 +126,6 @@ public struct Message: Codable, Identifiable, Hashable, Sendable {
     public var id: String
     public var text: String
     public var category: MessageCategory
-    /// 投稿した時点で、投稿者が参加認証したことのあるデモの数
-    /// 投稿者が隠している場合は nil
-    public var authorDemoCount: Int?
     public var displayName: String?
     public var postedAt: Date
     public var position: Point
@@ -145,7 +135,7 @@ public struct Message: Codable, Identifiable, Hashable, Sendable {
     /// API の応答にはない。取得した側が入れる
     public var demoId: String?
 
-    public var author: String { label(displayName, authorDemoCount) }
+    public var author: String { displayName ?? tr("主権者") }
 
 }
 
@@ -161,7 +151,6 @@ public struct LikeState: Codable, Sendable {
 
 public struct Profile: Codable, Sendable {
     public var displayName: String?
-    public var hideDemoCount: Bool
 }
 
 public enum MessageCategory: String, Codable, CaseIterable, Sendable {

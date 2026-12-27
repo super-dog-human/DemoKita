@@ -418,13 +418,6 @@ final class AppModel: ObservableObject {
         return profile
     }
 
-    func setHideDemoCount(_ hidden: Bool) async -> Bool {
-        let saved = await perform { try await api.setHideDemoCount(hidden) }
-        clearTimeline()
-        await loadMessages()
-        return saved
-    }
-
     func deleteAccount() async {
         await perform {
             try await api.deleteAccount()
