@@ -54,7 +54,6 @@ async function load() {
     const { demos } = await api(`/public/demos?from=${date}&to=${date}`);
     // 読んでいる間に日付を変えたら捨てる
     if (request !== state.loading) return;
-    const first = state.demos.length === 0 && demos.length > 0;
     // 読み直す間も、前の分布は出したままにする
     const previous = new Map(state.demos.map((d) => [d.id, d]));
     state.demos = demos.map((demo) => {
@@ -64,7 +63,6 @@ async function load() {
     notice(demos.length === 0 ? "この日のデモはありません。" : undefined);
     drawList();
     refresh();
-    if (first) fitMap();
     loadFrames();
   } catch (error) {
     if (request !== state.loading) return;
@@ -232,21 +230,12 @@ const narrow = () => matchMedia("(max-width: 720px)").matches;
 /** 右側（狭い画面では下側）の欄に隠れる分 */
 const covered = () => (narrow() ? [0, Math.round(map.getSize().y * 0.4)] : [350, 0]);
 
-/**
- * 最初は、デモが一番集まっている地域を映す。全部が入る範囲にすると、
- * 離れた都市の中間（何もない所）が中央になるため。同じ数なら東京に近い方
- */
-function fitMap() {
-  if (state.demos.length === 0) return;
-  const points = state.demos.map((d) => L.latLng(latLng(d.startPoint)));
-  const tokyo = L.latLng(35.6759, 139.7448);
-  const cluster = points
-    .map((center) => [center, ...points.filter((p) => p !== center && p.distanceTo(center) < 40_000)])
-    .reduce((best, next) =>
-      next.length > best.length || (next.length === best.length && next[0].distanceTo(tokyo) < best[0].distanceTo(tokyo))
-        ? next : best);
+/** 最初は、欄に隠れない部分に日本列島（北海道から沖縄まで）を映す */
+function showJapan() {
   const [right, bottom] = covered();
-  map.fitBounds(L.latLngBounds(cluster), { maxZoom: 14, paddingTopLeft: [40, 120], paddingBottomRight: [right + 40, bottom + 40] });
+  map.fitBounds([[24, 123], [46, 146]], { paddingBottomRight: [right, bottom], animate: false });
+  // 背の低い画面でも、広い画面なら列島が小さくなりすぎないようにする
+  if (!narrow() && map.getZoom() < 5) map.setZoom(5, { animate: false });
 }
 
 /** その日のデモの一覧。開始の早い順 */
@@ -283,7 +272,7 @@ function draw() {
 
 function createMap() {
   // 大まかな場所がわかればよいので、国土地理院の淡色地図を使う（キーも料金も要らない）
-  map = L.map("map", { minZoom: 5, maxZoom: 18, zoomControl: false }).setView([35.6759, 139.7448], 12);
+  map = L.map("map", { minZoom: 4, maxZoom: 18, zoomControl: false }).setView([35.6759, 139.7448], 12);
   L.control.zoom({ position: "bottomleft" }).addTo(map);
   L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", {
     attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>',
@@ -297,6 +286,7 @@ function createMap() {
     map.attributionControl[wide ? "addAttribution" : "removeAttribution"](shoreline);
   });
   heat = createHeatLayer();
+  showJapan();
 }
 
 // MARK: デモの情報
@@ -348,6 +338,7 @@ $("date").addEventListener("change", (event) => {
   Object.assign(state, { date: event.target.value, demos: [], following: true });
   drawList();
   refresh();
+  showJapan();
   load();
 });
 $("slider").addEventListener("input", (event) => {
