@@ -1,4 +1,5 @@
 // Web 版。地図にデモとヒートマップを表示するだけで、メッセージは出さず、参加もできない
+import { basemapStyle } from "./basemap.js";
 import { radiusPixels, render } from "./heat.js";
 
 const $ = (id) => document.getElementById(id);
@@ -310,20 +311,12 @@ function draw() {
 }
 
 function createMap() {
-  // 大まかな場所がわかればよいので、国土地理院の淡色地図を使う（キーも料金も要らない）
-  map = L.map("map", { minZoom: 4, maxZoom: 18, zoomControl: false }).setView([35.6759, 139.7448], 12);
+  // 地図は国土地理院のベクトルタイル（キーも料金も要らない）。出す文字は basemap.js で選ぶ。
+  // zoom 5 より引くと、タイルがない
+  map = L.map("map", { minZoom: 5, maxZoom: 18, zoomControl: false }).setView([35.6759, 139.7448], 12);
   L.control.zoom({ position: "bottomleft" }).addTo(map);
-  L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", {
-    attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>',
-  }).addTo(map);
-  // 広い範囲（8 以下）の地図には、海岸線データの出典も要る
-  const shoreline = 'Shoreline data is derived from: United States. National Imagery and Mapping Agency. "Vector Map Level 0 (VMAP0)." Bethesda, MD: Denver, CO: The Agency; USGS Information Services, 1997.';
-  let wide = false;
-  map.on("zoomend", () => {
-    if (wide === map.getZoom() <= 8) return;
-    wide = !wide;
-    map.attributionControl[wide ? "addAttribution" : "removeAttribution"](shoreline);
-  });
+  maplibregl.addProtocol("pmtiles", new pmtiles.Protocol().tile);
+  L.maplibreGL({ style: basemapStyle() }).addTo(map);
   heat = createHeatLayer();
   showJapan();
 }
@@ -348,6 +341,8 @@ async function select(demo) {
     element("dl", {}, ...item("時間", period(demo)), ...item("主催", demo.organizer), ...item("開催地", demo.venue)),
     link);
   showList(false);
+  // 狭い画面では、分布が隠れないように欄を畳む
+  if (narrow()) fold(true);
   refresh();
   // 選んだデモを、欄に隠れていない部分の中央にして拡大する。
   // 狭い画面では上のカードも地図を覆うので、時刻の操作を出したあとで高さを測る
@@ -363,6 +358,7 @@ function closePanel() {
   state.wanted = undefined;
   syncUrl();
   showList(true);
+  fold(false);
   draw();
 }
 
@@ -377,6 +373,12 @@ function showList(list) {
 /** 畳んでいても何の欄かわかるように、選んだデモの名前か、一覧の件数を出す */
 function drawFoldTitle() {
   $("fold-title").textContent = selectedDemo()?.title ?? $("list-title").textContent;
+}
+
+function fold(folded) {
+  $("panel").classList.toggle("folded", folded);
+  $("fold").setAttribute("aria-expanded", String(!folded));
+  $("panel").scrollTop = 0;
 }
 
 // MARK: 操作
@@ -422,11 +424,7 @@ $("latest").addEventListener("click", () => {
 });
 $("back").addEventListener("click", closePanel);
 $("share").addEventListener("click", share);
-$("fold").addEventListener("click", () => {
-  const folded = $("panel").classList.toggle("folded");
-  $("fold").setAttribute("aria-expanded", String(!folded));
-  $("panel").scrollTop = 0;
-});
+$("fold").addEventListener("click", () => fold(!$("panel").classList.contains("folded")));
 $("key-form").addEventListener("submit", (event) => {
   event.preventDefault();
   localStorage.setItem("devAccessKey", new FormData(event.target).get("key").trim());
