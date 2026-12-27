@@ -57,7 +57,9 @@ export async function deleteAccount(call: Call) {
   const profile = await profileOf(call, account);
   for (const h of await participations(store, account)) {
     const pk = keys.demo(h.demoId);
-    await store.delete(pk, h.memberKey);
+    // 開催中の参加人数はこの一覧から数えるので、消さずに名前だけ落とす
+    const member = await store.get(pk, h.memberKey);
+    if (member) await store.put({ ...member, displayName: null });
     await store.delete(pk, `PRESENCE#${h.participantId}`);
     for (const message of await store.query(pk, { prefix: "MSG#" })) {
       if (message.participantId === h.participantId) await store.delete(pk, message.sk);

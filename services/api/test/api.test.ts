@@ -422,6 +422,22 @@ test("参加していない人は、メッセージを読むことも通報も�
   assert.equal((await a.request("GET", "/demos/demo1/messages")).status, 200, "参加者は後から読める");
 });
 
+test("データを削除しても、開催中の参加人数は減らず、名前は残らない", async () => {
+  const s = setup();
+  await seed(s);
+  const a = await member(s);
+  const b = await member(s);
+  await a.request("PATCH", "/me", { displayName: "はなこ" });
+  await a.checkIn();
+  await b.checkIn();
+  assert.equal((await a.request("DELETE", "/me")).status, 204);
+  await b.request("POST", "/demos/demo1/ping", { location: b.location() });
+  await aggregate(s.ctx);
+  assert.equal((await b.request("POST", "/demos/demo1/ping", { location: b.location() })).body.total, 2);
+  const { joins } = (await b.request("GET", "/demos/demo1/timeline")).body;
+  assert.ok(joins.every((j: any) => j.displayName === null));
+});
+
 test("参加を終わると投稿と位置の送信ができなくなる。記録と人数は残り、再び参加しても増えない", async () => {
   const s = setup();
   await seed(s);
@@ -487,7 +503,7 @@ test("表示名の変更と退会", async () => {
   assert.equal((await a.request("DELETE", "/me")).status, 204);
   assert.equal((await a.request("GET", "/me/history")).body.items.length, 0);
   assert.equal((await a.login()).status, 401);
-  assert.equal((await s.ctx.store.query("DEMO#demo1", { prefix: "MEMBER#" })).length, 0);
+  assert.deepEqual((await s.ctx.store.query("DEMO#demo1", { prefix: "MEMBER#" })).map((m) => m.displayName), [null], "名前は残らない");
   assert.equal((await s.ctx.store.query("DEMO#demo1", { prefix: "CHECKIN#" })).length, 1, "参加の記録は残る");
 });
 
