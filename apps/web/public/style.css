@@ -14,7 +14,9 @@ h1 { font-size: 16px; margin: 0; }
 .time { display: flex; gap: 8px; align-items: center; }
 #slider { width: 320px; min-width: 0; }
 #time { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 3.2em; }
-#notice, #counts { flex-basis: 100%; margin: 0; }
+#notice, #counts, #hint { flex-basis: 100%; margin: 0; }
+#hint { color: #555; }
+button:disabled { color: #999; cursor: default; }
 #counts { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
 #counts[hidden] { display: none; }
 #counts strong { overflow-wrap: anywhere; }
