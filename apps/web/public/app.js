@@ -5,8 +5,6 @@ const $ = (id) => document.getElementById(id);
 const MINUTE = 60_000;
 /** 分布は 5 分ごと。これより古いものは、人がいなくなったとみなして出さない */
 const FRAME_MS = 10 * MINUTE;
-/** スライダーで見られるのは、開催時間の前後 1 時間 */
-const MARGIN_MINUTES = 60;
 const LAST_MINUTE = 24 * 60 - 5;
 
 const dayFormat = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" });
@@ -96,20 +94,12 @@ const dayStart = () => Date.parse(`${state.date}T00:00:00+09:00`);
 const selectedTime = () => dayStart() + state.minutes * MINUTE;
 const minutesOf = (time) => Math.min(Math.max(Math.floor((time - dayStart()) / (5 * MINUTE)) * 5, 0), LAST_MINUTE);
 
-/**
- * 選んだデモを見られる時刻の範囲（分）。開催時間の前後 1 時間で、今日は現在まで。
- * デモを選んでいないときと、その時間帯がまだ来ていないときはない
- */
+/** スライダーで進める先の端。今日は現在まで（先の時刻には分布がない） */
+const maxMinutes = () => (state.date === today() ? minutesOf(Date.now()) : LAST_MINUTE);
+
+/** 選んだデモを見られる時刻の範囲（分）。0 時からで、今日は現在まで。デモを選んでいないときはない */
 function range() {
-  const demo = selectedDemo();
-  if (!demo) return undefined;
-  const min = minutesOf(Date.parse(demo.startAt) - MARGIN_MINUTES * MINUTE);
-  let max = minutesOf(Date.parse(demo.endAt) + MARGIN_MINUTES * MINUTE);
-  if (state.date === today()) {
-    if (Date.parse(demo.startAt) - MARGIN_MINUTES * MINUTE > Date.now()) return undefined;
-    max = Math.min(max, minutesOf(Date.now()));
-  }
-  return { min, max, end: minutesOf(Date.parse(demo.endAt) + MARGIN_MINUTES * MINUTE) };
+  return selectedDemo() ? { min: 0, max: maxMinutes() } : undefined;
 }
 
 /** 今日なら現在まで、過ぎた日なら分布のある最後の時刻 */
@@ -256,16 +246,13 @@ function draw() {
   const slider = $("slider");
   slider.disabled = $("play").disabled = $("latest").disabled = !limit;
   const demo = selectedDemo();
-  $("hint").textContent = !demo ? "デモを選ぶと、分布が見られます。" : limit ? "" : "このデモは、まだ始まっていません。";
-  $("hint").hidden = !$("hint").textContent || state.demos.length === 0;
+  $("hint").hidden = !!demo || state.demos.length === 0;
   if (limit) {
-    // 今日でまだ先の時刻がある場合も、目盛りは開催時間の前後 1 時間のまま
-    slider.min = limit.min;
-    slider.max = limit.end;
+    // 目盛りは今日も 24 時間分で、現在より先には進めない
     slider.value = state.minutes;
   } else {
     // 選んでいないときは、左端に戻しておく
-    Object.assign(slider, { min: 0, max: LAST_MINUTE, value: 0 });
+    slider.value = 0;
   }
   const time = selectedTime();
   $("time").textContent = limit ? timeFormat.format(time) : "--:--";
@@ -298,7 +285,7 @@ function createMap() {
 async function select(demo) {
   stop();
   state.selected = demo.id;
-  // 最初はスライダーの左端（開始の 1 時間前）を指す。0 にすれば、範囲に収める処理で左端になる
+  // 最初はスライダーの左端（0 時）を指す
   state.following = false;
   state.minutes = 0;
   // 選んだデモを、欄に隠れていない部分の中央にして拡大する
