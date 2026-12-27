@@ -65,8 +65,12 @@ async function share() {
   } catch {
     return notice(location.href);
   }
-  $("share").textContent = "コピーしました";
-  setTimeout(() => { $("share").textContent = "共有"; }, 2000);
+  const copied = (done) => {
+    $("share").classList.toggle("done", done);
+    $("share").querySelector("span").textContent = done ? "コピーしました" : "共有";
+  };
+  copied(true);
+  setTimeout(() => copied(false), 2000);
 }
 
 // MARK: 通信
@@ -268,8 +272,16 @@ const narrow = () => matchMedia("(max-width: 720px)").matches;
 const covered = () => {
   if (!narrow()) return [350, 0];
   const panel = $("panel");
-  return [0, panel.classList.contains("folded") ? panel.offsetHeight + 28 : Math.round(map.getSize().y * 0.4)];
+  const height = panel.offsetHeight + 28;
+  // 開いた一覧は読み込みの前後で高さが変わるので、少なめには見積もらない
+  return [0, panel.classList.contains("folded") ? height : Math.max(height, Math.round(map.getSize().y * 0.4))];
 };
+
+/** 狭い画面では地図を広く見せるため、時刻の操作を下の欄にまとめる */
+function arrange() {
+  if (narrow()) $("panel").prepend($("timebar"));
+  else $("controls").append($("timebar"));
+}
 
 /** 最初は、欄に隠れない部分に日本列島（北海道から沖縄まで）を映す */
 function showJapan() {
@@ -299,6 +311,8 @@ function draw() {
   const demo = selectedDemo();
   // 時刻の操作は、デモを選ぶまで出さない
   $("timebar").hidden = !demo;
+  // 狭い画面では、デモを選んだら見出しと説明を隠す
+  document.body.classList.toggle("has-demo", Boolean(demo));
   if (limit) {
     // 目盛りは今日も 24 時間分で、現在より先には進めない
     slider.value = state.minutes;
@@ -367,7 +381,12 @@ function showList(list) {
   $("list-view").hidden = !list;
   $("detail-view").hidden = list;
   drawFoldTitle();
-  $("panel").scrollTop = 0;
+  scrollToTop();
+}
+
+/** 広い画面では欄の全体が、狭い画面では中の一覧や情報がスクロールする */
+function scrollToTop() {
+  for (const id of ["panel", "list-view", "detail-view"]) $(id).scrollTop = 0;
 }
 
 /** 畳んでいても何の欄かわかるように、選んだデモの名前か、一覧の件数を出す */
@@ -378,7 +397,7 @@ function drawFoldTitle() {
 function fold(folded) {
   $("panel").classList.toggle("folded", folded);
   $("fold").setAttribute("aria-expanded", String(!folded));
-  $("panel").scrollTop = 0;
+  scrollToTop();
 }
 
 // MARK: 操作
@@ -436,6 +455,8 @@ config = await (await fetch("/config.json")).json();
 readUrl();
 $("date").value = state.date;
 $("date").max = today();
+arrange();
+matchMedia("(max-width: 720px)").addEventListener("change", arrange);
 createMap();
 await load();
 // 開いたままでも、今日の分は新しくする。分布は 5 分ごとにしか変わらない

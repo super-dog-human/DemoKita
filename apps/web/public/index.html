@@ -18,7 +18,12 @@
       <header class="card">
         <div class="title">
           <h1>デモろぐ</h1>
-          <button id="share" type="button">共有</button>
+          <button id="share" type="button" aria-label="共有">
+            <!-- 狭い画面では、文字の代わりにアイコンを出す -->
+            <svg class="icon-share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4M7 11H5v10h14V11h-2"/></svg>
+            <svg class="icon-done" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg>
+            <span>共有</span>
+          </button>
         </div>
         <p class="lead">デモの盛り上がりをリアルタイムで見られます。</p>
         <div class="date">
