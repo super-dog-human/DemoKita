@@ -24,6 +24,7 @@ struct GoogleMap: UIViewRepresentable {
     }()
 
     var cells: [Cell]
+    var showHeatmap: Bool
     var messages: [Message]
     var demos: [Demo]
     /// 参加しているデモ。ピンの見た目を変える
@@ -81,16 +82,21 @@ struct GoogleMap: UIViewRepresentable {
             map.animate(to: GMSCameraPosition(latitude: latitude - shift, longitude: focus.point.longitude, zoom: zoom))
         }
 
-        let drawn = Drawn(cells: cells, messages: messages.map(\.id), demos: demos.map(\.id), joined: joinedIDs, language: AppLanguage.current)
+        // ヒートマップは分布が変わったときだけ作り直す。表示の切り替えは透明度だけで行い、すぐに反応させる
+        if cells != coordinator.cells {
+            coordinator.cells = cells
+            coordinator.heatmap?.map = nil
+            coordinator.heatmap = cells.isEmpty ? nil : HeatmapLayer(cells: cells)
+            coordinator.heatmap?.opacity = showHeatmap ? 1 : 0
+            coordinator.heatmap?.map = map
+        }
+        coordinator.heatmap?.opacity = showHeatmap ? 1 : 0
+
+        let drawn = Drawn(messages: messages.map(\.id), demos: demos.map(\.id), joined: joinedIDs, language: AppLanguage.current)
         guard drawn != coordinator.drawn else { return }
         coordinator.drawn = drawn
-        map.clear()
-        coordinator.demoMarkers = []
-
-        if !cells.isEmpty {
-            HeatmapLayer(cells: cells).map = map
-        }
-        for message in messages {
+        for marker in coordinator.messageMarkers + coordinator.demoMarkers { marker.map = nil }
+        coordinator.messageMarkers = messages.map { message in
             let marker = GMSMarker(position: message.position.coordinate)
             marker.icon = PinImage.message(message.category)
             marker.title = "\(message.category.label): \(message.text)"
@@ -98,6 +104,7 @@ struct GoogleMap: UIViewRepresentable {
             marker.groundAnchor = PinImage.messageAnchor
             marker.zIndex = 2
             marker.map = map
+            return marker
         }
         coordinator.demoMarkers = demos.map { demo in
             let marker = GMSMarker(position: demo.startPoint.coordinate)
@@ -112,7 +119,6 @@ struct GoogleMap: UIViewRepresentable {
     }
 
     struct Drawn: Equatable {
-        var cells: [Cell]
         var messages: [String]
         var demos: [String]
         var joined: Set<String>
@@ -126,6 +132,9 @@ struct GoogleMap: UIViewRepresentable {
         var centered = false
         var focused: UUID?
         var demoMarkers: [GMSMarker] = []
+        var messageMarkers: [GMSMarker] = []
+        var cells: [Cell] = []
+        var heatmap: HeatmapLayer?
         /// 縮尺に合わせて、デモ名の有無を切り替える。ピンの大きさは変えない
         func styleDemos(on map: GMSMapView) {
             // 起動直後の縮尺（15）から、およそ 2 倍より広く引いたら名前を消す
