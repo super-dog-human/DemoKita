@@ -9,6 +9,12 @@ struct MapRegion: Equatable {
     var longitudeSpan: Double
 }
 
+/// 地図を動かす先。同じ場所をもう一度選んでも動くように、指示ごとに ID を持つ
+struct MapFocus {
+    let id = UUID()
+    let point: Point
+}
+
 /// Google Maps の地図。ピンとヒートマップを重ねる
 struct GoogleMap: UIViewRepresentable {
     /// API キーがないと地図を作れない。起動後の最初の利用で SDK に渡す
@@ -23,6 +29,7 @@ struct GoogleMap: UIViewRepresentable {
     /// 参加しているデモ。ピンの見た目を変える
     var joinedIDs: Set<String>
     var here: Point?
+    var focus: MapFocus?
     var appearance: MapAppearance
     var onRegion: (MapRegion) -> Void
     var onDemo: (Demo) -> Void
@@ -61,6 +68,17 @@ struct GoogleMap: UIViewRepresentable {
         if !coordinator.centered, let here {
             coordinator.centered = true
             map.camera = GMSCameraPosition(target: here.coordinate, zoom: 15)
+        }
+
+        if let focus, focus.id != coordinator.focused {
+            coordinator.focused = focus.id
+            coordinator.centered = true
+            // 下半分に詳細が開くので、デモが画面の上から 4 分の 1 に来るように、中心を南へずらす
+            let zoom: Float = 16
+            let latitude = focus.point.latitude
+            let metersPerPoint = 156_543.03 * cos(latitude * .pi / 180) / pow(2, Double(zoom))
+            let shift = Double(map.bounds.height) / 4 * metersPerPoint / 111_320
+            map.animate(to: GMSCameraPosition(latitude: latitude - shift, longitude: focus.point.longitude, zoom: zoom))
         }
 
         let drawn = Drawn(cells: cells, messages: messages.map(\.id), demos: demos.map(\.id), joined: joinedIDs, language: AppLanguage.current)
@@ -106,6 +124,7 @@ struct GoogleMap: UIViewRepresentable {
         var drawn: Drawn?
         var appearance: MapAppearance?
         var centered = false
+        var focused: UUID?
         var demoMarkers: [GMSMarker] = []
         /// 縮尺に合わせて、デモ名の有無を切り替える。ピンの大きさは変えない
         func styleDemos(on map: GMSMapView) {

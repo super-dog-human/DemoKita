@@ -11,6 +11,18 @@ enum LocationError: LocalizedError {
     }
 }
 
+/// 参加に使える位置が取れない理由。利用者が設定で直せるもの
+enum LocationProblem {
+    case denied, reducedAccuracy
+
+    var title: String {
+        switch self {
+        case .denied: tr("位置情報がオフです")
+        case .reducedAccuracy: tr("正確な位置情報がオフです")
+        }
+    }
+}
+
 /// 必要なときだけ位置を取る。バックグラウンドでは使わない
 @MainActor
 final class LocationProvider: NSObject, CLLocationManagerDelegate {
@@ -27,6 +39,14 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
         super.init()
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyBest
+    }
+
+    var problem: LocationProblem? {
+        switch manager.authorizationStatus {
+        case .denied, .restricted: .denied
+        case .authorizedWhenInUse, .authorizedAlways: manager.accuracyAuthorization == .reducedAccuracy ? .reducedAccuracy : nil
+        default: nil
+        }
     }
 
     /// precise は、位置をそのまま地図に出すとき。精度が上がるのを少し待つ

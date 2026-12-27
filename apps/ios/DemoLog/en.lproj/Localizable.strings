@@ -70,7 +70,6 @@
 "タイムライン" = "Timeline";
 "参加履歴" = "History";
 "設定" = "Settings";
-"お知らせ" = "Notice";
 "閉じる" = "Close";
 "表示名" = "Display name";
 "参加回数を隠す" = "Hide participation count";
@@ -107,3 +106,8 @@
 "今日のデモ" = "Today's demonstrations";
 "今日のデモはありません" = "No demonstrations today";
 "参加中" = "Joined";
+"エラー" = "Error";
+"位置情報がオフです" = "Location is off";
+"正確な位置情報がオフです" = "Precise location is off";
+"正確な位置情報がオフのため、参加できません。設定でオンにしてください。" = "You can't join because precise location is off. Turn it on in Settings.";
+"設定を開く" = "Open Settings";

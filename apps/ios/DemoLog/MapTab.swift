@@ -5,6 +5,8 @@ import SwiftUI
 struct MapTab: View {
     @EnvironmentObject private var model: AppModel
     @State private var openedDemo: Demo?
+    /// 選んだデモへ地図を動かす指示
+    @State private var focus: MapFocus?
     @State private var openedMessage: Message?
     /// ピンが重なっていて、どれを開くか選ぶとき
     @State private var choices: [Message]?
@@ -29,8 +31,8 @@ struct MapTab: View {
             if GoogleMap.available {
                 GoogleMap(
                     cells: showHeatmap ? model.mapCells : [], messages: pins, demos: model.today,
-                    joinedIDs: model.activeIDs, here: model.here, appearance: settings.appearance,
-                    onRegion: showMessages, onDemo: { openedDemo = $0 }, onMessages: open
+                    joinedIDs: model.activeIDs, here: model.here, focus: focus, appearance: settings.appearance,
+                    onRegion: showMessages, onDemo: { show($0) }, onMessages: open
                 )
                 .ignoresSafeArea()
             } else {
@@ -47,12 +49,21 @@ struct MapTab: View {
                     toggleButton(tr("施設名"), isOn: settings.$shops, symbol: settings.shops ? "building.2.fill" : "building.2", color: .blue)
                     Spacer()
                     // 投稿できるのは参加中だけ
-                    if model.current != nil {
+                    if model.current != nil, model.locationProblem == nil {
                         Button { composing = true } label: { roundIcon("pencil", color: .primary) }
                             .accessibilityLabel(tr("投稿"))
                     }
                 }
-                if model.atVenue {
+                if let problem = model.locationProblem {
+                    HStack(spacing: 12) {
+                        Label(problem.title, systemImage: "location.slash.fill")
+                        OpenSettingsButton()
+                    }
+                    .font(.subheadline)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .background(.regularMaterial, in: Capsule())
+                } else if model.atVenue {
                     // 集計は 5 分ごとなので、最初の集計までは人数を出さない
                     Text(model.snapshot.map { $0.total > 0 ? tr("参加人数：%@人", $0.total.formatted()) : tr("参加人数：集計中") } ?? tr("参加人数：集計中"))
                         .font(.headline)
@@ -78,7 +89,7 @@ struct MapTab: View {
             .padding(.bottom, 8)
         }
         .sheet(isPresented: $listing, onDismiss: {
-            openedDemo = picked
+            if let picked { show(picked) }
             picked = nil
         }) {
             DemoList { demo in
@@ -100,6 +111,12 @@ struct MapTab: View {
             await model.updateLocation()
             await model.loadMessages(unlessRecent: true)
         }
+    }
+
+    /// デモの詳細を開き、地図をそのデモへ動かす
+    private func show(_ demo: Demo) {
+        focus = MapFocus(point: demo.startPoint)
+        openedDemo = demo
     }
 
     /// 地図の左上の、表示を切り替える丸いボタン

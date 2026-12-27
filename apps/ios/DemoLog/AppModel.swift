@@ -44,12 +44,14 @@ final class AppModel: ObservableObject {
     /// タイムラインを片方に絞っているとき。nil は両方
     @Published private(set) var timelineOnly: TimelineKind?
     @Published var errorMessage: String?
+    /// 位置が使えない間は、エラーを繰り返し出さず、画面に案内を出し続ける
+    @Published private(set) var locationProblem: LocationProblem?
     /// 画面の言語。nil は端末の設定に合わせる
     @Published private(set) var language = AppLanguage.selected
     @Published var busy = false
     /// 直近の現在地。地図の表示と、参加ボタンを有効にするかの判断に使う
     @Published var here: Point?
-    /// 重ねて開いているシートの数。お知らせは一番手前に出す
+    /// 重ねて開いているシートの数。エラーは一番手前に出す
     @Published var sheetDepth = 0
     var sheetOpen: Bool { sheetDepth > 0 }
 
@@ -121,7 +123,10 @@ final class AppModel: ObservableObject {
     }
 
     private func firstLocation() async {
-        await perform { _ = try await locate() }
+        await perform {
+            // 断られていることは、地図の案内で伝わる
+            do { _ = try await locate() } catch LocationError.denied {}
+        }
     }
 
     /// 一覧と履歴はめったに変わらないので、1 時間ごとと日付が変わったときだけ読む
@@ -167,7 +172,16 @@ final class AppModel: ObservableObject {
             return
         }
         await perform {
-            let sample = try await locate()
+            let sample: LocationSample
+            do { sample = try await locate() } catch LocationError.denied {
+                snapshot = nil
+                return
+            }
+            // おおよその位置は送らない
+            guard locationProblem == nil else {
+                snapshot = nil
+                return
+            }
             if let latest = try await api.ping(demo: demo, location: sample) {
                 snapshot = latest
                 snapshotDemoID = demo.id
@@ -184,6 +198,10 @@ final class AppModel: ObservableObject {
     }
 
     private func locate(precise: Bool = false) async throws -> LocationSample {
+        defer {
+            locationProblem = location.problem
+            if locationProblem != nil { here = nil }
+        }
         let sample = try await location.current(precise: precise)
         here = Point(latitude: sample.latitude, longitude: sample.longitude)
         return sample

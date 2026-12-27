@@ -12,6 +12,7 @@ struct DemoDetail: View {
     /// 参加できないときの理由。参加できるときは出さない
     private var note: String? {
         guard demo.isEventDay() else { return tr("参加できるのは開催日だけです。") }
+        if model.locationProblem == .reducedAccuracy { return tr("正確な位置情報がオフのため、参加できません。設定でオンにしてください。") }
         guard let distance else { return tr("現在地を確認できないため、参加できません。位置情報の利用を許可してください。") }
         guard !inRange else { return nil }
         return tr("開始地点から約%1$@離れています。%2$@m以内で参加できます。", Demo.length(distance), "\(Int(demo.radiusMeters))")
@@ -84,6 +85,7 @@ struct DemoDetail: View {
                 if !model.isActive(demo), !model.hasLeft(demo) || demo.isEventDay(), let note {
                     Text(note).font(.footnote).foregroundStyle(.secondary)
                 }
+                if model.locationProblem != nil, demo.isEventDay() { OpenSettingsButton() }
                 action.controlSize(.large)
             }
             .padding(.horizontal)
@@ -97,6 +99,19 @@ struct DemoDetail: View {
                 try? await Task.sleep(nanoseconds: 5_000_000_000)
             }
         }
+    }
+}
+
+/// 設定アプリの、このアプリの画面を開く
+struct OpenSettingsButton: View {
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Button(tr("設定を開く")) {
+            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+        }
+        .font(.subheadline.bold())
+        .frame(minHeight: 44)
     }
 }
 

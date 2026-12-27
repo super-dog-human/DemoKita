@@ -70,7 +70,6 @@
 "タイムライン" = "Linimasa";
 "参加履歴" = "Riwayat";
 "設定" = "Pengaturan";
-"お知らせ" = "Pemberitahuan";
 "閉じる" = "Tutup";
 "表示名" = "Nama tampilan";
 "参加回数を隠す" = "Sembunyikan jumlah keikutsertaan";
@@ -107,3 +106,8 @@
 "今日のデモ" = "Demonstrasi hari ini";
 "今日のデモはありません" = "Tidak ada demonstrasi hari ini";
 "参加中" = "Sedang ikut";
+"エラー" = "Kesalahan";
+"位置情報がオフです" = "Lokasi nonaktif";
+"正確な位置情報がオフです" = "Lokasi akurat nonaktif";
+"正確な位置情報がオフのため、参加できません。設定でオンにしてください。" = "Anda tidak bisa ikut karena lokasi akurat nonaktif. Aktifkan di Pengaturan.";
+"設定を開く" = "Buka Pengaturan";

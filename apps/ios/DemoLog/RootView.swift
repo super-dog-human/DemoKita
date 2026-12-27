@@ -80,7 +80,7 @@ struct RootView: View {
 }
 
 extension View {
-    /// アプリ全体のお知らせ。表示中の一番手前の画面だけを有効にする
+    /// アプリ全体のエラー。表示中の一番手前の画面だけを有効にする
     func errorAlert(enabled: Bool = true) -> some View {
         modifier(ErrorAlert(enabled: enabled))
     }
@@ -96,7 +96,7 @@ private struct ErrorAlert: ViewModifier {
     let enabled: Bool
 
     func body(content: Content) -> some View {
-        content.alert(tr("お知らせ"), isPresented: Binding(
+        content.alert(tr("エラー"), isPresented: Binding(
             get: { enabled && model.errorMessage != nil },
             set: { if !$0 { model.errorMessage = nil } })
         ) {

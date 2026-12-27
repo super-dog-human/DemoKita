@@ -70,7 +70,6 @@
 "タイムライン" = "Dòng thời gian";
 "参加履歴" = "Lịch sử";
 "設定" = "Cài đặt";
-"お知らせ" = "Thông báo";
 "閉じる" = "Đóng";
 "表示名" = "Tên hiển thị";
 "参加回数を隠す" = "Ẩn số lần tham gia";
@@ -107,3 +106,8 @@
 "今日のデモ" = "Biểu tình hôm nay";
 "今日のデモはありません" = "Hôm nay không có cuộc biểu tình nào";
 "参加中" = "Đang tham gia";
+"エラー" = "Lỗi";
+"位置情報がオフです" = "Vị trí đang tắt";
+"正確な位置情報がオフです" = "Vị trí chính xác đang tắt";
+"正確な位置情報がオフのため、参加できません。設定でオンにしてください。" = "Bạn không thể tham gia vì vị trí chính xác đang tắt. Hãy bật trong Cài đặt.";
+"設定を開く" = "Mở Cài đặt";
