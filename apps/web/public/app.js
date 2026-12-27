@@ -298,9 +298,9 @@ function createMap() {
 async function select(demo) {
   stop();
   state.selected = demo.id;
-  // 最初は開始時刻を指す。まだ開始前なら、選べる範囲の端（現在）になる
+  // 最初はスライダーの左端（開始の 1 時間前）を指す。0 にすれば、範囲に収める処理で左端になる
   state.following = false;
-  state.minutes = minutesOf(Date.parse(demo.startAt));
+  state.minutes = 0;
   // 選んだデモを、欄に隠れていない部分の中央にして拡大する
   const [right, bottom] = covered();
   map.setView(map.unproject(map.project(latLng(demo.startPoint), 17).add([right / 2, bottom / 2]), 17), 17);
