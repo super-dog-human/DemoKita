@@ -9,19 +9,24 @@ main { position: relative; }
   position: absolute; z-index: 1; background: rgb(255 255 255 / 0.95); border-radius: 12px;
   box-shadow: 0 2px 10px rgb(0 0 0 / 0.18); padding: 8px 12px;
 }
-#controls { position: absolute; z-index: 1; top: 10px; left: 10px; max-width: calc(100% - 360px); display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+/* 日付の右隣に時刻の操作を並べる。入りきらない幅では下に折り返す */
+#controls { position: absolute; z-index: 1; top: 10px; left: 10px; right: 350px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; pointer-events: none; }
 .card { max-width: 100%; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
-#controls .card { position: static; }
+#controls .card { position: static; pointer-events: auto; }
+/* 縦に積み、お知らせの文の有無でカードの幅が変わらないようにする */
+#controls header { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
+/* デモの名前の長さで幅が変わらないよう、幅の基準を決めておく */
+#timebar { flex: 0 1 560px; min-width: min(360px, 100%); align-content: center; }
 h1 { font-size: 16px; margin: 0; }
-.time { display: flex; gap: 8px; align-items: center; }
-#slider { width: 320px; min-width: 0; }
-h1 { flex-basis: 100%; }
+.time { display: flex; flex: 1 1 100%; gap: 8px; align-items: center; }
+#slider { flex: 1; min-width: 0; }
 .date { display: flex; gap: 6px; align-items: stretch; }
 .date input { font: inherit; font-size: 20px; font-weight: 700; padding: 8px 12px; border: 1px solid #bbb; border-radius: 8px; cursor: pointer; }
 .date button { font-size: 22px; min-width: 44px; }
 .date input::-webkit-calendar-picker-indicator { transform: scale(1.5); margin-left: 14px; cursor: pointer; }
 #time { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 3.2em; }
-#notice, #counts { flex-basis: 100%; margin: 0; }
+#notice { margin: 0; }
+#counts { flex-basis: 100%; margin: 0; }
 #timebar[hidden] { display: none; }
 button:disabled { color: #999; cursor: default; }
 #counts { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
@@ -47,10 +52,8 @@ dialog input[type="password"] { width: 100%; font: inherit; margin: 8px 0; }
 .pin { background: none; border: 0; }
 
 @media (max-width: 720px) {
-  #controls { right: 10px; max-width: none; }
-  section.card { align-self: stretch; }
-  .time { flex: 1 1 100%; }
-  #slider { flex: 1; width: auto; }
+  #controls { right: 10px; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
+  #timebar { flex: none; align-self: stretch; }
   #panel { top: auto; left: 10px; right: 10px; width: auto; max-height: 40%; }
   .leaflet-bottom.leaflet-left { display: none; }
 }
