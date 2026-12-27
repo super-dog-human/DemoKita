@@ -54,8 +54,11 @@ async function load() {
     if (request !== state.loading) return;
     const first = state.demos.length === 0 && demos.length > 0;
     // 読み直す間も、前の分布は出したままにする
-    const frames = new Map(state.demos.map((d) => [d.id, d.frames]));
-    state.demos = demos.map((demo) => ({ ...demo, frames: frames.get(demo.id) ?? [], stale: true }));
+    const previous = new Map(state.demos.map((d) => [d.id, d]));
+    state.demos = demos.map((demo) => {
+      const { frames = [], total } = previous.get(demo.id) ?? {};
+      return { ...demo, frames, total, stale: true };
+    });
     notice(demos.length === 0 ? "この日のデモはありません。" : undefined);
     refresh();
     if (first) fitMap();
@@ -76,6 +79,7 @@ function loadFrames() {
     optional(api(`${demoPath(demo)}/heatmap`)).then(
       (heatmap) => {
         demo.frames = heatmap?.frames ?? [];
+        demo.total = heatmap?.total ?? demo.total;
         if (state.demos.includes(demo)) refresh();
       },
       () => (demo.stale = true),
@@ -90,10 +94,12 @@ const dayStart = () => Date.parse(`${state.date}T00:00:00+09:00`);
 const selectedTime = () => dayStart() + state.minutes * MINUTE;
 const minutesOf = (time) => Math.min(Math.max(Math.floor((time - dayStart()) / (5 * MINUTE)) * 5, 0), LAST_MINUTE);
 
+/** スライダーで進める先の端。今日は現在まで（先の時刻には分布がない） */
+const maxMinutes = () => (state.date === today() ? minutesOf(Date.now()) : LAST_MINUTE);
+
 /** 今日なら現在、過ぎた日なら分布のある最後の時刻 */
 function latestMinutes() {
-  if (state.date === today()) return minutesOf(Date.now());
-  if (state.date > today()) return 0;
+  if (state.date === today()) return maxMinutes();
   const times = state.demos.flatMap((d) => d.frames.map((f) => Date.parse(f.time)));
   return times.length === 0 ? 12 * 60 : minutesOf(Math.max(...times));
 }
@@ -118,7 +124,7 @@ function play() {
   $("play").textContent = "停止";
   draw();
   state.playing = setInterval(() => {
-    if (state.minutes >= LAST_MINUTE) return stop();
+    if (state.minutes >= maxMinutes()) return stop();
     state.minutes += 5;
     draw();
   }, 250);
@@ -179,6 +185,18 @@ function createHeatLayer() {
   };
 }
 
+/** 選んだデモの、スライダーの時刻に会場にいた人数と、総参加人数 */
+function drawCounts(time) {
+  const demo = state.demos.find((d) => d.id === state.selected);
+  $("counts").hidden = !demo;
+  if (!demo) return;
+  const people = (n) => `${n.toLocaleString("ja-JP")}人`;
+  const present = cellsAt(demo, time).reduce((sum, c) => sum + c.count, 0);
+  $("counts-title").textContent = demo.title;
+  $("present").textContent = people(present);
+  $("total").textContent = demo.total === undefined ? "集計中" : people(demo.total);
+}
+
 /** ピンは、デモの一覧が変わったときだけ作り直す（再生のたびに作り直すと押せなくなる） */
 let pinned;
 function drawPins() {
@@ -203,6 +221,7 @@ function draw() {
   $("slider").value = state.minutes;
   $("time").textContent = timeFormat.format(time);
   drawPins();
+  drawCounts(time);
   heat.show(state.demos.flatMap((demo) => cellsAt(demo, time)));
 }
 
@@ -235,28 +254,28 @@ async function select(demo) {
     paddingTopLeft: [40, 120],
     paddingBottomRight: narrow ? [40, map.getSize().y / 2] : [370, 40],
   });
-  const show = (total) => {
-    const period = `${timeFormat.format(Date.parse(demo.startAt))}〜${timeFormat.format(Date.parse(demo.endAt))}`;
-    const item = (label, value) => (value ? [element("dt", { textContent: label }), element("dd", { textContent: value })] : []);
-    const link = /^https?:\/\//.test(demo.sourceUrl ?? "")
-      ? element("a", { href: demo.sourceUrl, target: "_blank", rel: "noopener noreferrer", textContent: "デモカレンダーで見る" })
-      : undefined;
-    $("panel-body").replaceChildren(
-      element("h2", { textContent: demo.title }),
-      element("dl", {}, ...item("時間", period), ...item("主催", demo.organizer), ...item("開催地", demo.venue), ...item("参加人数", total)),
-      ...(link ? [link] : []));
-    $("panel").hidden = false;
-  };
-  show("…");
-  // 人数は開催日が終わって確定してから公開する
+  const period = `${timeFormat.format(Date.parse(demo.startAt))}〜${timeFormat.format(Date.parse(demo.endAt))}`;
+  const item = (label, value) => (value ? [element("dt", { textContent: label }), element("dd", { textContent: value })] : []);
+  const link = /^https?:\/\//.test(demo.sourceUrl ?? "")
+    ? element("a", { href: demo.sourceUrl, target: "_blank", rel: "noopener noreferrer", textContent: "デモカレンダーで見る" })
+    : undefined;
+  $("panel-body").replaceChildren(
+    element("h2", { textContent: demo.title }),
+    element("dl", {}, ...item("時間", period), ...item("主催", demo.organizer), ...item("開催地", demo.venue)),
+    ...(link ? [link] : []));
+  $("panel").hidden = false;
+  draw();
+  // 分布を読む前や、古い日の確定版に人数がないときは、確定した人数を読む
+  if (demo.total !== undefined) return;
   const count = await optional(api(`${demoPath(demo)}/count`)).catch(() => undefined);
-  if (state.selected !== demo.id) return;
-  show(count?.total === undefined ? "集計中" : `${count.total.toLocaleString("ja-JP")}人`);
+  demo.total ??= count?.total;
+  draw();
 }
 
 function closePanel() {
   state.selected = undefined;
   $("panel").hidden = true;
+  $("counts").hidden = true;
 }
 
 // MARK: 操作
@@ -265,6 +284,8 @@ $("date").addEventListener("change", (event) => {
   if (!event.target.value) return;
   stop();
   closePanel();
+  // 明日以降は選べない（手で打ち込んだ場合は今日にする）
+  if (event.target.value > today()) event.target.value = today();
   Object.assign(state, { date: event.target.value, demos: [], following: true });
   refresh();
   load();
@@ -272,7 +293,7 @@ $("date").addEventListener("change", (event) => {
 $("slider").addEventListener("input", (event) => {
   stop();
   state.following = false;
-  state.minutes = Number(event.target.value);
+  state.minutes = Math.min(Number(event.target.value), maxMinutes());
   draw();
 });
 $("play").addEventListener("click", play);
@@ -292,10 +313,12 @@ $("key-form").addEventListener("submit", (event) => {
 
 config = await (await fetch("/config.json")).json();
 $("date").value = state.date;
+$("date").max = state.date;
 $("slider").max = LAST_MINUTE;
 createMap();
 await load();
 // 開いたままでも、今日の分は新しくする。分布は 5 分ごとにしか変わらない
 setInterval(() => {
+  $("date").max = today();
   if (state.date === today() && !document.hidden && !state.playing) load();
 }, 5 * MINUTE);

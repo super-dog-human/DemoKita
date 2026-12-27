@@ -74,12 +74,13 @@ export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
   ]);
   const cells = countCells(presence.map((p) => p.cell as Point));
   const generatedAt = slotOf(ctx.now());
+  // 参加人数。確定して公開する人数と同じく、再登録の端末は除く
+  const total = members.filter((m) => !m.reRegistered).length;
   await ctx.store.put({
     pk,
     sk: "SNAPSHOT",
     generatedAt,
-    // 参加人数。確定して公開する人数と同じく、再登録の端末は除く
-    total: members.filter((m) => !m.reRegistered).length,
+    total,
     cells,
     expiresAt: epochSeconds(ctx.now() + DAY_MS),
   });
@@ -89,7 +90,7 @@ export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
     const saved = await ctx.heatmap.get(`live/${demo.id}.json`);
     const frames: { time: string }[] = saved ? JSON.parse(saved).frames : [];
     const frame = { time: generatedAt, cells: withinRadius(demo, cells) };
-    await ctx.heatmap.put(`live/${demo.id}.json`, JSON.stringify({ frames: [...frames.filter((f) => f.time !== generatedAt), frame] }));
+    await ctx.heatmap.put(`live/${demo.id}.json`, JSON.stringify({ total, frames: [...frames.filter((f) => f.time !== generatedAt), frame] }));
   }
 }
 
@@ -121,7 +122,7 @@ export async function finalize(ctx: Context, demo: Demo): Promise<void> {
     frame.cells = withinRadius(demo, frame.cells);
     frames.push(frame);
   }
-  await ctx.heatmap.put(`timelines/${demo.id}.json`, JSON.stringify({ frames }));
+  await ctx.heatmap.put(`timelines/${demo.id}.json`, JSON.stringify({ total: JSON.parse(stored).total, frames }));
 
   // 最後に書く。これがあれば確定済み
   const { total, duringEventHours, reRegistered } = JSON.parse(stored);

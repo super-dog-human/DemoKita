@@ -613,4 +613,5 @@ test("Web 版は認証なしで、開催中の分布の移り変わりを読め�
   const heatmap = await call(s, "GET", "/public/demos/demo1/heatmap");
   assert.equal(heatmap.status, 200);
   assert.equal(heatmap.body.frames.length, 1);
+  assert.equal(heatmap.body.total, 1);
 });
