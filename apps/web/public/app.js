@@ -62,6 +62,7 @@ async function load() {
       return { ...demo, frames, total };
     });
     notice(demos.length === 0 ? "この日のデモはありません。" : undefined);
+    drawList();
     refresh();
     if (first) fitMap();
     loadFrames();
@@ -227,11 +228,38 @@ function drawPins() {
   }
 }
 
+const narrow = () => matchMedia("(max-width: 720px)").matches;
+/** 右側（狭い画面では下側）の欄に隠れる分 */
+const covered = () => (narrow() ? [0, Math.round(map.getSize().y * 0.4)] : [350, 0]);
+
+/**
+ * 最初は、デモが一番集まっている地域を映す。全部が入る範囲にすると、
+ * 離れた都市の中間（何もない所）が中央になるため。同じ数なら東京に近い方
+ */
 function fitMap() {
   if (state.demos.length === 0) return;
-  // デモが 1 つだけのときに、寄りすぎないようにする
-  map.fitBounds(state.demos.map((d) => latLng(d.startPoint)), { maxZoom: 16, padding: [60, 60] });
+  const points = state.demos.map((d) => L.latLng(latLng(d.startPoint)));
+  const tokyo = L.latLng(35.6759, 139.7448);
+  const cluster = points
+    .map((center) => [center, ...points.filter((p) => p !== center && p.distanceTo(center) < 40_000)])
+    .reduce((best, next) =>
+      next.length > best.length || (next.length === best.length && next[0].distanceTo(tokyo) < best[0].distanceTo(tokyo))
+        ? next : best);
+  const [right, bottom] = covered();
+  map.fitBounds(L.latLngBounds(cluster), { maxZoom: 14, paddingTopLeft: [40, 120], paddingBottomRight: [right + 40, bottom + 40] });
 }
+
+/** その日のデモの一覧。開始の早い順 */
+function drawList() {
+  const demos = [...state.demos].sort((a, b) => a.startAt.localeCompare(b.startAt) || a.title.localeCompare(b.title, "ja"));
+  $("list-title").textContent = `この日のデモ（${demos.length}件）`;
+  $("list").replaceChildren(...demos.map((demo) =>
+    element("li", {}, element("button", { type: "button", onclick: () => select(demo) },
+      element("strong", { textContent: demo.title }),
+      element("span", { textContent: [period(demo), demo.venue].filter(Boolean).join("　") })))));
+}
+
+const period = (demo) => `${timeFormat.format(Date.parse(demo.startAt))}〜${timeFormat.format(Date.parse(demo.endAt))}`;
 
 function draw() {
   const limit = range();
@@ -256,7 +284,7 @@ function draw() {
 function createMap() {
   // 大まかな場所がわかればよいので、国土地理院の淡色地図を使う（キーも料金も要らない）
   map = L.map("map", { minZoom: 5, maxZoom: 18, zoomControl: false }).setView([35.6759, 139.7448], 12);
-  L.control.zoom({ position: "bottomright" }).addTo(map);
+  L.control.zoom({ position: "bottomleft" }).addTo(map);
   L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", {
     attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>',
   }).addTo(map);
@@ -277,9 +305,9 @@ async function select(demo) {
   stop();
   state.selected = demo.id;
   state.following = true;
-  // 選んだデモを中央にして拡大する
-  map.setView(latLng(demo.startPoint), 17);
-  const period = `${timeFormat.format(Date.parse(demo.startAt))}〜${timeFormat.format(Date.parse(demo.endAt))}`;
+  // 選んだデモを、欄に隠れていない部分の中央にして拡大する
+  const [right, bottom] = covered();
+  map.setView(map.unproject(map.project(latLng(demo.startPoint), 17).add([right / 2, bottom / 2]), 17), 17);
   const item = (label, value) => (value ? [element("dt", { textContent: label }), element("dd", { textContent: value })] : []);
   // 個別のページがわからないデモは、アプリと同じくカレンダーの最初のページへ
   const link = element("a", {
@@ -288,9 +316,9 @@ async function select(demo) {
   });
   $("panel-body").replaceChildren(
     element("h2", { textContent: demo.title }),
-    element("dl", {}, ...item("時間", period), ...item("主催", demo.organizer), ...item("開催地", demo.venue)),
+    element("dl", {}, ...item("時間", period(demo)), ...item("主催", demo.organizer), ...item("開催地", demo.venue)),
     link);
-  $("panel").hidden = false;
+  showList(false);
   refresh();
   await loadFrames();
 }
@@ -298,8 +326,15 @@ async function select(demo) {
 function closePanel() {
   stop();
   state.selected = undefined;
-  $("panel").hidden = true;
+  showList(true);
   draw();
+}
+
+/** 右側の欄は、デモの一覧と、選んだデモの情報を切り替える */
+function showList(list) {
+  $("list-view").hidden = !list;
+  $("detail-view").hidden = list;
+  $("panel").scrollTop = 0;
 }
 
 // MARK: 操作
@@ -311,6 +346,7 @@ $("date").addEventListener("change", (event) => {
   // 明日以降は選べない（手で打ち込んだ場合は今日にする）
   if (event.target.value > today()) event.target.value = today();
   Object.assign(state, { date: event.target.value, demos: [], following: true });
+  drawList();
   refresh();
   load();
 });
@@ -329,7 +365,7 @@ $("latest").addEventListener("click", () => {
   refresh();
   load();
 });
-$("panel-close").addEventListener("click", closePanel);
+$("back").addEventListener("click", closePanel);
 $("key-form").addEventListener("submit", (event) => {
   event.preventDefault();
   localStorage.setItem("devAccessKey", new FormData(event.target).get("key").trim());

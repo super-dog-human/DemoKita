@@ -28,9 +28,15 @@
       </p>
       <p id="notice" role="status" hidden></p>
     </header>
-    <aside id="panel" aria-label="デモの情報" hidden>
-      <button id="panel-close" type="button" aria-label="閉じる">×</button>
-      <div id="panel-body" aria-live="polite"></div>
+    <aside id="panel" aria-label="デモ">
+      <div id="list-view">
+        <h2 id="list-title">この日のデモ</h2>
+        <ul id="list"></ul>
+      </div>
+      <div id="detail-view" hidden>
+        <button id="back" type="button">← 一覧に戻る</button>
+        <div id="panel-body" aria-live="polite"></div>
+      </div>
     </aside>
   </main>
 
