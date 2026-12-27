@@ -11,23 +11,22 @@
 <body>
   <main>
     <div id="map"></div>
-    <p id="notice" role="status" hidden></p>
     <header>
       <h1>デモろぐ</h1>
       <label>日付 <input id="date" type="date"></label>
+      <div class="time">
+        <button id="play" type="button">再生</button>
+        <output id="time" for="slider">--:--</output>
+        <input id="slider" type="range" min="0" step="5" aria-label="時刻">
+        <button id="latest" type="button">最新</button>
+      </div>
+      <p id="notice" role="status" hidden></p>
     </header>
-    <footer>
-      <button id="play" type="button">再生</button>
-      <output id="time" for="slider">--:--</output>
-      <input id="slider" type="range" step="5" aria-label="時刻">
-      <button id="latest" type="button">最新</button>
-    </footer>
+    <aside id="panel" aria-label="デモの情報" hidden>
+      <button id="panel-close" type="button" aria-label="閉じる">×</button>
+      <div id="panel-body" aria-live="polite"></div>
+    </aside>
   </main>
-
-  <dialog id="detail">
-    <div id="detail-body"></div>
-    <form method="dialog"><button>閉じる</button></form>
-  </dialog>
 
   <dialog id="key">
     <form id="key-form">

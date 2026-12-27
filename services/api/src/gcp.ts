@@ -7,7 +7,7 @@ import { ApiError } from "./errors.ts";
 import { baseContext } from "./gcp-common.ts";
 import type { Request } from "./http.ts";
 import { handle } from "./router.ts";
-import { staticFile } from "./web.ts";
+import { compress, staticFile } from "./web.ts";
 
 /** functions-framework は、読み終えた本文を rawBody に入れる */
 type Incoming = IncomingMessage & { rawBody?: Buffer };
@@ -29,9 +29,10 @@ async function readRequest(req: Incoming): Promise<Request> {
   };
 }
 
-function send(res: ServerResponse, status: number, body?: unknown) {
-  res.writeHead(status, { "content-type": "application/json" });
-  res.end(body === undefined ? "" : JSON.stringify(body));
+function send(res: ServerResponse, status: number, body?: unknown, acceptEncoding?: string) {
+  const out = compress(body === undefined ? "" : JSON.stringify(body), acceptEncoding);
+  res.writeHead(status, { "content-type": "application/json", ...out.headers });
+  res.end(out.body);
 }
 
 export function apiHandler(create: () => { ctx: Context; gate: (request: Request) => void }) {
@@ -42,8 +43,9 @@ export function apiHandler(create: () => { ctx: Context; gate: (request: Request
     // Web 版のページ。秘密を含まないので、staging の合言葉がなくても返す
     const file = await staticFile(request, process.env);
     if (file) {
-      res.writeHead(200, file.headers);
-      return res.end(file.body);
+      const out = compress(file.body, request.headers["accept-encoding"]);
+      res.writeHead(200, { ...file.headers, ...out.headers });
+      return res.end(out.body);
     }
     try {
       instance.gate(request);
@@ -52,7 +54,7 @@ export function apiHandler(create: () => { ctx: Context; gate: (request: Request
       return send(res, e.status, { code: e.code, message: e.message });
     }
     const response = await handle(instance.ctx, request);
-    send(res, response.status, response.body);
+    send(res, response.status, response.body, request.headers["accept-encoding"]);
   };
 }
 

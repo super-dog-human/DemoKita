@@ -1,5 +1,6 @@
 // Web 版（apps/web/public）を API と同じ場所から配信する。決まったファイルだけを返す
 import { readFile } from "node:fs/promises";
+import { gzipSync } from "node:zlib";
 
 const files: Record<string, [string, string]> = {
   "/": ["index.html", "text/html; charset=utf-8"],
@@ -32,4 +33,10 @@ export async function staticFile(request: { method: string; path: string }, env:
     }
   }
   return undefined;
+}
+
+/** 分布は大きくなるので、受け取れる相手には圧縮して送る */
+export function compress(body: string | Buffer, acceptEncoding: string | undefined) {
+  if (body.length < 1024 || !/\bgzip\b/.test(acceptEncoding ?? "")) return { body, headers: {} };
+  return { body: gzipSync(body), headers: { "content-encoding": "gzip", vary: "accept-encoding" } };
 }

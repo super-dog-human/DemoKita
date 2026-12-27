@@ -5,12 +5,14 @@ const $ = (id) => document.getElementById(id);
 const MINUTE = 60_000;
 /** 分布は 5 分ごと。これより古いものは、人がいなくなったとみなして出さない */
 const FRAME_MS = 10 * MINUTE;
+const LAST_MINUTE = 24 * 60 - 5;
 
 const dayFormat = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" });
 const timeFormat = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" });
 const today = () => dayFormat.format(Date.now());
 
-const state = { date: today(), demos: [], time: Date.now(), following: true, playing: undefined, loading: 0 };
+/** minutes は選んだ日の 0 時（日本時間）からの分。following の間は、最新の時刻を追いかける */
+const state = { date: today(), demos: [], minutes: 0, following: true, playing: undefined, loading: 0, selected: undefined };
 let config, map, heat;
 const markers = [];
 
@@ -27,18 +29,12 @@ function notice(text) {
 
 // MARK: 通信
 
-const storedKey = () => localStorage.getItem("devAccessKey") ?? "";
-
 async function api(path) {
   const headers = {};
-  if (config.needsKey) headers["x-dev-access-key"] = storedKey();
+  if (config.needsKey) headers["x-dev-access-key"] = localStorage.getItem("devAccessKey") ?? "";
   const response = await fetch(`/v1${path}`, { headers });
   if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
   return response.json();
-}
-
-function askKey() {
-  $("key").showModal();
 }
 
 /** まだ集計がなければ 404 なので、空として扱う */
@@ -47,28 +43,43 @@ const optional = (promise) => promise.catch((error) => {
   throw error;
 });
 
+const demoPath = (demo) => `/public/demos/${encodeURIComponent(demo.id)}`;
+
 async function load() {
   const request = ++state.loading;
   const date = state.date;
   try {
     const { demos } = await api(`/public/demos?from=${date}&to=${date}`);
-    const loaded = await Promise.all(demos.map(async (demo) => {
-      const base = `/public/demos/${encodeURIComponent(demo.id)}`;
-      const [heatmap, count] = await Promise.all([optional(api(`${base}/heatmap`)), optional(api(`${base}/count`))]);
-      return { ...demo, frames: heatmap?.frames ?? [], total: count?.total };
-    }));
     // 読んでいる間に日付を変えたら捨てる
     if (request !== state.loading) return;
-    const first = state.demos.length === 0 && loaded.length > 0;
-    state.demos = loaded;
-    notice(loaded.length === 0 ? "この日のデモはありません。" : undefined);
-    updateRange();
-    draw();
+    const first = state.demos.length === 0 && demos.length > 0;
+    // 読み直す間も、前の分布は出したままにする
+    const frames = new Map(state.demos.map((d) => [d.id, d.frames]));
+    state.demos = demos.map((demo) => ({ ...demo, frames: frames.get(demo.id) ?? [], stale: true }));
+    notice(demos.length === 0 ? "この日のデモはありません。" : undefined);
+    refresh();
     if (first) fitMap();
+    loadFrames();
   } catch (error) {
     if (request !== state.loading) return;
-    if (config.needsKey && error.status === 404) askKey();
+    if (config.needsKey && error.status === 404) $("key").showModal();
     else notice("読み込めませんでした。しばらくしてから開き直してください。");
+  }
+}
+
+/** 分布は、地図に見えているデモの分だけを読む。全国のデモが増えても、通信は見ている範囲で済む */
+function loadFrames() {
+  const view = map.getBounds().pad(0.5);
+  for (const demo of state.demos) {
+    if (!demo.stale || !view.contains(latLng(demo.startPoint))) continue;
+    demo.stale = false;
+    optional(api(`${demoPath(demo)}/heatmap`)).then(
+      (heatmap) => {
+        demo.frames = heatmap?.frames ?? [];
+        if (state.demos.includes(demo)) refresh();
+      },
+      () => (demo.stale = true),
+    );
   }
 }
 
@@ -76,36 +87,19 @@ async function load() {
 
 /** 選んだ日の 0 時（日本時間） */
 const dayStart = () => Date.parse(`${state.date}T00:00:00+09:00`);
+const selectedTime = () => dayStart() + state.minutes * MINUTE;
+const minutesOf = (time) => Math.min(Math.max(Math.floor((time - dayStart()) / (5 * MINUTE)) * 5, 0), LAST_MINUTE);
 
-function range() {
-  const times = state.demos.flatMap((d) => [
-    Date.parse(d.startAt), Date.parse(d.endAt),
-    ...d.frames.map((f) => Date.parse(f.time)),
-  ]);
-  const start = dayStart();
-  const clamp = (t) => Math.min(Math.max(t, start), start + 24 * 60 * MINUTE - 5 * MINUTE);
-  if (times.length === 0) return [start, start + 24 * 60 * MINUTE - 5 * MINUTE];
-  const now = state.date === today() ? [Date.now()] : [];
-  return [clamp(Math.min(...times, ...now)), clamp(Math.max(...times, ...now))];
+/** 今日なら現在、過ぎた日なら分布のある最後の時刻 */
+function latestMinutes() {
+  if (state.date === today()) return minutesOf(Date.now());
+  if (state.date > today()) return 0;
+  const times = state.demos.flatMap((d) => d.frames.map((f) => Date.parse(f.time)));
+  return times.length === 0 ? 12 * 60 : minutesOf(Math.max(...times));
 }
 
-const step = (t) => Math.floor(t / (5 * MINUTE)) * 5 * MINUTE;
-
-function updateRange() {
-  const [min, max] = range().map(step);
-  const slider = $("slider");
-  slider.min = 0;
-  slider.max = (max - min) / MINUTE;
-  slider.dataset.from = min;
-  // 追いかけている間は、今日なら現在、過ぎた日なら終わりを指す
-  if (state.following) state.time = state.date === today() ? step(Date.now()) : max;
-  state.time = Math.min(Math.max(state.time, min), max);
-  slider.value = (state.time - min) / MINUTE;
-}
-
-function setTime(minutes) {
-  state.time = Number($("slider").dataset.from) + minutes * MINUTE;
-  $("slider").value = minutes;
+function refresh() {
+  if (state.following) state.minutes = latestMinutes();
   draw();
 }
 
@@ -118,42 +112,30 @@ function stop() {
 function play() {
   if (state.playing) return stop();
   state.following = false;
-  const slider = $("slider");
-  if (Number(slider.value) >= Number(slider.max)) setTime(0);
+  // 終わりまで来ていたら、分布のある最初の時刻から
+  const times = state.demos.flatMap((d) => d.frames.map((f) => Date.parse(f.time)));
+  if (times.length > 0 && selectedTime() >= Math.max(...times)) state.minutes = minutesOf(Math.min(...times));
   $("play").textContent = "停止";
+  draw();
   state.playing = setInterval(() => {
-    const next = Number(slider.value) + 5;
-    if (next > Number(slider.max)) return stop();
-    setTime(next);
-  }, 500);
-}
-
-// MARK: 表示
-
-const cellsAt = (demo, time) => {
-  const frame = demo.frames.findLast((f) => Date.parse(f.time) <= time);
-  return frame && time - Date.parse(frame.time) < FRAME_MS ? frame.cells : [];
-};
-
-function showDetail(title, ...children) {
-  $("detail-body").replaceChildren(element("h2", { textContent: title }), ...children.filter(Boolean));
-  $("detail").showModal();
-}
-
-function showDemo(demo) {
-  const period = `${timeFormat.format(Date.parse(demo.startAt))}〜${timeFormat.format(Date.parse(demo.endAt))}`;
-  const line = (label, value) => (value ? element("p", { textContent: `${label}：${value}` }) : undefined);
-  const link = /^https?:\/\//.test(demo.sourceUrl ?? "")
-    ? element("a", { href: demo.sourceUrl, target: "_blank", rel: "noopener noreferrer", textContent: "カレンダーで見る" })
-    : undefined;
-  showDetail(demo.title,
-    line("時間", period), line("主催", demo.organizer), line("開催地", demo.venue),
-    line("参加人数", demo.total > 0 ? `${demo.total.toLocaleString("ja-JP")}人` : "集計中"), link);
+    if (state.minutes >= LAST_MINUTE) return stop();
+    state.minutes += 5;
+    draw();
+  }, 250);
 }
 
 // MARK: 地図
 
 const latLng = (p) => [p.latitude, p.longitude];
+
+function cellsAt(demo, time) {
+  let latest;
+  for (const frame of demo.frames) {
+    const at = Date.parse(frame.time);
+    if (at <= time && time - at < FRAME_MS && !(latest && Date.parse(latest.time) > at)) latest = frame;
+  }
+  return latest?.cells ?? [];
+}
 
 const demoIcon = () => L.divIcon({
   className: "pin",
@@ -174,13 +156,16 @@ function createHeatLayer() {
     // 半分の大きさで描いて引き伸ばす（ぼかしなので見た目は変わらない）
     canvas.width = Math.ceil(width / 2);
     canvas.height = Math.ceil(height / 2);
-    if (cells.length === 0 || width === 0 || height === 0) return;
-    const points = cells.map((c) => {
+    // 画面の外は描かない。色の濃さも、見えている中で決める
+    const view = map.getBounds().pad(0.1);
+    const visible = cells.filter((c) => view.contains(latLng(c.center)));
+    if (visible.length === 0 || width === 0 || height === 0) return;
+    const points = visible.map((c) => {
       const p = map.latLngToContainerPoint(latLng(c.center));
       return { x: p.x / 2, y: p.y / 2, count: c.count };
     });
-    const radius = radiusPixels(map.getZoom(), cells[0].center.latitude) / 2;
-    const peak = Math.max(...cells.map((c) => c.count));
+    const radius = radiusPixels(map.getZoom(), visible[0].center.latitude) / 2;
+    const peak = visible.reduce((max, c) => Math.max(max, c.count), 0);
     const pixels = render(points, canvas.width, canvas.height, radius, peak);
     canvas.getContext("2d").putImageData(new ImageData(pixels, canvas.width, canvas.height), 0, 0);
   };
@@ -194,14 +179,17 @@ function createHeatLayer() {
   };
 }
 
-function drawMap() {
+/** ピンは、デモの一覧が変わったときだけ作り直す（再生のたびに作り直すと押せなくなる） */
+let pinned;
+function drawPins() {
+  if (pinned === state.demos) return;
+  pinned = state.demos;
   for (const marker of markers.splice(0)) marker.remove();
   for (const demo of state.demos) {
     const marker = L.marker(latLng(demo.startPoint), { icon: demoIcon(), title: demo.title, alt: demo.title }).addTo(map);
-    marker.on("click keypress", () => showDemo(demo));
+    marker.on("click keypress", () => select(demo));
     markers.push(marker);
   }
-  heat.show(state.demos.flatMap((demo) => cellsAt(demo, state.time)));
 }
 
 function fitMap() {
@@ -211,19 +199,64 @@ function fitMap() {
 }
 
 function draw() {
-  $("time").textContent = timeFormat.format(state.time);
-  drawMap();
+  const time = selectedTime();
+  $("slider").value = state.minutes;
+  $("time").textContent = timeFormat.format(time);
+  drawPins();
+  heat.show(state.demos.flatMap((demo) => cellsAt(demo, time)));
 }
 
 function createMap() {
-  // 大まかな場所がわかればよいので、国土地理院の淡色地図を使う（キーも料金も要らない）。
-  // 広域（8 以下）は追加の出典表示が要るので、そこまでは引けないようにする
-  map = L.map("map", { minZoom: 9, maxZoom: 18, zoomControl: false }).setView([35.6759, 139.7448], 12);
-  L.control.zoom({ position: "topright" }).addTo(map);
+  // 大まかな場所がわかればよいので、国土地理院の淡色地図を使う（キーも料金も要らない）
+  map = L.map("map", { minZoom: 5, maxZoom: 18, zoomControl: false }).setView([35.6759, 139.7448], 12);
+  L.control.zoom({ position: "bottomright" }).addTo(map);
   L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", {
     attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>',
   }).addTo(map);
+  // 広い範囲（8 以下）の地図には、海岸線データの出典も要る
+  const shoreline = 'Shoreline data is derived from: United States. National Imagery and Mapping Agency. "Vector Map Level 0 (VMAP0)." Bethesda, MD: Denver, CO: The Agency; USGS Information Services, 1997.';
+  let wide = false;
+  map.on("zoomend", () => {
+    if (wide === map.getZoom() <= 8) return;
+    wide = !wide;
+    map.attributionControl[wide ? "addAttribution" : "removeAttribution"](shoreline);
+  });
   heat = createHeatLayer();
+  map.on("moveend", loadFrames);
+}
+
+// MARK: デモの情報
+
+async function select(demo) {
+  state.selected = demo.id;
+  // 情報の欄に隠れない位置まで、地図を寄せる
+  const narrow = matchMedia("(max-width: 720px)").matches;
+  map.panInside(latLng(demo.startPoint), {
+    paddingTopLeft: [40, 120],
+    paddingBottomRight: narrow ? [40, map.getSize().y / 2] : [370, 40],
+  });
+  const show = (total) => {
+    const period = `${timeFormat.format(Date.parse(demo.startAt))}〜${timeFormat.format(Date.parse(demo.endAt))}`;
+    const item = (label, value) => (value ? [element("dt", { textContent: label }), element("dd", { textContent: value })] : []);
+    const link = /^https?:\/\//.test(demo.sourceUrl ?? "")
+      ? element("a", { href: demo.sourceUrl, target: "_blank", rel: "noopener noreferrer", textContent: "デモカレンダーで見る" })
+      : undefined;
+    $("panel-body").replaceChildren(
+      element("h2", { textContent: demo.title }),
+      element("dl", {}, ...item("時間", period), ...item("主催", demo.organizer), ...item("開催地", demo.venue), ...item("参加人数", total)),
+      ...(link ? [link] : []));
+    $("panel").hidden = false;
+  };
+  show("…");
+  // 人数は開催日が終わって確定してから公開する
+  const count = await optional(api(`${demoPath(demo)}/count`)).catch(() => undefined);
+  if (state.selected !== demo.id) return;
+  show(count?.total === undefined ? "集計中" : `${count.total.toLocaleString("ja-JP")}人`);
+}
+
+function closePanel() {
+  state.selected = undefined;
+  $("panel").hidden = true;
 }
 
 // MARK: 操作
@@ -231,22 +264,25 @@ function createMap() {
 $("date").addEventListener("change", (event) => {
   if (!event.target.value) return;
   stop();
+  closePanel();
   Object.assign(state, { date: event.target.value, demos: [], following: true });
-  draw();
+  refresh();
   load();
 });
 $("slider").addEventListener("input", (event) => {
   stop();
   state.following = false;
-  setTime(Number(event.target.value));
+  state.minutes = Number(event.target.value);
+  draw();
 });
 $("play").addEventListener("click", play);
 $("latest").addEventListener("click", () => {
   stop();
   state.following = true;
-  updateRange();
-  draw();
+  refresh();
+  load();
 });
+$("panel-close").addEventListener("click", closePanel);
 $("key-form").addEventListener("submit", (event) => {
   event.preventDefault();
   localStorage.setItem("devAccessKey", new FormData(event.target).get("key").trim());
@@ -256,9 +292,10 @@ $("key-form").addEventListener("submit", (event) => {
 
 config = await (await fetch("/config.json")).json();
 $("date").value = state.date;
+$("slider").max = LAST_MINUTE;
 createMap();
 await load();
-// 開いたままでも、今日の分は新しくする
-setInterval(async () => {
-  if (state.date === today() && !document.hidden && !state.playing) await load();
-}, MINUTE);
+// 開いたままでも、今日の分は新しくする。分布は 5 分ごとにしか変わらない
+setInterval(() => {
+  if (state.date === today() && !document.hidden && !state.playing) load();
+}, 5 * MINUTE);
