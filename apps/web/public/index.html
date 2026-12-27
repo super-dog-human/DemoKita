@@ -11,23 +11,28 @@
 <body>
   <main>
     <div id="map"></div>
-    <header>
-      <h1>デモろぐ</h1>
-      <label>日付 <input id="date" type="date"></label>
-      <div class="time">
-        <button id="play" type="button">再生</button>
-        <output id="time" for="slider">--:--</output>
-        <input id="slider" type="range" min="0" step="5" aria-label="時刻">
-        <button id="latest" type="button">最新</button>
-      </div>
-      <p id="hint" hidden></p>
-      <p id="counts" aria-live="polite" hidden>
-        <strong id="counts-title"></strong>
-        <span>この時刻に参加中 <b id="present"></b></span>
-        <span>総参加人数 <b id="total"></b></span>
-      </p>
-      <p id="notice" role="status" hidden></p>
-    </header>
+    <div id="controls">
+      <!-- 日付はすべての上位なので、時刻の操作とは分ける -->
+      <header class="card">
+        <h1>デモろぐ</h1>
+        <label>日付 <input id="date" type="date" autocomplete="off"></label>
+        <p id="notice" role="status" hidden></p>
+      </header>
+      <section class="card" aria-label="時刻">
+        <div class="time">
+          <button id="play" type="button">再生</button>
+          <output id="time" for="slider">--:--</output>
+          <input id="slider" type="range" min="0" max="1435" step="5" value="0" autocomplete="off" aria-label="時刻">
+          <button id="latest" type="button">最新</button>
+        </div>
+        <p id="hint" hidden></p>
+        <p id="counts" aria-live="polite" hidden>
+          <strong id="counts-title"></strong>
+          <span>この時刻に参加中 <b id="present"></b></span>
+          <span>総参加人数 <b id="total"></b></span>
+        </p>
+      </section>
+    </div>
     <aside id="panel" aria-label="デモ">
       <div id="list-view">
         <h2 id="list-title">この日のデモ</h2>

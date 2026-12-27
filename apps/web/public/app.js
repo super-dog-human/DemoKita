@@ -262,6 +262,9 @@ function draw() {
     slider.min = limit.min;
     slider.max = limit.end;
     slider.value = state.minutes;
+  } else {
+    // 選んでいないときは、左端に戻しておく
+    Object.assign(slider, { min: 0, max: LAST_MINUTE, value: 0 });
   }
   const time = selectedTime();
   $("time").textContent = limit ? timeFormat.format(time) : "--:--";
