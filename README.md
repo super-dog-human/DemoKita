@@ -2,7 +2,7 @@
 
 デモの会場付近にいたことを端末ごとに認証して記録し、参加人数を検証可能なログとして残すアプリ。
 
-Design Doc: https://claude.ai/artifact/ELxWYRGJVCUvy1pPtJpmFs
+設計は [docs/design.md](docs/design.md) にまとめています。
 
 ## 構成
 
