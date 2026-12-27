@@ -3,8 +3,6 @@ import { radiusPixels, render } from "./heat.js";
 
 const $ = (id) => document.getElementById(id);
 const MINUTE = 60_000;
-/** 地図に出すのは、アプリと同じく直近 1 時間のメッセージ */
-const ON_MAP_MS = 60 * MINUTE;
 /** 分布は 5 分ごと。これより古いものは、人がいなくなったとみなして出さない */
 const FRAME_MS = 10 * MINUTE;
 
@@ -149,12 +147,12 @@ function meta(m) {
 }
 
 function drawTimeline(messages) {
-  const items = messages.slice(0, 200).map((m) =>
+  const items = messages.map((m) =>
     element("li", { className: m.category },
       meta(m),
       element("p", { className: "text", textContent: m.text, onclick: () => map?.panTo(latLng(m.position)) }),
       state.demos.length > 1 ? element("div", { className: "meta", textContent: m.demo.title }) : undefined));
-  if (items.length === 0) items.push(element("li", { className: "empty", textContent: state.date === today() ? "この時刻までのメッセージはありません。" : "メッセージは、開催日のうちだけ表示されます。" }));
+  if (items.length === 0) items.push(element("li", { className: "empty", textContent: "この時刻までのメッセージはありません。" }));
   const list = $("timeline");
   const top = list.scrollTop;
   list.replaceChildren(...items);
@@ -252,7 +250,8 @@ function drawMap(messages) {
     marker.addListener("click", () => showDemo(demo));
     markers.push(marker);
   }
-  for (const m of messages.filter((m) => state.time - Date.parse(m.postedAt) < ON_MAP_MS)) {
+  // 時刻のスライダーがあるので、アプリと違って古いものも地図に残す
+  for (const m of messages) {
     const marker = new google.maps.Marker({ map, position: latLng(m.position), icon: messageIcon(m.category), title: m.text, zIndex: 2 });
     marker.addListener("click", () => showDetail("メッセージ", meta(m), element("p", { className: "text", textContent: m.text })));
     markers.push(marker);
@@ -277,7 +276,17 @@ function draw() {
   drawMap(messages);
 }
 
+/** 地図を出せないときに、地図の場所で謝る */
+function apologize() {
+  $("map").replaceChildren(element("div", { className: "sorry", role: "alert" },
+    element("p", { className: "face", textContent: "（´；ω；｀）" }),
+    element("p", { textContent: "ごめんなさい……。今日の分の地図は、もう使い切ってしまいました……。" }),
+    element("p", { textContent: "お財布がさみしくて、これ以上は出せないんです……。日本時間の夕方（16〜17時ごろ）にはまた出せるので、どうか見捨てないでください……。" }),
+    element("p", { textContent: "タイムラインと通報は、今も使えます……。" })));
+}
+
 function loadMaps() {
+  if (config.limited) return apologize();
   if (!config.mapsKey) return notice("地図の API キーが設定されていないため、地図は表示できません。");
   window.gm_authFailure = () => notice("地図を表示できません（API キーの設定を確認してください）。");
   window.initMap = () => {

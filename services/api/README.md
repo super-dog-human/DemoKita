@@ -59,3 +59,7 @@ MAPS_WEB_KEY=… DEMOS=demos.json npm run dev   # http://127.0.0.1:8787/
 `MAPS_WEB_KEY` は Maps JavaScript API のキー。ページに含まれて公開されるので、iOS 用とは別に発行し、
 「ウェブサイト」（参照元）の制限と、API の制限（Maps JavaScript API のみ）を付ける。
 クラウドでは `terraform.tfvars` の `maps_web_key` に書く。テストは `apps/web` で `npm test`。
+
+地図の読み込みは、サーバーが1日290回まで数え、超えた日は地図の代わりにお詫びを出す。
+あわせて Google 側の割り当て（Map loads per day）を300回にして、キーを抜き取られた場合の費用を抑える。
+どちらも太平洋時間の0時（日本時間16〜17時）に戻る。

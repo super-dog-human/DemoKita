@@ -7,7 +7,7 @@ import { id, invalid, location, parseJson, str } from "../input.ts";
 import { like, likeStates, type LikeState, unlike } from "../likes.ts";
 import { findDemo, type History, isEventDay, keys, participations, type Profile } from "../model.ts";
 import type { Item, Store } from "../store.ts";
-import { DAY_MS, epochSeconds, jstDate, jstDayEnd, slotOf } from "../time.ts";
+import { DAY_MS, epochSeconds, slotOf } from "../time.ts";
 import { profileOf } from "./auth.ts";
 import { active } from "./demos.ts";
 
@@ -201,7 +201,7 @@ export async function postMessage(call: Call) {
     participantId: history.participantId,
     postedAt: slotOf(now),
     position: { latitude: at.latitude, longitude: at.longitude },
-    expiresAt: epochSeconds(jstDayEnd(jstDate(Date.parse(demo.endAt))) + DAY_MS),
+    // 期限は付けない。Web 版で後の日も読めるように残し、本人の削除と退会で消える
   };
   await call.ctx.store.put(message);
   return ok(view(message, true, { likes: 0, liked: false }), 201);

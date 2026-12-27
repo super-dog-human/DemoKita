@@ -630,9 +630,9 @@ test("Web 版は認証なしで分布とメッセージを読め、通報は理�
   assert.equal((await call(s, "POST", "/public/reports", { body: { ...report, reason: "x" } })).status, 400);
   assert.equal((await call(s, "POST", "/public/reports", { body: { ...report, messageId: "none" } })).status, 404);
 
-  // 翌日以降は、分布だけを返す
-  s.clock.now += 86_400_000;
+  // 後の日も、分布とメッセージを返し続ける
+  s.clock.now += 40 * 86_400_000;
   const later = await call(s, "GET", "/public/demos/demo1/replay");
-  assert.deepEqual(later.body.messages, []);
+  assert.equal(later.body.messages.length, 1);
   assert.equal(later.body.frames.length, 1);
 });
