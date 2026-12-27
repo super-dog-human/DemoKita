@@ -264,7 +264,11 @@ function drawPins() {
 
 const narrow = () => matchMedia("(max-width: 720px)").matches;
 /** 右側（狭い画面では下側）の欄に隠れる分 */
-const covered = () => (narrow() ? [0, Math.round(map.getSize().y * 0.4)] : [350, 0]);
+const covered = () => {
+  if (!narrow()) return [350, 0];
+  const panel = $("panel");
+  return [0, panel.classList.contains("folded") ? panel.offsetHeight + 28 : Math.round(map.getSize().y * 0.4)];
+};
 
 /** 最初は、欄に隠れない部分に日本列島（北海道から沖縄まで）を映す */
 function showJapan() {
@@ -278,6 +282,7 @@ function showJapan() {
 function drawList() {
   const demos = [...state.demos].sort((a, b) => a.startAt.localeCompare(b.startAt) || a.title.localeCompare(b.title, "ja", { numeric: true }));
   $("list-title").textContent = `この日のデモ（${demos.length}件）`;
+  drawFoldTitle();
   $("list").replaceChildren(...demos.map((demo) =>
     element("li", {}, element("button", { type: "button", onclick: () => select(demo) },
       element("strong", { textContent: demo.title }),
@@ -332,9 +337,6 @@ async function select(demo) {
   // 最初はスライダーの左端（0 時）を指す
   state.following = false;
   state.minutes = 0;
-  // 選んだデモを、欄に隠れていない部分の中央にして拡大する
-  const [right, bottom] = covered();
-  map.setView(map.unproject(map.project(latLng(demo.startPoint), 17).add([right / 2, bottom / 2]), 17), 17);
   const item = (label, value) => (value ? [element("dt", { textContent: label }), element("dd", { textContent: value })] : []);
   // 個別のページがわからないデモは、アプリと同じくカレンダーの最初のページへ
   const link = element("a", {
@@ -347,6 +349,11 @@ async function select(demo) {
     link);
   showList(false);
   refresh();
+  // 選んだデモを、欄に隠れていない部分の中央にして拡大する。
+  // 狭い画面では上のカードも地図を覆うので、時刻の操作を出したあとで高さを測る
+  const [right, bottom] = covered();
+  const top = narrow() ? $("controls").offsetHeight + 10 : 0;
+  map.setView(map.unproject(map.project(latLng(demo.startPoint), 17).add([right / 2, (bottom - top) / 2]), 17), 17);
   await loadFrames();
 }
 
@@ -363,7 +370,13 @@ function closePanel() {
 function showList(list) {
   $("list-view").hidden = !list;
   $("detail-view").hidden = list;
+  drawFoldTitle();
   $("panel").scrollTop = 0;
+}
+
+/** 畳んでいても何の欄かわかるように、選んだデモの名前か、一覧の件数を出す */
+function drawFoldTitle() {
+  $("fold-title").textContent = selectedDemo()?.title ?? $("list-title").textContent;
 }
 
 // MARK: 操作
@@ -409,6 +422,11 @@ $("latest").addEventListener("click", () => {
 });
 $("back").addEventListener("click", closePanel);
 $("share").addEventListener("click", share);
+$("fold").addEventListener("click", () => {
+  const folded = $("panel").classList.toggle("folded");
+  $("fold").setAttribute("aria-expanded", String(!folded));
+  $("panel").scrollTop = 0;
+});
 $("key-form").addEventListener("submit", (event) => {
   event.preventDefault();
   localStorage.setItem("devAccessKey", new FormData(event.target).get("key").trim());

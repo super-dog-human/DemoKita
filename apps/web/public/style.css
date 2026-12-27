@@ -27,12 +27,14 @@ h1 { font-size: 16px; margin: 0; }
 .date input::-webkit-calendar-picker-indicator { transform: scale(1.5); margin-left: 14px; cursor: pointer; }
 #time { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 3.2em; }
 #notice { margin: 0; overflow-wrap: anywhere; }
+.lead { margin: -6px 0 0; font-size: 12px; color: #666; }
 #counts { flex-basis: 100%; margin: 0; }
 #timebar[hidden] { display: none; }
 button:disabled { color: #999; cursor: default; }
 #counts { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
 #counts[hidden] { display: none; }
 #counts strong { overflow-wrap: anywhere; }
+.numbers { display: flex; gap: 16px; align-items: baseline; white-space: nowrap; }
 #counts b { font-size: 18px; font-variant-numeric: tabular-nums; }
 button { font: inherit; padding: 4px 12px; border: 1px solid #bbb; border-radius: 8px; background: #fff; cursor: pointer; white-space: nowrap; }
 
@@ -41,6 +43,7 @@ button { font: inherit; padding: 4px 12px; border: 1px solid #bbb; border-radius
 #panel dt { color: #666; font-size: 12px; }
 #panel dd { margin: 0 0 8px; overflow-wrap: anywhere; }
 #back { margin-bottom: 6px; }
+#fold { display: none; }
 #list { list-style: none; margin: 0 -16px; padding: 0; }
 #list li { border-top: 1px solid #eee; }
 #list button { display: block; width: 100%; border: 0; border-radius: 0; background: none; text-align: left; padding: 8px 16px; white-space: normal; overflow-wrap: anywhere; }
@@ -57,4 +60,11 @@ dialog input[type="password"] { width: 100%; font: inherit; margin: 8px 0; }
   #timebar { flex: none; align-self: stretch; }
   #panel { top: auto; left: 10px; right: 10px; width: auto; max-height: 40%; }
   .leaflet-bottom.leaflet-left { display: none; }
+  #fold { display: flex; width: 100%; justify-content: space-between; gap: 8px; border: 0; padding: 0; background: none; text-align: left; white-space: normal; font-weight: 700; }
+  #fold::after { content: "▼ 畳む"; flex: none; color: #666; font-weight: 400; }
+  #panel.folded #fold::after { content: "▲ 開く"; }
+  #panel.folded > div { display: none; }
+  /* 欄の見出しはボタンに出すので、中では繰り返さない */
+  #list-title, #panel-body h2 { display: none; }
+  #list-view, #detail-view { margin-top: 8px; }
 }

@@ -18,6 +18,7 @@
           <h1>デモろぐ</h1>
           <button id="share" type="button">共有</button>
         </div>
+        <p class="lead">参加者の集まり具合を地図で見られます</p>
         <div class="date">
           <button id="prev-day" type="button" aria-label="前の日">‹</button>
           <input id="date" type="date" autocomplete="off" aria-label="日付">
@@ -34,12 +35,16 @@
         </div>
         <p id="counts" aria-live="polite" hidden>
           <strong id="counts-title"></strong>
-          <span>滞在 <b id="present"></b></span>
-          <span>総参加人数 <b id="total"></b></span>
+          <span class="numbers">
+            <span>滞在 <b id="present"></b></span>
+            <span>総参加人数 <b id="total"></b></span>
+          </span>
         </p>
       </section>
     </div>
     <aside id="panel" aria-label="デモ">
+      <!-- 狭い画面だけに出す、欄を畳むボタン -->
+      <button id="fold" type="button" aria-expanded="true"><span id="fold-title">この日のデモ</span></button>
       <div id="list-view">
         <h2 id="list-title">この日のデモ</h2>
         <ul id="list"></ul>
