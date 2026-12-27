@@ -199,7 +199,7 @@ function drawCounts(time) {
   const people = (n) => `${n.toLocaleString("ja-JP")}人`;
   const present = cellsAt(demo, time).reduce((sum, c) => sum + c.count, 0);
   $("counts-title").textContent = demo.title;
-  $("present").textContent = range() ? people(present) : "-";
+  $("present").textContent = people(present);
   $("total").textContent = demo.total === undefined ? "集計中" : people(demo.total);
 }
 
@@ -244,18 +244,15 @@ function draw() {
   const limit = range();
   $("next-day").disabled = state.date >= today();
   const slider = $("slider");
-  slider.disabled = $("play").disabled = $("latest").disabled = !limit;
   const demo = selectedDemo();
-  $("hint").hidden = !!demo || state.demos.length === 0;
+  // 時刻の操作は、デモを選ぶまで出さない
+  $("timebar").hidden = !demo;
   if (limit) {
     // 目盛りは今日も 24 時間分で、現在より先には進めない
     slider.value = state.minutes;
-  } else {
-    // 選んでいないときは、左端に戻しておく
-    slider.value = 0;
   }
   const time = selectedTime();
-  $("time").textContent = limit ? timeFormat.format(time) : "--:--";
+  $("time").textContent = timeFormat.format(time);
   drawPins();
   drawCounts(time);
   heat.show(limit ? cellsAt(demo, time) : []);

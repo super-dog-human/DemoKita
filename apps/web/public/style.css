@@ -21,8 +21,8 @@ h1 { flex-basis: 100%; }
 .date button { font-size: 22px; min-width: 44px; }
 .date input::-webkit-calendar-picker-indicator { transform: scale(1.5); margin-left: 14px; cursor: pointer; }
 #time { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 3.2em; }
-#notice, #counts, #hint { flex-basis: 100%; margin: 0; }
-#hint { color: #555; }
+#notice, #counts { flex-basis: 100%; margin: 0; }
+#timebar[hidden] { display: none; }
 button:disabled { color: #999; cursor: default; }
 #counts { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
 #counts[hidden] { display: none; }
