@@ -201,7 +201,7 @@ function createHeatLayer() {
   };
 }
 
-/** 選んだデモの、スライダーの時刻に会場にいた人数と、総参加人数 */
+/** 選んだデモの、スライダーの時刻に滞在していた人数と、総参加人数 */
 function drawCounts(time) {
   const demo = selectedDemo();
   $("counts").hidden = !demo;
@@ -240,7 +240,7 @@ function showJapan() {
 
 /** その日のデモの一覧。開始の早い順 */
 function drawList() {
-  const demos = [...state.demos].sort((a, b) => a.startAt.localeCompare(b.startAt) || a.title.localeCompare(b.title, "ja"));
+  const demos = [...state.demos].sort((a, b) => a.startAt.localeCompare(b.startAt) || a.title.localeCompare(b.title, "ja", { numeric: true }));
   $("list-title").textContent = `この日のデモ（${demos.length}件）`;
   $("list").replaceChildren(...demos.map((demo) =>
     element("li", {}, element("button", { type: "button", onclick: () => select(demo) },
