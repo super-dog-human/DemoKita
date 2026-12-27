@@ -264,7 +264,8 @@ function showJapan() {
 /** その日のデモの一覧。開始の早い順 */
 function drawList() {
   const demos = [...state.demos].sort((a, b) => a.startAt.localeCompare(b.startAt) || a.title.localeCompare(b.title, "ja", { numeric: true }));
-  $("list-title").textContent = `この日のデモ（${demos.length}件）`;
+  const [, month, day] = state.date.split("-").map(Number);
+  $("list-title").textContent = `${month}月${day}日のデモ（${demos.length}件）`;
   drawFoldTitle();
   $("list").replaceChildren(...demos.map((demo) =>
     element("li", {}, element("button", { type: "button", onclick: () => select(demo) },
