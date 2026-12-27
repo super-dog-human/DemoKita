@@ -35,16 +35,19 @@ export function render(points, width, height, radius, peak) {
   const density = new Float32Array(width * height);
   const reach = radius * 2.2;
   const floor = Math.exp(-1.1 * 2.2 * 2.2);
+  // 分布に出るのは 2 人から。2 人を淡い青にするため、1 人分を引いて色を決める
   for (const { x, y, count } of points) {
+    const weight = count - 1;
+    if (weight <= 0) continue;
     for (let py = Math.max(0, Math.floor(y - reach)); py < Math.min(height, y + reach); py++) {
       for (let px = Math.max(0, Math.floor(x - reach)); px < Math.min(width, x + reach); px++) {
         const d = Math.hypot(px - x, py - y) / radius;
-        if (d < 2.2) density[py * width + px] += (count * (Math.exp(-1.1 * d * d) - floor)) / (1 - floor);
+        if (d < 2.2) density[py * width + px] += (weight * (Math.exp(-1.1 * d * d) - floor)) / (1 - floor);
       }
     }
   }
   const pixels = new Uint8ClampedArray(width * height * 4);
-  const scale = Math.log(1 + Math.max(30, peak));
+  const scale = Math.log(1 + Math.max(30, peak - 1));
   for (let i = 0; i < density.length; i++) {
     if (density[i] <= 0) continue;
     const [r, g, b, a] = color(Math.min(1, Math.log(1 + density[i]) / scale));

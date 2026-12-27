@@ -164,14 +164,16 @@ function play() {
 
 const latLng = (p) => [p.latitude, p.longitude];
 
-function cellsAt(demo, time) {
+function frameAt(demo, time) {
   let latest;
   for (const frame of demo.frames) {
     const at = Date.parse(frame.time);
     if (at <= time && time - at < FRAME_MS && !(latest && Date.parse(latest.time) > at)) latest = frame;
   }
-  return latest?.cells ?? [];
+  return latest;
 }
+
+const cellsAt = (demo, time) => frameAt(demo, time)?.cells ?? [];
 
 const demoIcon = () => L.divIcon({
   className: "pin",
@@ -218,7 +220,9 @@ function drawCounts(time) {
   $("counts").hidden = !demo;
   if (!demo) return;
   const people = (n) => `${n.toLocaleString("ja-JP")}人`;
-  const present = cellsAt(demo, time).reduce((sum, c) => sum + c.count, 0);
+  const frame = frameAt(demo, time);
+  // 1 人だけのマスは分布にないので、人数は集計した値を使う
+  const present = frame?.present ?? cellsAt(demo, time).reduce((sum, c) => sum + c.count, 0);
   $("counts-title").textContent = demo.title;
   $("present").textContent = people(present);
   $("total").textContent = demo.total === undefined ? "集計中" : people(demo.total);

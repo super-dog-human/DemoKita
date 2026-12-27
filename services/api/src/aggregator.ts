@@ -62,6 +62,8 @@ export async function exportLog(ctx: Context, demo: Demo): Promise<ExportCursor>
   return next;
 }
 
+const MIN_CELL_COUNT = 2;
+
 // 会場を離れた人の移動が追えないように、公開するのは範囲内だけ
 const withinRadius = <T extends { center: Point }>(demo: Demo, cells: T[]) =>
   cells.filter((c) => distanceMeters(c.center, demo.startPoint) <= demo.radiusMeters);
@@ -72,7 +74,9 @@ export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
     ctx.store.query(pk, { prefix: "PRESENCE#" }),
     ctx.store.query(pk, { prefix: "MEMBER#" }),
   ]);
-  const cells = countCells(presence.map((p) => p.cell as Point));
+  const all = countCells(presence.map((p) => p.cell as Point));
+  // 1 人だけのマスは、その人の居場所が分かってしまうので、どこにも出さない
+  const cells = all.filter((c) => c.count >= MIN_CELL_COUNT);
   const generatedAt = slotOf(ctx.now());
   // 参加人数。確定して公開する人数と同じく、再登録の端末は除く
   const total = members.filter((m) => !m.reRegistered).length;
@@ -84,8 +88,10 @@ export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
     cells,
     expiresAt: epochSeconds(ctx.now() + DAY_MS),
   });
-  if (cells.length > 0) {
-    await ctx.heatmap.put(`snapshots/${demo.id}/${generatedAt}.json`, JSON.stringify({ time: generatedAt, cells }));
+  if (all.length > 0) {
+    // 滞在の人数は、分布に出さない 1 人のマスも含めて数える
+    const present = withinRadius(demo, all).reduce((sum, c) => sum + c.count, 0);
+    await ctx.heatmap.put(`snapshots/${demo.id}/${generatedAt}.json`, JSON.stringify({ time: generatedAt, present, cells }));
   }
 }
 

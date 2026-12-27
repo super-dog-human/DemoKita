@@ -625,7 +625,7 @@ components:
       required: [center, count]
       properties:
         center: { $ref: "#/components/schemas/Point" }
-        count: { type: integer, minimum: 1 }
+        count: { type: integer, minimum: 2, description: 1 人だけのマスは返さない }
     Location:
       description: 端末が取得した位置。判定と集計に使う。参加の記録と分布には約 50m のマスに丸めて残す。メッセージの投稿位置だけは丸めずに保存して返す
       type: object

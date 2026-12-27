@@ -13,7 +13,7 @@
 "主権者" = "Citizen";
 "本名でなくてかまいません。後から設定で変えられます。" = "It does not need to be your real name. You can change it later in Settings.";
 "誰でも見られるもの（参加していない人にも）" = "Visible to everyone (including non-participants)";
-"・地図上の人数の分布。参加中のあなたの位置は約50m単位で載り、そこにいるのが1人でも表示されます。" = "• The crowd distribution on the map. While you participate, your location appears in units of about 50 m, even if you are the only person there.";
+"・地図上の人数の分布。参加中のあなたの位置は約50m単位で数え、そこに2人以上いるときだけ表示されます。" = "• The crowd distribution on the map. While you participate, your location is counted in units of about 50 m, and shown only where two or more people are.";
 "同じデモの参加者が見られるもの" = "Visible to participants of the same demonstration";
 "デモの後に公開されるもの" = "Published after the demonstration";
 "参加人数と、開始地点の周辺の分布の移り変わり。" = "The number of participants and how the distribution around the starting point changed over time.";

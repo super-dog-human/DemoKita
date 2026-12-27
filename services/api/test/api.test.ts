@@ -295,8 +295,19 @@ test("集計、認証ログの連鎖、確定、公開ヒートマップ", async
   await aggregate(s.ctx);
 
   const snapshot = await a.request("POST", "/demos/demo1/ping", { location: a.location() });
-  assert.equal(snapshot.body.cells.length, 2, "1 人のマスも出す");
+  assert.deepEqual(snapshot.body.cells, [], "1 人だけのマスは出さない");
   assert.equal(snapshot.body.total, 2);
+
+  // a と同じ場所に 2 人目が来ると、そのマスが出る
+  const c = await member(s);
+  await c.checkIn();
+  await a.request("POST", "/demos/demo1/ping", { location: a.location() });
+  await b.request("POST", "/demos/demo1/ping", { location: b.location({ latitude: PLACE.latitude + 0.0027 }) });
+  await c.request("POST", "/demos/demo1/ping", { location: c.location() });
+  s.clock.now += 6 * 60_000;
+  await aggregate(s.ctx);
+  const together = await a.request("POST", "/demos/demo1/ping", { location: a.location() });
+  assert.deepEqual(together.body.cells.map((cell: any) => cell.count), [2]);
 
   const [first, second] = await Promise.all(["000001", "000002"].map((n) => s.logs.get(`logs/demo1/${n}.jsonl`)));
   assert.equal(JSON.parse(second!.split("\n")[0]).previousHash, createHash("sha256").update(first!).digest("hex"));
@@ -309,13 +320,15 @@ test("集計、認証ログの連鎖、確定、公開ヒートマップ", async
   await aggregate(s.ctx);
   await aggregate(s.ctx);
   const count = await call(s, "GET", "/public/demos/demo1/count");
-  assert.equal(count.body.total, 2);
+  assert.equal(count.body.total, 3);
   await a.login(); // 翌日なのでトークンは切れている
-  assert.equal((await a.request("GET", "/me/history")).body.items[0].total, 2, "確定後は履歴にも人数が付く");
+  assert.equal((await a.request("GET", "/me/history")).body.items[0].total, 3, "確定後は履歴にも人数が付く");
   const summary = await s.logs.get("logs/demo1/summary.json");
   assert.equal(count.body.logHash, createHash("sha256").update(summary!).digest("hex"));
   const heatmap = await call(s, "GET", "/public/demos/demo1/heatmap");
   assert.ok(heatmap.body.frames.length > 0);
+  // 滞在の人数は、分布に出さない 1 人のマスも数える
+  assert.deepEqual(heatmap.body.frames.map((f: any) => [f.present, f.cells.map((cell: any) => cell.count)]).at(-1), [3, [2]]);
 });
 
 test("参加の終了と再開は、認証ログに行を書き足す", async () => {
@@ -425,7 +438,7 @@ test("参加していない人は、メッセージを読むことも通報も�
   await a.request("POST", "/demos/demo1/ping", { location: a.location() });
   await aggregate(s.ctx);
   const heat = () => viewer.request("GET", "/demos/demo1/heatmap");
-  assert.deepEqual((await heat()).body.cells.map((c: any) => c.count), [1], "1 人でも、参加していない人に見える");
+  assert.deepEqual((await heat()).body.cells, [], "1 人だけなら出さない");
   const target = { demoId: "demo1", messageId: posted.id };
   assert.equal((await viewer.request("POST", "/reports", { ...target, reason: "spam" })).body.code, "not_joined");
   s.clock.now = NOON + 86_400_000;

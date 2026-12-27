@@ -18,14 +18,15 @@ final class HeatmapLayer: GMSSyncTileLayer {
     private static let resolution = 128
 
     init(cells: [Cell]) {
-        points = cells.map { cell in
+        // 分布に出るのは 2 人から。2 人を淡い青にするため、1 人分を引いて色を決める
+        points = cells.filter { $0.count > 1 }.map { cell in
             let sine = sin(cell.center.latitude * .pi / 180)
             return (x: (cell.center.longitude + 180) / 360,
                     y: 0.5 - log((1 + sine) / (1 - sine)) / (4 * .pi),
-                    count: Double(cell.count))
+                    count: Double(cell.count - 1))
         }
-        // 人が少ないうちは、1 人が青く見える程度にしておく
-        peak = max(30, Double(cells.map(\.count).max() ?? 0))
+        // 人が少ないうちは、2 人が淡い青に見える程度にしておく
+        peak = max(30, points.map(\.count).max() ?? 0)
         // 緯度の円周。表示するのは 1 つのデモの周辺なので、代表の緯度で足りる
         metersAround = 40_075_017 * cos((cells.first?.center.latitude ?? 35) * .pi / 180)
         super.init()

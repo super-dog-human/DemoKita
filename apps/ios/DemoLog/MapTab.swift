@@ -30,7 +30,7 @@ struct MapTab: View {
         Group {
             if GoogleMap.available {
                 GoogleMap(
-                    cells: model.mapCells, showHeatmap: showHeatmap, messages: pins, demos: model.today,
+                    cells: model.heatmap, showHeatmap: showHeatmap, messages: pins, demos: model.today,
                     joinedIDs: model.activeIDs, here: model.here, focus: focus, appearance: settings.appearance,
                     onRegion: showMessages, onDemo: { show($0) }, onMessages: open
                 )

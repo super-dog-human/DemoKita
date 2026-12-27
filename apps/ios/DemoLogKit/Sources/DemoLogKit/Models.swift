@@ -83,19 +83,6 @@ public struct Cell: Codable, Hashable, Sendable {
     }
 }
 
-extension [Cell] {
-    /// 参加した直後は、集計がまだ自分を数えていない。自分のいるマスに誰もいなければ、1 人分を足す
-    public func including(_ point: Point) -> [Cell] {
-        // サーバーは約 50m のマスの中心を返すので、同じマスなら中心から 40m 以内にいる
-        let covered = contains { cell in
-            let north = (cell.center.latitude - point.latitude) * 111_320
-            let east = (cell.center.longitude - point.longitude) * 111_320 * cos(point.latitude * .pi / 180)
-            return hypot(north, east) <= 40
-        }
-        return covered ? self : self + [Cell(center: point, count: 1)]
-    }
-}
-
 public struct Participant: Codable, Identifiable, Hashable, Sendable {
     public var id: String
     public var displayName: String?

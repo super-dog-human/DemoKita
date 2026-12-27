@@ -14,11 +14,6 @@ final class AppModel: ObservableObject {
     private var messagesLoaded: (ids: Set<String>, at: Date)?
     /// 地図に出す人数の分布。参加中のデモと、地図に表示しているデモの分
     @Published var heatmap: [Cell] = []
-    /// 地図に描く分布。参加中で会場にいれば、集計を待たずに自分の分を足す（自分の画面だけ）
-    var mapCells: [Cell] {
-        guard let here, let current, current.distance(to: here) <= current.radiusMeters else { return heatmap }
-        return heatmap.including(here)
-    }
     /// 分布を読み込むデモ。縮尺によらず、地図の表示範囲にあるもの
     private var heatmapDemoIDs: Set<String> = []
     /// 地図に出すメッセージ。参加中のデモと、地図に表示しているデモの分
