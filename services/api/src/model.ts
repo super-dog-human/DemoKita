@@ -59,6 +59,9 @@ export const keys = {
 export const MAX_DEMO_DAYS = 14;
 
 export async function saveDemo(store: Store, demo: Demo): Promise<void> {
+  // 開始時刻を変えて登録し直したときは、一覧の古い行を消す
+  const previous = (await store.get(keys.demo(demo.id), "META"))?.demo as Demo | undefined;
+  if (previous && previous.startAt !== demo.startAt) await store.delete("DEMOS", `${previous.startAt}#${demo.id}`);
   await store.put({ pk: keys.demo(demo.id), sk: "META", demo });
   await store.put({ pk: "DEMOS", sk: `${demo.startAt}#${demo.id}`, demo });
 }

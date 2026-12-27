@@ -615,3 +615,14 @@ test("Web 版は認証なしで、開催中の分布の移り変わりを読め�
   assert.equal(heatmap.body.frames.length, 1);
   assert.equal(heatmap.body.total, 1);
 });
+
+test("開始時刻を変えて登録し直しても、一覧に同じデモが 2 件出ない", async () => {
+  const s = setup();
+  await seed(s);
+  const listed = async () => (await call(s, "GET", "/public/demos?from=2027-03-07&to=2027-03-07")).body.demos;
+  const [demo] = await listed();
+  await saveDemo(s.ctx.store, { ...demo, startAt: new Date("2027-03-07T10:00:00+09:00").toISOString() });
+  const after = await listed();
+  assert.equal(after.length, 1);
+  assert.notEqual(after[0].startAt, demo.startAt);
+});
