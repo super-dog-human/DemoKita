@@ -13,7 +13,7 @@ struct LikeButton: View {
         Button { Task { await model.toggleLike(current) } } label: {
             HStack(spacing: 4) {
                 Image(systemName: current.liked ? "heart.fill" : "heart")
-                if current.likes > 0 { Text(current.likes >= 100 ? "100+" : current.likes.formatted()).monospacedDigit() }
+                if current.likes > 0 { Text(current.likes > 100 ? "100+" : current.likes.formatted()).monospacedDigit() }
             }
             .font(prominent ? .title3 : .subheadline)
             .foregroundStyle(current.liked ? Color.pink : .secondary)
