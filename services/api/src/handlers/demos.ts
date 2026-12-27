@@ -88,6 +88,7 @@ export async function checkIn(call: Call) {
     return ok(participation(history as History));
   }
   const joinedAt = slotOf(now);
+  const reRegistered = profile.reRegisteredOn === jstDate(now);
   const participantId = newId();
   const endOfDemo = jstDayEnd(jstDate(Date.parse(demo.endAt)));
   // 同じ 5 分の枠の中でも参加した順に並ぶようにする
@@ -111,7 +112,7 @@ export async function checkIn(call: Call) {
         sk: memberKey,
         displayName: profile.displayName,
         restricted: profile.restricted,
-        reRegistered: profile.reRegistered,
+        reRegistered,
         joinedAt,
         expiresAt: epochSeconds(endOfDemo + DAY_MS),
       },
@@ -128,7 +129,7 @@ export async function checkIn(call: Call) {
         accuracyBand: Math.max(10, Math.ceil(at.horizontalAccuracy / 10) * 10),
         platform: profile.platform,
         provider: profile.provider,
-        reRegistered: profile.reRegistered,
+        reRegistered,
         appVersion: profile.appVersion,
         duringEvent: now >= Date.parse(demo.startAt) && now <= Date.parse(demo.endAt),
         expiresAt: epochSeconds(endOfDemo + CHECKIN_DAYS * DAY_MS),

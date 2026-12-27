@@ -26,7 +26,8 @@ export interface Profile extends Item {
   displayName: string | null;
   /** 管理者による制限 */
   restricted: boolean;
-  reRegistered: boolean;
+  /** 登録し直した端末の、登録した日（日本時間）。同じ端末で二重に数えないように、この日の参加は数えない */
+  reRegisteredOn: string | null;
   appVersion: string;
 }
 

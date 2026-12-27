@@ -489,7 +489,7 @@ paths:
       responses:
         "200":
           description: |
-            認証できた人数。total と duringEventHours は再登録アカウントを含まず、
+            認証できた人数。total と duringEventHours は、登録し直した当日の参加を含まず、
             reRegistered に分けて返す（案）。
           content:
             application/json:
@@ -658,13 +658,13 @@ components:
         title: { type: string }
         joinedAt: { type: string, format: date-time, description: 5 分刻み }
         leftAt: { type: string, format: date-time, description: 参加を終えた時刻（5 分刻み）。参加中は省略 }
-        total: { type: integer, description: このデモの参加人数。開催日が終わって確定するまでは省略。再登録の端末は除く }
+        total: { type: integer, description: このデモの参加人数。開催日が終わって確定するまでは省略。登録し直した当日の端末は除く }
     Snapshot:
       type: object
       required: [generatedAt, total, cells]
       properties:
         generatedAt: { type: string, format: date-time }
-        total: { type: integer, description: このデモの現在までの参加人数。再登録の端末は除く。5 分ごとに更新 }
+        total: { type: integer, description: このデモの現在までの参加人数。登録し直した当日の端末は除く。5 分ごとに更新 }
         cells:
           type: array
           description: 約 50m 四方のマス。1 人のマスも含む

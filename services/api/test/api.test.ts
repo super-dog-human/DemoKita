@@ -131,11 +131,11 @@ class Device {
     return { ...PLACE, horizontalAccuracy: 10, capturedAt: new Date(this.s.clock.now).toISOString(), simulated: false, externalAccessory: false, ...patch };
   }
 
-  async checkIn(patch: object = {}) {
-    return call(this.s, "POST", "/demos/demo1/checkin", {
+  async checkIn(patch: object = {}, demoId = "demo1") {
+    return call(this.s, "POST", `/demos/${demoId}/checkin`, {
       token: this.token,
       proof: this.proof,
-      body: { challenge: await this.challenge(), demoId: "demo1", location: this.location(patch) },
+      body: { challenge: await this.challenge(), demoId, location: this.location(patch) },
     });
   }
 
@@ -251,17 +251,31 @@ test("再登録した端末は、主な人数から除いて別に数える", as
   s.ctx.allowSimulatedLocation = true;
   assert.equal((await new Device(s).register()).status, 200, "staging の開発用の認証は、トークンがなくても登録できる");
   s.ctx.allowSimulatedLocation = false;
+  const devices: Device[] = [];
   for (const token of ["phone-a", "phone-a", "phone-b"]) {
     const d = new Device(s);
     await d.register({ deviceToken: token });
     await d.login();
     await d.checkIn();
+    devices.push(d);
   }
   s.clock.now = Date.parse("2027-03-08T00:10:00+09:00");
   await aggregate(s.ctx);
   const count = await call(s, "GET", "/public/demos/demo1/count");
   assert.deepEqual([count.body.total, count.body.reRegistered], [2, 1]);
   assert.equal(count.body.duringEventHours, 0);
+
+  // 登録し直した端末も、翌日からは普通に数える
+  await saveDemo(s.ctx.store, {
+    id: "demo2", title: "翌日のデモ", startPoint: PLACE, radiusMeters: 500,
+    startAt: new Date("2027-03-08T14:00:00+09:00").toISOString(), endAt: new Date("2027-03-08T16:00:00+09:00").toISOString(),
+  });
+  await devices[1].login();
+  assert.equal((await devices[1].checkIn({}, "demo2")).status, 200);
+  s.clock.now += 86_400_000;
+  await aggregate(s.ctx);
+  const next = await call(s, "GET", "/public/demos/demo2/count");
+  assert.deepEqual([next.body.total, next.body.reRegistered], [1, 0]);
 });
 
 test("集計、認証ログの連鎖、確定、公開ヒートマップ", async () => {

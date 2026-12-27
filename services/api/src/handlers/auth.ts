@@ -71,13 +71,13 @@ export async function registerDevice(call: Call) {
   }
 
   // 同じアカウントに鍵を足すだけのときは、再登録とは扱わない
-  let reRegistered = previous?.reRegistered ?? false;
+  let reRegisteredOn = previous?.reRegisteredOn ?? null;
   // staging のシミュレータは DeviceCheck のトークンを作れないので、開発用の認証でトークンがなければ確かめない
   const unsupported = verifier.provider === "dev" && ctx.allowSimulatedLocation && body.deviceToken === undefined;
   if (ctx.devices && !unsupported) {
     const token = str(body.deviceToken, "deviceToken", 8000);
     const { wasRegistered } = await ctx.devices.markRegistered(token);
-    if (!previous) reRegistered = wasRegistered;
+    if (!previous && wasRegistered) reRegisteredOn = jstDate(ctx.now());
   }
 
   const accountId = previous ? (recovery!.accountId as string) : newId();
@@ -97,7 +97,7 @@ export async function registerDevice(call: Call) {
     secretHash: sha256(recoverySecret).toString("hex"),
     displayName: previous?.displayName ?? null,
     restricted: previous?.restricted ?? false,
-    reRegistered,
+    reRegisteredOn,
     appVersion: call.headers["x-app-version"] ?? "",
   };
   await ctx.store.put(profile);
