@@ -252,6 +252,7 @@ const period = (demo) => `${timeFormat.format(Date.parse(demo.startAt))}〜${tim
 
 function draw() {
   const limit = range();
+  $("next-day").disabled = state.date >= today();
   const slider = $("slider");
   slider.disabled = $("play").disabled = $("latest").disabled = !limit;
   const demo = selectedDemo();
@@ -346,6 +347,17 @@ $("date").addEventListener("change", (event) => {
   showJapan();
   load();
 });
+/** 欄のどこを押しても、カレンダーが開くようにする */
+$("date").addEventListener("click", () => $("date").showPicker?.());
+/** 前後の日へ移る。明日には進めない */
+function moveDay(days) {
+  const date = dayFormat.format(dayStart() + days * 24 * 60 * MINUTE);
+  if (date > today()) return;
+  $("date").value = date;
+  $("date").dispatchEvent(new Event("change"));
+}
+$("prev-day").addEventListener("click", () => moveDay(-1));
+$("next-day").addEventListener("click", () => moveDay(1));
 $("slider").addEventListener("input", (event) => {
   stop();
   state.following = false;

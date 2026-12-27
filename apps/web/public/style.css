@@ -15,6 +15,11 @@ main { position: relative; }
 h1 { font-size: 16px; margin: 0; }
 .time { display: flex; gap: 8px; align-items: center; }
 #slider { width: 320px; min-width: 0; }
+h1 { flex-basis: 100%; }
+.date { display: flex; gap: 6px; align-items: stretch; }
+.date input { font: inherit; font-size: 20px; font-weight: 700; padding: 8px 12px; border: 1px solid #bbb; border-radius: 8px; cursor: pointer; }
+.date button { font-size: 22px; min-width: 44px; }
+.date input::-webkit-calendar-picker-indicator { transform: scale(1.5); margin-left: 14px; cursor: pointer; }
 #time { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 3.2em; }
 #notice, #counts, #hint { flex-basis: 100%; margin: 0; }
 #hint { color: #555; }
