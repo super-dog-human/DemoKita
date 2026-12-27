@@ -515,7 +515,7 @@ paths:
     get:
       tags: [public]
       operationId: getPublicHeatmap
-      summary: ヒートマップの時系列（frames）と総参加人数（total）。開催中は5分ごとに増え、翌日のバッチで確定する。まだ何もなければ 404
+      summary: ヒートマップの時系列（frames）と参加人数（total）。開催中は5分ごとに増え、翌日のバッチで確定する。まだ何もなければ 404
       description: 開始地点から 500m 以内のマスだけを含める。
       security: []
       responses:

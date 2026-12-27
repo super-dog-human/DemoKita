@@ -46,7 +46,7 @@ GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run moderate -- release <account
 GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run import-demos -- demos.json
 ```
 
-形式は [`demos.example.json`](demos.example.json) を参照。参加できる範囲 `radiusMeters` は 100〜1000（省略すると 500）。
+形式は [`demos.example.json`](demos.example.json) を参照。参加できる範囲 `radiusMeters` は 100〜1000（省略すると 500）。 `id` には、democalendar.jp がそのデモに振っている番号を使う（一覧の行の `data-id="demo-12345"` なら `12345`）。Web の URL の `demo=` にもこの番号が出る。掲載のないデモ（試験用など）は、数字と重ならない名前を付ける。
 
 ## Web 版
 

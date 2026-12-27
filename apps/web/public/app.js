@@ -242,7 +242,7 @@ function createHeatLayer() {
   };
 }
 
-/** 選んだデモの、スライダーの時刻に滞在していた人数と、総参加人数 */
+/** 選んだデモの、スライダーの時刻に滞在していた人数と、参加人数 */
 function drawCounts(time) {
   const demo = selectedDemo();
   $("counts").hidden = !demo;
