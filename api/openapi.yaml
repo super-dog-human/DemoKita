@@ -484,48 +484,6 @@ paths:
         "200": { $ref: "#/components/responses/DemoList" }
         default: { $ref: "#/components/responses/Error" }
 
-  /public/demos/{demoId}/replay:
-    parameters:
-      - $ref: "#/components/parameters/DemoId"
-    get:
-      tags: [public]
-      operationId: getPublicReplay
-      summary: Web 版の再生に使う、分布の移り変わりとメッセージ
-      description: >
-        frames は開始地点から半径内のマスだけを含み、開催中は5分ごとに増える。
-        messages は新しい順に最大500件で、後の日も返す。
-        同じ内容を、開催日は最大30秒、それ以外の日は最大10分使い回す。
-      security: []
-      responses:
-        "200":
-          description: total（集計前は省略）、frames（time と cells の組）、messages（投稿者のアカウントは含まない）
-        "404":
-          description: デモがない
-
-  /public/reports:
-    post:
-      tags: [public]
-      operationId: createPublicReport
-      summary: Web 版からの通報。メッセージと理由の組ごとに1回だけ管理者に知らせる
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [demoId, messageId, reason]
-              properties:
-                demoId: { type: string }
-                messageId: { type: string }
-                reason: { type: string, enum: [spam, personal_info, other] }
-                detail: { type: string, maxLength: 500 }
-      responses:
-        "202":
-          description: 受け付けた
-        "404":
-          description: メッセージがない
-
   /public/demos/{demoId}/count:
     parameters:
       - $ref: "#/components/parameters/DemoId"
@@ -557,7 +515,7 @@ paths:
     get:
       tags: [public]
       operationId: getPublicHeatmap
-      summary: 終了したデモのヒートマップの時系列。翌日のバッチで作るまでは 404
+      summary: ヒートマップの時系列。開催中は5分ごとに増え、翌日のバッチで確定する。まだ何もなければ 404
       description: 開始地点から 500m 以内のマスだけを含める。
       security: []
       responses:

@@ -7,7 +7,7 @@ import { ApiError } from "./errors.ts";
 import { baseContext } from "./gcp-common.ts";
 import type { Request } from "./http.ts";
 import { handle } from "./router.ts";
-import { staticFile, takeMapLoad } from "./web.ts";
+import { staticFile } from "./web.ts";
 
 /** functions-framework は、読み終えた本文を rawBody に入れる */
 type Incoming = IncomingMessage & { rawBody?: Buffer };
@@ -40,7 +40,7 @@ export function apiHandler(create: () => { ctx: Context; gate: (request: Request
     instance ??= create();
     const request = await readRequest(req);
     // Web 版のページ。秘密を含まないので、staging の合言葉がなくても返す
-    const file = await staticFile(request, process.env, () => takeMapLoad(instance!.ctx.store, Date.now()));
+    const file = await staticFile(request, process.env);
     if (file) {
       res.writeHead(200, file.headers);
       return res.end(file.body);

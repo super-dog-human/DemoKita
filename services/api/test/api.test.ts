@@ -602,37 +602,15 @@ test("いいねは参加中の人が 1 回だけでき、件数だけが見え�
   assert.deepEqual(await seen(a), [0, false]);
 });
 
-test("Web 版は認証なしで分布とメッセージを読め、通報は理由ごとに 1 回だけ知らせる", async () => {
+test("Web 版は認証なしで、開催中の分布の移り変わりを読める", async () => {
   const s = setup();
   await seed(s);
+  assert.equal((await call(s, "GET", "/public/demos/demo1/heatmap")).status, 404);
   const a = await member(s);
   await a.checkIn();
-  const location = a.location();
-  const posted = await a.request("POST", "/demos/demo1/messages", { text: "こんにちは", location });
-  assert.equal(posted.status, 201);
-  await a.request("POST", "/demos/demo1/ping", { location });
+  await a.request("POST", "/demos/demo1/ping", { location: a.location() });
   await aggregate(s.ctx);
-
-  const replay = await call(s, "GET", "/public/demos/demo1/replay");
-  assert.equal(replay.status, 200);
-  assert.equal(replay.body.total, 1);
-  assert.equal(replay.body.frames.length, 1);
-  assert.deepEqual(replay.body.messages.map((m: { text: string }) => m.text), ["こんにちは"]);
-  // 持ち主を追える値は出さない
-  assert.deepEqual(
-    Object.keys(replay.body.messages[0]).sort(),
-    ["authorDemoCount", "category", "id", "likes", "position", "postedAt", "text"].concat("displayName" in replay.body.messages[0] ? ["displayName"] : []).sort(),
-  );
-
-  const report = { demoId: "demo1", messageId: posted.body.id, reason: "spam" };
-  for (let i = 0; i < 3; i++) assert.equal((await call(s, "POST", "/public/reports", { body: report })).status, 202);
-  assert.equal(s.notices.length, 1);
-  assert.equal((await call(s, "POST", "/public/reports", { body: { ...report, reason: "x" } })).status, 400);
-  assert.equal((await call(s, "POST", "/public/reports", { body: { ...report, messageId: "none" } })).status, 404);
-
-  // 後の日も、分布とメッセージを返し続ける
-  s.clock.now += 40 * 86_400_000;
-  const later = await call(s, "GET", "/public/demos/demo1/replay");
-  assert.equal(later.body.messages.length, 1);
-  assert.equal(later.body.frames.length, 1);
+  const heatmap = await call(s, "GET", "/public/demos/demo1/heatmap");
+  assert.equal(heatmap.status, 200);
+  assert.equal(heatmap.body.frames.length, 1);
 });

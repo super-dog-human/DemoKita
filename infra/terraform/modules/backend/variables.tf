@@ -60,9 +60,3 @@ variable "devicecheck_key_id" {
   type        = string
   default     = ""
 }
-
-variable "maps_web_key" {
-  description = "Web 版の地図に使う Google Maps の API キー。ページに含まれて公開されるので、参照元の制限を付けて発行する"
-  type        = string
-  default     = ""
-}

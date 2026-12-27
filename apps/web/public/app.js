@@ -1,4 +1,4 @@
-// Web 版。見るだけで、参加と投稿はできない。通報はできる
+// Web 版。地図にデモとヒートマップを表示するだけで、メッセージは出さず、参加もできない
 import { radiusPixels, render } from "./heat.js";
 
 const $ = (id) => document.getElementById(id);
@@ -11,7 +11,7 @@ const timeFormat = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", ho
 const today = () => dayFormat.format(Date.now());
 
 const state = { date: today(), demos: [], time: Date.now(), following: true, playing: undefined, loading: 0 };
-let config, map, heatLayer;
+let config, map, heat;
 const markers = [];
 
 function element(tag, props = {}, ...children) {
@@ -29,28 +29,34 @@ function notice(text) {
 
 const storedKey = () => localStorage.getItem("devAccessKey") ?? "";
 
-async function api(path, body) {
+async function api(path) {
   const headers = {};
   if (config.needsKey) headers["x-dev-access-key"] = storedKey();
-  if (body) headers["content-type"] = "application/json";
-  const response = await fetch(`/v1${path}`, { method: body ? "POST" : "GET", headers, body: body && JSON.stringify(body) });
+  const response = await fetch(`/v1${path}`, { headers });
   if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
-  return response.status === 202 || response.status === 204 ? undefined : response.json();
+  return response.json();
 }
 
 function askKey() {
   $("key").showModal();
 }
 
+/** まだ集計がなければ 404 なので、空として扱う */
+const optional = (promise) => promise.catch((error) => {
+  if (error.status === 404) return undefined;
+  throw error;
+});
+
 async function load() {
   const request = ++state.loading;
   const date = state.date;
   try {
     const { demos } = await api(`/public/demos?from=${date}&to=${date}`);
-    const loaded = await Promise.all(demos.map(async (demo) => ({
-      ...demo,
-      ...(await api(`/public/demos/${encodeURIComponent(demo.id)}/replay`)),
-    })));
+    const loaded = await Promise.all(demos.map(async (demo) => {
+      const base = `/public/demos/${encodeURIComponent(demo.id)}`;
+      const [heatmap, count] = await Promise.all([optional(api(`${base}/heatmap`)), optional(api(`${base}/count`))]);
+      return { ...demo, frames: heatmap?.frames ?? [], total: count?.total };
+    }));
     // 読んでいる間に日付を変えたら捨てる
     if (request !== state.loading) return;
     const first = state.demos.length === 0 && loaded.length > 0;
@@ -74,7 +80,7 @@ const dayStart = () => Date.parse(`${state.date}T00:00:00+09:00`);
 function range() {
   const times = state.demos.flatMap((d) => [
     Date.parse(d.startAt), Date.parse(d.endAt),
-    ...d.frames.map((f) => Date.parse(f.time)), ...d.messages.map((m) => Date.parse(m.postedAt)),
+    ...d.frames.map((f) => Date.parse(f.time)),
   ]);
   const start = dayStart();
   const clamp = (t) => Math.min(Math.max(t, start), start + 24 * 60 * MINUTE - 5 * MINUTE);
@@ -129,36 +135,6 @@ const cellsAt = (demo, time) => {
   return frame && time - Date.parse(frame.time) < FRAME_MS ? frame.cells : [];
 };
 
-const messagesAt = (time) =>
-  state.demos
-    .flatMap((demo) => demo.messages.map((m) => ({ ...m, demo })))
-    // 時刻は 5 分刻みなので、選んだ時刻の区切りに入るものまで含める
-    .filter((m) => Date.parse(m.postedAt) <= time)
-    .sort((a, b) => Date.parse(b.postedAt) - Date.parse(a.postedAt) || b.id.localeCompare(a.id));
-
-const author = (m) => `${m.displayName ?? "主権者"}（${m.authorDemoCount ?? "？"}）`;
-
-function meta(m) {
-  return element("div", { className: "meta" },
-    element("span", { textContent: timeFormat.format(Date.parse(m.postedAt)) }),
-    element("span", { textContent: author(m) }),
-    m.likes > 0 ? element("span", { textContent: `いいね ${m.likes}` }) : undefined,
-    element("button", { type: "button", textContent: "通報", onclick: () => openReport(m) }));
-}
-
-function drawTimeline(messages) {
-  const items = messages.map((m) =>
-    element("li", { className: m.category },
-      meta(m),
-      element("p", { className: "text", textContent: m.text, onclick: () => map?.panTo(latLng(m.position)) }),
-      state.demos.length > 1 ? element("div", { className: "meta", textContent: m.demo.title }) : undefined));
-  if (items.length === 0) items.push(element("li", { className: "empty", textContent: "この時刻までのメッセージはありません。" }));
-  const list = $("timeline");
-  const top = list.scrollTop;
-  list.replaceChildren(...items);
-  list.scrollTop = top;
-}
-
 function showDetail(title, ...children) {
   $("detail-body").replaceChildren(element("h2", { textContent: title }), ...children.filter(Boolean));
   $("detail").showModal();
@@ -175,133 +151,79 @@ function showDemo(demo) {
     line("参加人数", demo.total > 0 ? `${demo.total.toLocaleString("ja-JP")}人` : "集計中"), link);
 }
 
-function openReport(message) {
-  $("detail").close();
-  stop();
-  state.reporting = message;
-  $("report-form").reset();
-  $("report-error").textContent = "";
-  $("report-text").textContent = message.text;
-  $("report").showModal();
-}
-
 // MARK: 地図
 
-const latLng = (p) => ({ lat: p.latitude, lng: p.longitude });
+const latLng = (p) => [p.latitude, p.longitude];
 
-const svg = (body, size) => ({
-  url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 40 40">${body}</svg>`)}`,
-});
-const demoIcon = () => ({
-  ...svg('<rect x="2" y="2" width="36" height="36" rx="10" fill="#34c759" stroke="#fff" stroke-width="3"/><path d="M10 17v7h4l11 6V11l-11 6zM28 16a6 6 0 0 1 0 9" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>', 40),
-  anchor: new google.maps.Point(20, 38),
-});
-const messageIcon = (category) => ({
-  ...svg(`<path d="M6 8h28a3 3 0 0 1 3 3v15a3 3 0 0 1-3 3H18l-9 8v-8H6a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3z" fill="${category === "urgent" ? "#d93025" : "#1a73e8"}" stroke="#fff" stroke-width="3"/>`, 30),
-  anchor: new google.maps.Point(7, 27),
+const demoIcon = () => L.divIcon({
+  className: "pin",
+  iconSize: [40, 40],
+  iconAnchor: [20, 38],
+  html: '<svg width="40" height="40" viewBox="0 0 40 40"><rect x="2" y="2" width="36" height="36" rx="10" fill="#34c759" stroke="#fff" stroke-width="3"/><path d="M10 17v7h4l11 6V11l-11 6zM28 16a6 6 0 0 1 0 9" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>',
 });
 
+/** 地図の上に重ねる、分布の絵 */
 function createHeatLayer() {
-  class HeatLayer extends google.maps.OverlayView {
-    cells = [];
-    canvas = element("canvas");
-
-    onAdd() {
-      this.canvas.style.position = "absolute";
-      this.getPanes().overlayLayer.append(this.canvas);
-    }
-
-    onRemove() {
-      this.canvas.remove();
-    }
-
-    draw() {
-      const projection = this.getProjection();
-      const bounds = this.getMap()?.getBounds();
-      if (!projection || !bounds) return;
-      const ne = projection.fromLatLngToDivPixel(bounds.getNorthEast());
-      const sw = projection.fromLatLngToDivPixel(bounds.getSouthWest());
-      const width = Math.ceil(ne.x - sw.x);
-      const height = Math.ceil(sw.y - ne.y);
-      if (width <= 0 || height <= 0) return;
-      Object.assign(this.canvas.style, { left: `${sw.x}px`, top: `${ne.y}px`, width: `${width}px`, height: `${height}px` });
-      // 半分の大きさで描いて引き伸ばす（ぼかしなので見た目は変わらない）
-      this.canvas.width = Math.ceil(width / 2);
-      this.canvas.height = Math.ceil(height / 2);
-      if (this.cells.length === 0) return;
-      const points = this.cells.map((c) => {
-        const p = projection.fromLatLngToDivPixel(new google.maps.LatLng(latLng(c.center)));
-        return { x: (p.x - sw.x) / 2, y: (p.y - ne.y) / 2, count: c.count };
-      });
-      const radius = radiusPixels(this.getMap().getZoom(), this.cells[0].center.latitude) / 2;
-      const peak = Math.max(...this.cells.map((c) => c.count));
-      const pixels = render(points, this.canvas.width, this.canvas.height, radius, peak);
-      this.canvas.getContext("2d").putImageData(new ImageData(pixels, this.canvas.width, this.canvas.height), 0, 0);
-    }
-  }
-  return new HeatLayer();
+  const canvas = element("canvas", { className: "leaflet-zoom-hide" });
+  canvas.style.position = "absolute";
+  let cells = [];
+  const redraw = () => {
+    const { x: width, y: height } = map.getSize();
+    L.DomUtil.setPosition(canvas, map.containerPointToLayerPoint([0, 0]));
+    Object.assign(canvas.style, { width: `${width}px`, height: `${height}px` });
+    // 半分の大きさで描いて引き伸ばす（ぼかしなので見た目は変わらない）
+    canvas.width = Math.ceil(width / 2);
+    canvas.height = Math.ceil(height / 2);
+    if (cells.length === 0 || width === 0 || height === 0) return;
+    const points = cells.map((c) => {
+      const p = map.latLngToContainerPoint(latLng(c.center));
+      return { x: p.x / 2, y: p.y / 2, count: c.count };
+    });
+    const radius = radiusPixels(map.getZoom(), cells[0].center.latitude) / 2;
+    const peak = Math.max(...cells.map((c) => c.count));
+    const pixels = render(points, canvas.width, canvas.height, radius, peak);
+    canvas.getContext("2d").putImageData(new ImageData(pixels, canvas.width, canvas.height), 0, 0);
+  };
+  map.getPanes().overlayPane.append(canvas);
+  map.on("moveend zoomend resize", redraw);
+  return {
+    show(next) {
+      cells = next;
+      redraw();
+    },
+  };
 }
 
-function drawMap(messages) {
-  if (!map) return;
-  for (const marker of markers.splice(0)) marker.setMap(null);
+function drawMap() {
+  for (const marker of markers.splice(0)) marker.remove();
   for (const demo of state.demos) {
-    const marker = new google.maps.Marker({ map, position: latLng(demo.startPoint), icon: demoIcon(), title: demo.title, zIndex: 3 });
-    marker.addListener("click", () => showDemo(demo));
+    const marker = L.marker(latLng(demo.startPoint), { icon: demoIcon(), title: demo.title, alt: demo.title }).addTo(map);
+    marker.on("click keypress", () => showDemo(demo));
     markers.push(marker);
   }
-  // 時刻のスライダーがあるので、アプリと違って古いものも地図に残す
-  for (const m of messages) {
-    const marker = new google.maps.Marker({ map, position: latLng(m.position), icon: messageIcon(m.category), title: m.text, zIndex: 2 });
-    marker.addListener("click", () => showDetail("メッセージ", meta(m), element("p", { className: "text", textContent: m.text })));
-    markers.push(marker);
-  }
-  heatLayer.cells = state.demos.flatMap((demo) => cellsAt(demo, state.time));
-  heatLayer.draw();
+  heat.show(state.demos.flatMap((demo) => cellsAt(demo, state.time)));
 }
 
 function fitMap() {
-  if (!map || state.demos.length === 0) return;
-  const bounds = new google.maps.LatLngBounds();
-  for (const demo of state.demos) bounds.extend(latLng(demo.startPoint));
-  map.fitBounds(bounds);
+  if (state.demos.length === 0) return;
   // デモが 1 つだけのときに、寄りすぎないようにする
-  google.maps.event.addListenerOnce(map, "idle", () => map.getZoom() > 16 && map.setZoom(16));
+  map.fitBounds(state.demos.map((d) => latLng(d.startPoint)), { maxZoom: 16, padding: [60, 60] });
 }
 
 function draw() {
   $("time").textContent = timeFormat.format(state.time);
-  const messages = messagesAt(state.time + 5 * MINUTE - 1);
-  drawTimeline(messages);
-  drawMap(messages);
+  drawMap();
 }
 
-/** 地図を出せないときに、地図の場所で謝る */
-function apologize() {
-  $("map").replaceChildren(element("div", { className: "sorry", role: "alert" },
-    element("p", { className: "face", textContent: "（´；ω；｀）" }),
-    element("p", { textContent: "ごめんなさい……。今日の分の地図は、もう使い切ってしまいました……。" }),
-    element("p", { textContent: "お財布がさみしくて、これ以上は出せないんです……。日本時間の夕方（16〜17時ごろ）にはまた出せるので、どうか見捨てないでください……。" }),
-    element("p", { textContent: "タイムラインと通報は、今も使えます……。" })));
-}
-
-function loadMaps() {
-  if (config.limited) return apologize();
-  if (!config.mapsKey) return notice("地図の API キーが設定されていないため、地図は表示できません。");
-  window.gm_authFailure = () => notice("地図を表示できません（API キーの設定を確認してください）。");
-  window.initMap = () => {
-    map = new google.maps.Map($("map"), {
-      center: { lat: 35.6759, lng: 139.7448 }, zoom: 12,
-      streetViewControl: false, fullscreenControl: false, mapTypeControl: false, clickableIcons: false,
-    });
-    heatLayer = createHeatLayer();
-    heatLayer.setMap(map);
-    map.addListener("idle", () => heatLayer.draw());
-    fitMap();
-    draw();
-  };
-  const src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(config.mapsKey)}&language=ja&loading=async&callback=initMap`;
-  document.head.append(element("script", { src, async: true }));
+function createMap() {
+  // 大まかな場所がわかればよいので、国土地理院の淡色地図を使う（キーも料金も要らない）。
+  // 広域（8 以下）は追加の出典表示が要るので、そこまでは引けないようにする
+  map = L.map("map", { minZoom: 9, maxZoom: 18, zoomControl: false }).setView([35.6759, 139.7448], 12);
+  L.control.zoom({ position: "topright" }).addTo(map);
+  L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png", {
+    attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>',
+  }).addTo(map);
+  heat = createHeatLayer();
 }
 
 // MARK: 操作
@@ -325,19 +247,6 @@ $("latest").addEventListener("click", () => {
   updateRange();
   draw();
 });
-$("report-cancel").addEventListener("click", () => $("report").close());
-$("report-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const form = new FormData(event.target);
-  const { demo, id } = state.reporting;
-  try {
-    await api("/public/reports", { demoId: demo.id, messageId: id, reason: form.get("reason"), detail: form.get("detail") || undefined });
-    $("report").close();
-    showDetail("通報しました", element("p", { textContent: "管理者が内容を確認します。" }));
-  } catch {
-    $("report-error").textContent = "送れませんでした。しばらくしてから、もう一度お試しください。";
-  }
-});
 $("key-form").addEventListener("submit", (event) => {
   event.preventDefault();
   localStorage.setItem("devAccessKey", new FormData(event.target).get("key").trim());
@@ -347,7 +256,7 @@ $("key-form").addEventListener("submit", (event) => {
 
 config = await (await fetch("/config.json")).json();
 $("date").value = state.date;
-loadMaps();
+createMap();
 await load();
 // 開いたままでも、今日の分は新しくする
 setInterval(async () => {

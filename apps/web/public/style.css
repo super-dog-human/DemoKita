@@ -2,8 +2,9 @@
 html, body { margin: 0; height: 100%; }
 body { display: flex; font: 14px/1.5 system-ui, sans-serif; color: #111; }
 main { position: relative; flex: 1; min-width: 0; min-height: 0; }
-#map { position: absolute; inset: 0; background: #e8eaed; }
+#map { position: absolute; inset: 0; z-index: 0; background: #e8eaed; }
 header, footer, #notice {
+  z-index: 1;
   position: absolute; background: rgb(255 255 255 / 0.94); border-radius: 12px;
   box-shadow: 0 2px 10px rgb(0 0 0 / 0.18); padding: 8px 12px;
 }
@@ -14,25 +15,7 @@ footer { left: 10px; right: 10px; bottom: 24px; display: flex; gap: 10px; align-
 #time { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 3.2em; }
 #notice { top: 70px; left: 10px; margin: 0; max-width: calc(100% - 20px); }
 button { font: inherit; padding: 4px 12px; border: 1px solid #bbb; border-radius: 8px; background: #fff; cursor: pointer; }
-aside { width: 340px; display: flex; flex-direction: column; border-left: 1px solid #ddd; }
-aside h2 { font-size: 14px; margin: 0; padding: 10px 14px; border-bottom: 1px solid #ddd; }
-#timeline { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
-#timeline li { padding: 10px 14px; border-bottom: 1px solid #eee; }
-#timeline li.urgent { border-left: 4px solid #d93025; }
-#timeline .empty { color: #666; }
-.meta { color: #666; font-size: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.meta button { font-size: 12px; padding: 0 8px; margin-left: auto; }
-.text { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer; }
 dialog { border: 0; border-radius: 14px; width: min(420px, 92vw); box-shadow: 0 8px 30px rgb(0 0 0 / 0.3); }
-dialog label { display: block; margin: 4px 0; }
-dialog textarea, dialog input[type="password"] { width: 100%; font: inherit; margin: 8px 0; }
-#report-error { color: #d93025; }
-
-@media (max-width: 720px) {
-  body { flex-direction: column; }
-  aside { width: auto; height: 34%; border-left: 0; border-top: 1px solid #ddd; }
-}
-
-.sorry { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 80px 24px; text-align: center; color: #555; overflow-y: auto; }
-.sorry p { margin: 4px 0; max-width: 28em; }
-.sorry .face { font-size: 32px; }
+dialog input[type="password"] { width: 100%; font: inherit; margin: 8px 0; }
+.pin { background: none; border: 0; }
+footer { bottom: 24px; }
