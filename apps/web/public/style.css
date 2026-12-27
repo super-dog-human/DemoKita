@@ -13,15 +13,15 @@ main { position: relative; }
 #controls { position: absolute; z-index: 1; top: 10px; left: 10px; right: 350px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; pointer-events: none; }
 .card { max-width: 100%; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
 #controls .card { position: static; pointer-events: auto; }
-/* 縦に積み、お知らせの文の有無でカードの幅が変わらないようにする */
-#controls header { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
+/* 日付やお知らせの文で幅が変わらないよう、カードの幅は固定する */
+#controls header { width: 320px; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
 /* デモの名前の長さで幅が変わらないよう、幅の基準を決めておく */
 #timebar { flex: 0 1 560px; min-width: min(360px, 100%); align-content: center; }
 h1 { font-size: 16px; margin: 0; }
 .time { display: flex; flex: 1 1 100%; gap: 8px; align-items: center; }
 #slider { flex: 1; min-width: 0; }
-.date { display: flex; gap: 6px; align-items: stretch; }
-.date input { font: inherit; font-size: 20px; font-weight: 700; padding: 8px 12px; border: 1px solid #bbb; border-radius: 8px; cursor: pointer; }
+.date { display: flex; align-self: stretch; gap: 6px; align-items: stretch; }
+.date input { flex: 1; min-width: 0; font: inherit; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; padding: 8px 12px; border: 1px solid #bbb; border-radius: 8px; cursor: pointer; }
 .date button { font-size: 22px; min-width: 44px; }
 .date input::-webkit-calendar-picker-indicator { transform: scale(1.5); margin-left: 14px; cursor: pointer; }
 #time { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 3.2em; }
