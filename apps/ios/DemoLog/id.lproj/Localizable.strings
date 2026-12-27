@@ -13,9 +13,9 @@
 "主権者" = "Warga";
 "本名でなくてかまいません。後から設定で変えられます。" = "Tidak harus nama asli. Anda dapat mengubahnya nanti di Pengaturan.";
 "誰でも見られるもの（参加していない人にも）" = "Dapat dilihat siapa saja (termasuk yang tidak ikut)";
-"・地図上の人数の分布。参加中のあなたの位置は約50m単位で載り、そこにいるのが1人でも表示されます。\n・投稿したメッセージと、その名前、参加したデモの数、投稿した場所（丸めない、そのままの位置）。開催日のうち読めます。" = "• Sebaran jumlah orang di peta. Selama Anda ikut, lokasi Anda ditampilkan dalam satuan sekitar 50 m, meskipun hanya Anda sendiri di sana.\n• Pesan yang Anda kirim beserta nama, jumlah demonstrasi yang pernah diikuti, dan lokasi pengiriman (tidak dibulatkan, lokasi sebenarnya). Dapat dibaca pada hari acara.";
+"・地図上の人数の分布。参加中のあなたの位置は約50m単位で載り、そこにいるのが1人でも表示されます。" = "• Sebaran jumlah orang di peta. Selama Anda ikut, lokasi Anda ditampilkan dalam satuan sekitar 50 m, meskipun hanya Anda sendiri di sana.";
 "同じデモの参加者が見られるもの" = "Dapat dilihat peserta demonstrasi yang sama";
-"名前、参加したデモの数、参加した時刻（5分刻み）。デモの数は設定で隠せます。" = "Nama, jumlah demonstrasi yang pernah diikuti, dan waktu bergabung (kelipatan 5 menit). Jumlah demonstrasi dapat disembunyikan di Pengaturan.";
+"・名前、参加したデモの数、参加した時刻（5分刻み）。デモの数は設定で隠せます。\n・投稿したメッセージと、その名前、参加したデモの数、投稿した場所（丸めない、そのままの位置）。" = "• Nama, jumlah demonstrasi yang pernah diikuti, dan waktu bergabung (kelipatan 5 menit). Jumlah demonstrasi dapat disembunyikan di Pengaturan.\n• Pesan yang Anda kirim beserta nama, jumlah demonstrasi yang pernah diikuti, dan lokasi pengiriman (tidak dibulatkan, lokasi sebenarnya).";
 "デモの後に公開されるもの" = "Dipublikasikan setelah demonstrasi";
 "参加人数と、開始地点の周辺の分布の移り変わり。" = "Jumlah peserta dan perubahan sebaran di sekitar titik awal.";
 "位置を送るとき" = "Kapan lokasi dikirim";

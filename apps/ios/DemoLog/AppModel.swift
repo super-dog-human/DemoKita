@@ -280,7 +280,8 @@ final class AppModel: ObservableObject {
 
     /// unlessRecent は画面を開き直したとき用で、同じデモを 30 秒以内に読んでいれば読まない
     func loadMessages(unlessRecent: Bool = false) async {
-        var ids = visibleDemoIDs
+        // メッセージは参加したデモの分だけ読める
+        var ids = visibleDemoIDs.intersection(history.map(\.demoId))
         if let current { ids.insert(current.id) }
         if unlessRecent, let last = messagesLoaded, last.ids == ids, -last.at.timeIntervalSinceNow < 30 { return }
         await perform {

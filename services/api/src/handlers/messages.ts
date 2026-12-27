@@ -8,7 +8,7 @@ import { findDemo, type History, isEventDay, keys, participations, type Profile 
 import type { Item } from "../store.ts";
 import { DAY_MS, epochSeconds, jstDate, jstDayEnd, slotOf } from "../time.ts";
 import { profileOf } from "./auth.ts";
-import { active } from "./demos.ts";
+import { active, joined } from "./demos.ts";
 
 export type Category = "urgent" | "info";
 const MAX_TEXT = 100;
@@ -57,14 +57,10 @@ async function findMessage(call: Call, demoId: string, messageId: string): Promi
 const ownIds = async (call: Call, account: string, demoId: string) =>
   new Set((await participations(call.ctx.store, account)).filter((p) => p.demoId === demoId).map((p) => p.participantId));
 
-/**
- * 読むと通報は、参加していなくてもできる（開催日のうちだけ）。
- * 参加していれば、開催日の後も使える
- */
+/** 読むと通報は、そのデモに参加した人だけ。参加を終えた後も、開催日の後も使える */
 async function reader(call: Call, account: string, demoId: string) {
   const demo = await findDemo(call.ctx.store, demoId);
-  const history = await call.ctx.store.get<History>(keys.device(account), `HISTORY#${demo.id}`);
-  if (!history && !isEventDay(demo, call.ctx.now())) throw new ApiError("not_joined");
+  await joined(call, account, demo.id);
   return { demoId: demo.id, own: await ownIds(call, account, demo.id) };
 }
 

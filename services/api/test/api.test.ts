@@ -404,7 +404,7 @@ test("参加回数を隠すと、投稿済みのメッセージからも消え�
   assert.equal((await a.request("PATCH", "/me", { hideDemoCount: "yes" })).status, 400);
 });
 
-test("参加していなくても、開催日はメッセージを読んで通報できる。投稿はできない", async () => {
+test("参加していない人は、メッセージを読むことも通報も投稿もできない。分布は開催日に見られる", async () => {
   const s = setup();
   await seed(s);
   const a = await member(s);
@@ -412,7 +412,7 @@ test("参加していなくても、開催日はメッセージを読んで通�
   await a.checkIn();
   const posted = (await a.request("POST", "/demos/demo1/messages", { location: a.location(), text: "水があると嬉しい" })).body;
   const list = () => viewer.request("GET", "/demos/demo1/messages");
-  assert.deepEqual((await list()).body.messages.map((m: any) => [m.id, m.mine]), [[posted.id, false]]);
+  assert.equal((await list()).body.code, "not_joined");
   const post = await viewer.request("POST", "/demos/demo1/messages", { location: viewer.location(), text: "水があると嬉しい" });
   assert.equal(post.body.code, "not_joined");
   await a.request("POST", "/demos/demo1/ping", { location: a.location() });
@@ -420,7 +420,7 @@ test("参加していなくても、開催日はメッセージを読んで通�
   const heat = () => viewer.request("GET", "/demos/demo1/heatmap");
   assert.deepEqual((await heat()).body.cells.map((c: any) => c.count), [1], "1 人でも、参加していない人に見える");
   const target = { demoId: "demo1", messageId: posted.id };
-  assert.equal((await viewer.request("POST", "/reports", { ...target, reason: "spam" })).status, 202);
+  assert.equal((await viewer.request("POST", "/reports", { ...target, reason: "spam" })).body.code, "not_joined");
   s.clock.now = NOON + 86_400_000;
   await viewer.login();
   await a.login();
@@ -582,7 +582,7 @@ test("いいねは参加中の人が 1 回だけでき、件数だけが見え�
   assert.equal((await viewer.request("PUT", path)).body.code, "not_joined");
   assert.deepEqual((await b.request("PUT", path)).body, { likes: 1, liked: true });
   assert.deepEqual((await b.request("PUT", path)).body, { likes: 1, liked: true });
-  assert.deepEqual(await seen(viewer), [1, false]);
+  assert.deepEqual(await seen(a), [1, false]);
   assert.deepEqual((await a.request("PUT", path)).body, { likes: 2, liked: true });
   const [inTimeline] = (await b.request("GET", "/demos/demo1/timeline")).body.messages;
   assert.deepEqual([inTimeline.likes, inTimeline.liked], [2, true]);

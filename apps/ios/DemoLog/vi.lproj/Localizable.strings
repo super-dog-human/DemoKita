@@ -13,9 +13,9 @@
 "主権者" = "Công dân";
 "本名でなくてかまいません。後から設定で変えられます。" = "Không cần dùng tên thật. Bạn có thể đổi sau trong phần Cài đặt.";
 "誰でも見られるもの（参加していない人にも）" = "Ai cũng xem được (kể cả người không tham gia)";
-"・地図上の人数の分布。参加中のあなたの位置は約50m単位で載り、そこにいるのが1人でも表示されます。\n・投稿したメッセージと、その名前、参加したデモの数、投稿した場所（丸めない、そのままの位置）。開催日のうち読めます。" = "• Phân bố số người trên bản đồ. Khi đang tham gia, vị trí của bạn hiển thị theo đơn vị khoảng 50 m, kể cả khi ở đó chỉ có một người.\n• Tin nhắn bạn đăng cùng tên, số cuộc biểu tình đã tham gia và vị trí đăng (không làm tròn, đúng vị trí thực). Đọc được trong ngày tổ chức.";
+"・地図上の人数の分布。参加中のあなたの位置は約50m単位で載り、そこにいるのが1人でも表示されます。" = "• Phân bố số người trên bản đồ. Khi đang tham gia, vị trí của bạn hiển thị theo đơn vị khoảng 50 m, kể cả khi ở đó chỉ có một người.";
 "同じデモの参加者が見られるもの" = "Người tham gia cùng cuộc biểu tình xem được";
-"名前、参加したデモの数、参加した時刻（5分刻み）。デモの数は設定で隠せます。" = "Tên, số cuộc biểu tình đã tham gia, thời điểm tham gia (theo bước 5 phút). Có thể ẩn số cuộc biểu tình trong Cài đặt.";
+"・名前、参加したデモの数、参加した時刻（5分刻み）。デモの数は設定で隠せます。\n・投稿したメッセージと、その名前、参加したデモの数、投稿した場所（丸めない、そのままの位置）。" = "• Tên, số cuộc biểu tình đã tham gia, thời điểm tham gia (theo bước 5 phút). Có thể ẩn số cuộc biểu tình trong Cài đặt.\n• Tin nhắn bạn đăng cùng tên, số cuộc biểu tình đã tham gia và vị trí đăng (không làm tròn, đúng vị trí thực).";
 "デモの後に公開されるもの" = "Công bố sau cuộc biểu tình";
 "参加人数と、開始地点の周辺の分布の移り変わり。" = "Số người tham gia và sự thay đổi phân bố quanh điểm xuất phát.";
 "位置を送るとき" = "Khi nào vị trí được gửi đi";
