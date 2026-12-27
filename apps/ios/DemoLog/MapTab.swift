@@ -52,7 +52,7 @@ struct MapTab: View {
                             .accessibilityLabel(tr("投稿"))
                     }
                 }
-                if model.current != nil {
+                if model.atVenue {
                     // 集計は 5 分ごとなので、最初の集計までは人数を出さない
                     Text(model.snapshot.map { $0.total > 0 ? tr("参加人数：%@人", $0.total.formatted()) : tr("参加人数：集計中") } ?? tr("参加人数：集計中"))
                         .font(.headline)

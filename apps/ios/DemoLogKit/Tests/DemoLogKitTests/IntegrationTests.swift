@@ -25,12 +25,12 @@ final class IntegrationTests: XCTestCase {
                            horizontalAccuracy: 5, capturedAt: .now, simulated: false, externalAccessory: false)
         }
 
-        let joined = try await a.checkIn(demoId: demo.id, location: here())
-        _ = try await b.checkIn(demoId: demo.id, location: here())
+        let joined = try await a.checkIn(demo: demo, location: here())
+        _ = try await b.checkIn(demo: demo, location: here())
         let history = try await a.history()
         XCTAssertEqual(history, [joined])
 
-        try await a.post(demoId: demo.id, text: "カイロがあると\n嬉しい", category: .info, location: here())
+        try await a.post(demo: demo, text: "カイロがあると\n嬉しい", category: .info, location: here())
         // 参加していなくても読める
         let c = client()
         let visible = try await c.messages(demoId: demo.id)
@@ -52,12 +52,12 @@ final class IntegrationTests: XCTestCase {
         try await b.leave(demoId: demo.id)
         let left = try await b.history()
         XCTAssertNotNil(left.first?.leftAt)
-        let back = try await b.checkIn(demoId: demo.id, location: here())
+        let back = try await b.checkIn(demo: demo, location: here())
         XCTAssertNil(back.leftAt)
 
         try await a.setDisplayName("テスト")
         try await a.setDisplayName(nil)
-        _ = try await a.ping(demoId: demo.id, location: here())
+        _ = try await a.ping(demo: demo, location: here())
         try await a.deleteAccount()
         try await b.deleteAccount()
     }
@@ -84,6 +84,39 @@ final class IntegrationTests: XCTestCase {
         try await new.deleteAccount()
         let fresh = try await device().profile()
         XCTAssertNil(fresh.displayName)
+    }
+
+    /// 会場の外の位置は、通信しない。つながらない宛先なので、通信すれば別のエラーになる
+    func testLocationOutsideVenueIsNeverSent() async throws {
+        let store = MemorySecretStore()
+        let client = APIClient(baseURL: URL(string: "http://127.0.0.1:1/v1")!, attestor: DevAttestor(store: store),
+                               store: store, synced: MemorySecretStore(), appVersion: "1.0")
+        let demo = Demo(id: "a", title: "t", startAt: .now, endAt: .now,
+                        startPoint: Point(latitude: 35.675888, longitude: 139.744858), radiusMeters: 500)
+        func sample(north: Double, accuracy: Double = 5, age: TimeInterval = 0) -> LocationSample {
+            LocationSample(latitude: demo.startPoint.latitude + north, longitude: demo.startPoint.longitude,
+                           horizontalAccuracy: accuracy, capturedAt: Date(timeIntervalSinceNow: -age),
+                           simulated: false, externalAccessory: false)
+        }
+        // 約 560m 北は外
+        let outside = sample(north: 0.005)
+        for location in [outside, sample(north: 0, accuracy: 200), sample(north: 0, age: 60)] {
+            let snapshot = try await client.ping(demo: demo, location: location)
+            XCTAssertNil(snapshot)
+        }
+        do {
+            _ = try await client.checkIn(demo: demo, location: outside)
+            XCTFail()
+        } catch { XCTAssertEqual((error as? APIError)?.code, "outside_area") }
+        do {
+            try await client.post(demo: demo, text: "a", category: .info, location: outside)
+            XCTFail()
+        } catch { XCTAssertEqual((error as? APIError)?.code, "outside_area") }
+        // 中の位置は送ろうとする（つながらないので失敗する）
+        do {
+            _ = try await client.ping(demo: demo, location: sample(north: 0.001))
+            XCTFail()
+        } catch { XCTAssertNil(error as? APIError) }
     }
 
     func testDistanceFromStartPoint() {

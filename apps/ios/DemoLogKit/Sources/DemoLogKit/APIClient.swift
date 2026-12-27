@@ -91,7 +91,15 @@ public actor APIClient {
         return response.demos
     }
 
-    public func checkIn(demoId: String, location: LocationSample) async throws -> Participation {
+    // 位置をサーバーに送るのは、下の checkIn、ping、post だけ。
+    // どれも会場の外の位置は、通信する前に止める（端末の外に出さない）
+    private func requireInside(_ demo: Demo, _ location: LocationSample) throws {
+        guard demo.contains(location) else { throw APIError(status: 0, code: "outside_area") }
+    }
+
+    public func checkIn(demo: Demo, location: LocationSample) async throws -> Participation {
+        try requireInside(demo, location)
+        let demoId = demo.id
         struct Body: Encodable {
             var challenge: String
             var demoId: String
@@ -115,9 +123,13 @@ public actor APIClient {
         _ = try await send("POST", "demos/\(demoId)/leave", token: currentToken())
     }
 
-    public func ping(demoId: String, location: LocationSample) async throws -> Snapshot {
+    /// 参加中の位置を送る。会場の外、精度が悪い、古い位置のときは、何も送らずに nil を返す
+    public func ping(demo: Demo, location: LocationSample) async throws -> Snapshot? {
+        // 古い位置は、会場を出る前のものかもしれないので使わない
+        guard demo.contains(location), location.horizontalAccuracy <= 100,
+              -location.capturedAt.timeIntervalSinceNow <= 30 else { return nil }
         struct Body: Encodable { var location: LocationSample }
-        return try await authorized("POST", "demos/\(demoId)/ping", body: Body(location: location))
+        return try await authorized("POST", "demos/\(demo.id)/ping", body: Body(location: location))
     }
 
     /// 開催日のデモの人数の分布。参加していなくても取れる
@@ -144,7 +156,9 @@ public actor APIClient {
         return page
     }
 
-    public func post(demoId: String, text: String, category: MessageCategory, location: LocationSample) async throws {
+    public func post(demo: Demo, text: String, category: MessageCategory, location: LocationSample) async throws {
+        try requireInside(demo, location)
+        let demoId = demo.id
         struct Body: Encodable {
             var text: String
             var category: MessageCategory

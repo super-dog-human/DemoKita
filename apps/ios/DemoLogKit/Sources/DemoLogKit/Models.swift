@@ -31,6 +31,11 @@ public struct Demo: Codable, Identifiable, Hashable, Sendable {
         return 2 * 6_371_000 * asin(sqrt(h))
     }
 
+    /// 位置が会場の中かどうか
+    public func contains(_ sample: LocationSample) -> Bool {
+        distance(to: Point(latitude: sample.latitude, longitude: sample.longitude)) <= radiusMeters
+    }
+
     /// 開催日（日本時間）かどうか
     public func isEventDay(_ now: Date = .now) -> Bool {
         var calendar = Calendar(identifier: .gregorian)

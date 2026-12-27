@@ -84,6 +84,12 @@ final class AppModel: ObservableObject {
         return joined.first { demo in here.map { demo.distance(to: $0) <= demo.radiusMeters } ?? false } ?? joined.first
     }
 
+    /// 参加中で、会場の外にいないとき。現在地がまだ分からない間は、外とは扱わない
+    var atVenue: Bool {
+        guard let current else { return false }
+        return here.map { current.distance(to: $0) <= current.radiusMeters } ?? true
+    }
+
     var today: [Demo] { demos.filter { $0.isEventDay() } }
 
     /// 参加中のデモの ID。参加を終えた分は含まない
@@ -143,7 +149,7 @@ final class AppModel: ObservableObject {
         await perform {
             busy = true
             defer { busy = false }
-            _ = try await api.checkIn(demoId: demo.id, location: try await locate())
+            _ = try await api.checkIn(demo: demo, location: try await locate())
             joined = true
             history = try await api.history()
         }
@@ -161,8 +167,14 @@ final class AppModel: ObservableObject {
             return
         }
         await perform {
-            snapshot = try await api.ping(demoId: demo.id, location: try await locate())
-            snapshotDemoID = demo.id
+            let sample = try await locate()
+            if let latest = try await api.ping(demo: demo, location: sample) {
+                snapshot = latest
+                snapshotDemoID = demo.id
+            } else if !demo.contains(sample) {
+                // 会場の外では何も送らない。分布は、位置を含まない読み込みで取る
+                snapshot = nil
+            }
         }
     }
 
@@ -292,7 +304,7 @@ final class AppModel: ObservableObject {
     func post(text: String, category: MessageCategory) async -> Bool {
         guard let demo = current else { return false }
         let sent = await perform {
-            try await api.post(demoId: demo.id, text: text, category: category, location: try await locate(precise: true))
+            try await api.post(demo: demo, text: text, category: category, location: try await locate(precise: true))
         }
         expireTimeline()
         await loadMessages()
