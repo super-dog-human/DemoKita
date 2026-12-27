@@ -4,7 +4,7 @@ import { createChallenge, createSession, registerDevice } from "./handlers/auth.
 import { checkIn, heatmap, leave, listDemos, ping } from "./handlers/demos.ts";
 import { deleteAccount, getProfile, listHistory, updateProfile } from "./handlers/me.ts";
 import { deleteMessage, likeMessage, listMessages, postMessage, reportMessage, timeline, unlikeMessage } from "./handlers/messages.ts";
-import { publicCount, publicHeatmap } from "./handlers/public.ts";
+import { publicCount, publicDemos, publicHeatmap } from "./handlers/public.ts";
 import { accountId, type Call, type Request, type Response } from "./http.ts";
 
 type Handler = (call: Call) => Promise<Response>;
@@ -34,7 +34,7 @@ const routes: [string, string, Handler][] = [
   ["PATCH", "/me", updateProfile],
   ["DELETE", "/me", deleteAccount],
   ["GET", "/me/history", listHistory],
-  ["GET", "/public/demos", listDemos],
+  ["GET", "/public/demos", publicDemos],
   ["GET", "/public/demos/{demoId}/count", publicCount],
   ["GET", "/public/demos/{demoId}/heatmap", publicHeatmap],
 ];

@@ -29,9 +29,9 @@ async function readRequest(req: Incoming): Promise<Request> {
   };
 }
 
-function send(res: ServerResponse, status: number, body?: unknown, acceptEncoding?: string) {
+function send(res: ServerResponse, status: number, body?: unknown, acceptEncoding?: string, headers?: Record<string, string>) {
   const out = compress(body === undefined ? "" : JSON.stringify(body), acceptEncoding);
-  res.writeHead(status, { "content-type": "application/json", ...out.headers });
+  res.writeHead(status, { "content-type": "application/json", ...headers, ...out.headers });
   res.end(out.body);
 }
 
@@ -54,7 +54,7 @@ export function apiHandler(create: () => { ctx: Context; gate: (request: Request
       return send(res, e.status, { code: e.code, message: e.message });
     }
     const response = await handle(instance.ctx, request);
-    send(res, response.status, response.body, request.headers["accept-encoding"]);
+    send(res, response.status, response.body, request.headers["accept-encoding"], response.headers);
   };
 }
 

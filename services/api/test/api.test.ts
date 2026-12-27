@@ -602,7 +602,7 @@ test("いいねは参加中の人が 1 回だけでき、件数だけが見え�
   assert.deepEqual(await seen(a), [0, false]);
 });
 
-test("Web 版は認証なしで、開催中の分布の移り変わりを読める", async () => {
+test("Web 版は認証なしで、開催日が終わったデモだけを読める", async () => {
   const s = setup();
   await seed(s);
   assert.equal((await call(s, "GET", "/public/demos/demo1/heatmap")).status, 404);
@@ -610,6 +610,12 @@ test("Web 版は認証なしで、開催中の分布の移り変わりを読め�
   await a.checkIn();
   await a.request("POST", "/demos/demo1/ping", { location: a.location() });
   await aggregate(s.ctx);
+  const listed = async () => (await call(s, "GET", "/public/demos?from=2027-03-07&to=2027-03-07")).body.demos.length;
+  assert.equal(await listed(), 0, "開催日のうちは一覧にも出さない");
+  assert.equal((await call(s, "GET", "/public/demos/demo1/heatmap")).status, 404, "開催日のうちは分布を返さない");
+  s.clock.now = NOON + 86_400_000;
+  await aggregate(s.ctx);
+  assert.equal(await listed(), 1);
   const heatmap = await call(s, "GET", "/public/demos/demo1/heatmap");
   assert.equal(heatmap.status, 200);
   assert.equal(heatmap.body.frames.length, 1);
@@ -619,6 +625,7 @@ test("Web 版は認証なしで、開催中の分布の移り変わりを読め�
 test("開始時刻を変えて登録し直しても、一覧に同じデモが 2 件出ない", async () => {
   const s = setup();
   await seed(s);
+  s.clock.now = NOON + 86_400_000;
   const listed = async () => (await call(s, "GET", "/public/demos?from=2027-03-07&to=2027-03-07")).body.demos;
   const [demo] = await listed();
   await saveDemo(s.ctx.store, { ...demo, startAt: new Date("2027-03-07T10:00:00+09:00").toISOString() });

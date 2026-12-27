@@ -86,11 +86,6 @@ export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
   });
   if (cells.length > 0) {
     await ctx.heatmap.put(`snapshots/${demo.id}/${generatedAt}.json`, JSON.stringify({ time: generatedAt, cells }));
-    // Web 版が開催中の移り変わりを 1 回で読めるように、書き足していく
-    const saved = await ctx.heatmap.get(`live/${demo.id}.json`);
-    const frames: { time: string }[] = saved ? JSON.parse(saved).frames : [];
-    const frame = { time: generatedAt, cells: withinRadius(demo, cells) };
-    await ctx.heatmap.put(`live/${demo.id}.json`, JSON.stringify({ total, frames: [...frames.filter((f) => f.time !== generatedAt), frame] }));
   }
 }
 
