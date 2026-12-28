@@ -71,7 +71,6 @@
 "設定" = "Settings";
 "閉じる" = "Close";
 "表示名" = "Display name";
-"地図の見た目" = "Map style";
 "標準" = "Standard";
 "ライトグレー" = "Light gray";
 "ナイトビジョン" = "Night vision";
@@ -112,3 +111,5 @@
 "この投稿者のメッセージを表示しないようにしますか？" = "Hide messages from this poster?";
 "非表示にした投稿者を元に戻す" = "Show hidden posters again";
 "元に戻しました" = "Restored";
+"地図" = "Map";
+"データ" = "Data";

@@ -21,32 +21,33 @@ struct SettingsView: View {
                     TextField(tr("主権者"), text: $name)
                         .accessibilityLabel(tr("表示名"))
                 }
-                Section(tr("地図の見た目")) {
-                    Picker(tr("地図の見た目"), selection: map.$preset) {
+                Section(tr("地図")) {
+                    Picker(tr("地図"), selection: map.$preset) {
                         ForEach(MapAppearance.Preset.allCases, id: \.self) { Text($0.label) }
                     }
                     .pickerStyle(.inline)
                     .labelsHidden()
                 }
-                Section {
+                Section(tr("言語")) {
                     // 選択肢が増えても長くならないよう、押して出すメニューにする
-                    HStack {
-                        Text(tr("言語"))
-                        Spacer()
-                        Picker(tr("言語"), selection: Binding(get: { model.language }, set: { model.setLanguage($0) })) {
-                            Text(tr("端末の設定に合わせる")).tag(String?.none)
-                            ForEach(AppLanguage.choices, id: \.code) { Text($0.name).tag(String?.some($0.code)) }
-                        }
-                        .pickerStyle(.menu)
-                        .labelsHidden()
+                    Picker(tr("言語"), selection: Binding(get: { model.language }, set: { model.setLanguage($0) })) {
+                        Text(tr("端末の設定に合わせる")).tag(String?.none)
+                        ForEach(AppLanguage.choices, id: \.code) { Text($0.name).tag(String?.some($0.code)) }
                     }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    // メニューの内側の余白の分を戻して、他の項目と左端をそろえる
+                    .padding(.leading, -12)
                 }
-                Section {
+                Section(tr("その他")) {
                     Link(tr("お問い合わせ"), destination: URL(string: "https://demolog.jp")!)
                     Button(unblocked ? tr("元に戻しました") : tr("非表示にした投稿者を元に戻す")) {
                         Task { unblocked = await model.unblockAll() }
                     }
                     .disabled(unblocked)
+                }
+                // 元に戻せないので、他の項目と離していちばん下に置く
+                Section(tr("データ")) {
                     Button(tr("データを削除する"), role: .destructive) { confirmingDelete = true }
                 }
             }

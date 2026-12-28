@@ -71,7 +71,6 @@
 "設定" = "Pengaturan";
 "閉じる" = "Tutup";
 "表示名" = "Nama tampilan";
-"地図の見た目" = "Tampilan peta";
 "標準" = "Standar";
 "ライトグレー" = "Abu-abu muda";
 "ナイトビジョン" = "Penglihatan malam";
@@ -112,3 +111,5 @@
 "この投稿者のメッセージを表示しないようにしますか？" = "Sembunyikan pesan dari pengirim ini?";
 "非表示にした投稿者を元に戻す" = "Tampilkan lagi pengirim tersembunyi";
 "元に戻しました" = "Sudah ditampilkan lagi";
+"地図" = "Peta";
+"データ" = "Data";
