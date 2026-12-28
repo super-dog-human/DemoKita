@@ -1,25 +1,28 @@
 import DemoLogKit
 import SwiftUI
+import UIKit
 
 struct SettingsView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
     @State private var name = ""
-    /// 保存済みの表示名。入力と違えば、画面を離れるときに保存する
+    /// 保存済みの名前。入力と違えば、画面を離れるときに保存する
     @State private var savedName = ""
     /// 読み込みが終わるまでは、切り替えを保存しない
     @State private var loaded = false
     @State private var confirmingDelete = false
     /// 押しても画面の他の場所は変わらないので、戻せたことをボタンに出す
     @State private var unblocked = false
+    /// 確認の吹き出しが出ている間などに、システムが色を灰色にしているか
+    @State private var dimmed = false
     private var map = MapSettings()
 
     var body: some View {
         Stack {
             List {
-                Section(tr("表示名")) {
+                Section(tr("名前")) {
                     TextField(tr("主権者"), text: $name)
-                        .accessibilityLabel(tr("表示名"))
+                        .accessibilityLabel(tr("名前"))
                 }
                 // 「表示」は、地図のボタンの状態にも使っているので、見出しは別のキーにする
                 Section(tr("表示（見出し）")) {
@@ -37,13 +40,17 @@ struct SettingsView: View {
                     }
                 }
                 Section(tr("その他")) {
-                    Link(tr("お問い合わせ"), destination: URL(string: "https://demolog.jp")!)
-                        // 確認を出している間は、地図や言語の値と同じように灰色にする（値の方は iOS が自動で灰色にする）
-                        .disabled(confirmingDelete)
-                    Button(unblocked ? tr("元に戻しました") : tr("非表示にした投稿者を元に戻す")) {
-                        Task { unblocked = await model.unblockAll() }
+                    // 地図や言語の値は、システムが灰色にする。この 2 つは自動では変わらないので、同じ合図で色を変える
+                    Link(destination: URL(string: "https://demolog.jp")!) {
+                        Text(tr("お問い合わせ")).foregroundColor(dimmed ? Color(UIColor.tertiaryLabel) : .accentColor)
                     }
-                    .disabled(unblocked || confirmingDelete)
+                    Button {
+                        Task { unblocked = await model.unblockAll() }
+                    } label: {
+                        Text(unblocked ? tr("元に戻しました") : tr("非表示にした投稿者を元に戻す"))
+                            .foregroundColor(dimmed || unblocked ? Color(UIColor.tertiaryLabel) : .accentColor)
+                    }
+                    .disabled(unblocked)
                 }
                 // 元に戻せないので、見出しを付けずに、他の項目から離して置く
                 Section {
@@ -51,6 +58,7 @@ struct SettingsView: View {
                 }
             }
             .navigationBarHidden(true)
+            .background(DimmingReader(dimmed: $dimmed))
             .dismissesKeyboardOnScroll()
             .task {
                 guard let profile = await model.profile() else { return }
@@ -95,6 +103,28 @@ struct SettingsView: View {
         savedName = next
         Task {
             if !(await model.setDisplayName(next)) { savedName = previous }
+        }
+    }
+}
+
+/// システムが色を灰色にしたり戻したりする瞬間を受け取る
+private struct DimmingReader: UIViewRepresentable {
+    @Binding var dimmed: Bool
+
+    final class Probe: UIView {
+        var onChange: (Bool) -> Void = { _ in }
+
+        override func tintColorDidChange() {
+            super.tintColorDidChange()
+            onChange(tintAdjustmentMode == .dimmed)
+        }
+    }
+
+    func makeUIView(context: Context) -> Probe { Probe() }
+
+    func updateUIView(_ view: Probe, context: Context) {
+        view.onChange = { value in
+            dimmed = value
         }
     }
 }
