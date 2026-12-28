@@ -11,6 +11,7 @@
 | `apps/ios/` | iOS アプリ（SwiftUI）。Android 版は `apps/android/` に追加する |
 | `apps/web/` | 見るだけの Web 版（地図とヒートマップの再生）。API と一緒に配信する |
 | `api/openapi.yaml` | API 定義。全クライアントとサーバーの正 |
+| `docs/data-model.md` | サーバー側のデータ構造 |
 | `services/api/` | Cloud Run functions のコード。全クライアントで共有する |
 | `infra/terraform/` | Google Cloud のリソース定義 |
 
