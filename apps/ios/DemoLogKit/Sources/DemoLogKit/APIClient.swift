@@ -188,6 +188,12 @@ public actor APIClient {
         _ = try await send("POST", "blocks", body: Self.encoder.encode(body), token: currentToken())
     }
 
+    public func blockCount() async throws -> Int {
+        struct Response: Decodable { var count: Int }
+        let response: Response = try await authorized("GET", "blocks")
+        return response.count
+    }
+
     public func unblockAll() async throws {
         _ = try await send("DELETE", "blocks", token: currentToken())
     }

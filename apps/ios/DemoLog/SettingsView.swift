@@ -13,6 +13,8 @@ struct SettingsView: View {
     @State private var confirmingDelete = false
     /// 押しても画面の他の場所は変わらないので、戻せたことをボタンに出す
     @State private var unblocked = false
+    /// 1 件もブロックしていなければ、元に戻すボタンは押せない
+    @State private var hasBlocks = false
     /// 確認の吹き出しが出ている間などに、システムが色を灰色にしているか
     @State private var dimmed = false
     private var map = MapSettings()
@@ -48,9 +50,9 @@ struct SettingsView: View {
                         Task { unblocked = await model.unblockAll() }
                     } label: {
                         Text(unblocked ? tr("元に戻しました") : tr("非表示にした投稿者を元に戻す"))
-                            .foregroundColor(dimmed || unblocked ? Color(UIColor.tertiaryLabel) : .accentColor)
+                            .foregroundColor(dimmed || unblocked || !hasBlocks ? Color(UIColor.tertiaryLabel) : .accentColor)
                     }
-                    .disabled(unblocked)
+                    .disabled(unblocked || !hasBlocks)
                 }
                 // 元に戻せないので、見出しを付けずに、他の項目から離して置く
                 Section {
@@ -78,6 +80,7 @@ struct SettingsView: View {
                 }
             }
             .onAppear { unblocked = false }
+            .task { hasBlocks = await model.hasBlocks() }
             .onDisappear(perform: saveName)
             .onValueChange(of: scenePhase) { phase in
                 if phase != .active { saveName() }

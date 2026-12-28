@@ -682,10 +682,13 @@ test("ブロックした投稿者のメッセージと名前は、自分にだ�
   const [message] = (await read(me)).messages;
   assert.equal((await me.request("POST", "/blocks", { demoId: "demo1", messageId: message.id })).status, 204);
   assert.deepEqual((await read(me)).messages, []);
+  assert.deepEqual((await me.request("GET", "/blocks")).body, { count: 1 });
+  assert.deepEqual((await other.request("GET", "/blocks")).body, { count: 0 });
   assert.equal((await me.request("GET", "/demos/demo1/messages")).body.messages.length, 0);
   assert.ok((await read(me)).joins.every((j: any) => j.displayName === null));
   assert.equal((await read(other)).messages.length, 1, "相手には分からない");
   assert.equal((await me.request("DELETE", "/blocks")).status, 204);
+  assert.deepEqual((await me.request("GET", "/blocks")).body, { count: 0 });
   assert.equal((await read(me)).messages.length, 1);
 });
 

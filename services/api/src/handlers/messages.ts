@@ -286,6 +286,11 @@ export async function blockAuthor(call: Call) {
   return noContent();
 }
 
+/** ブロックしている人数。設定の「元に戻す」を押せるかどうかに使う。誰かは返さない */
+export async function countBlocks(call: Call) {
+  return ok({ count: (await blockedAccounts(call, accountId(call))).size });
+}
+
 export async function unblockAll(call: Call) {
   const account = accountId(call);
   for (const item of await call.ctx.store.query(keys.device(account), { prefix: "BLOCK#" })) {
