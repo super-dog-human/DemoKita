@@ -46,12 +46,13 @@ private struct CommendationBadge: View {
                     Image(systemName: "laurel.trailing")
                 }
                 .font(.title)
+                .frame(width: 56)
             } else {
-                Image(systemName: "rosette").font(.title)
+                // リボンは細いので、月桂樹と同じ幅を取ると左右が空きすぎる
+                Image(systemName: "rosette").font(.title).frame(width: 28)
             }
         }
         .foregroundStyle(Color(red: 0.85, green: 0.65, blue: 0.13))
-        .frame(width: 56)
         .accessibilityHidden(true)
     }
 }

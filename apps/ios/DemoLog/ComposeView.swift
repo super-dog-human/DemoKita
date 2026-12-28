@@ -13,9 +13,9 @@ struct ComposeView: View {
 
     var body: some View {
         Stack {
-            VStack(spacing: 12) {
+            VStack(spacing: compact ? 8 : 12) {
                 field
-                    .padding(12)
+                    .padding(compact ? 8 : 12)
                     .background(.background, in: RoundedRectangle(cornerRadius: 12))
                     .focused($typing)
                     .accessibilityIdentifier("messageField")
@@ -30,16 +30,18 @@ struct ComposeView: View {
                 }
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                    // 狭い画面でも、途中で省略しない
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Picker(tr("種類"), selection: $category) {
-                    ForEach(MessageCategory.allCases, id: \.self) { Text($0.label) }
+                if compact {
+                    HStack(spacing: 12) {
+                        categoryPicker
+                        postOnX
+                    }
+                } else {
+                    categoryPicker
+                    postOnX
                 }
-                .pickerStyle(.segmented)
-                // 書いた内容を X の投稿画面に写す。投稿するかは X の側で決める。下書きは残す
-                Button(tr("Xに投稿")) { openURL(xPostURL) }
-                    .font(.subheadline)
-                    .frame(minHeight: 44)
-                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             .padding()
             .navigationTitle(tr("メッセージ"))
@@ -61,10 +63,32 @@ struct ComposeView: View {
             }
             // 画面が出きる前は、キーボードを出せない版がある
             .task {
-                try? await Task.sleep(nanoseconds: 500_000_000)
+                // iOS 15 は、シートが出きるまで長めに待たないと、キーボードが出ない
+                let wait: UInt64
+                if #available(iOS 16, *) { wait = 500_000_000 } else { wait = 1_200_000_000 }
+                try? await Task.sleep(nanoseconds: wait)
                 typing = true
             }
         }
+    }
+
+    /// iPod touch などの小さい画面では、キーボードの上に収まるように詰めて並べる
+    private var compact: Bool { UIScreen.main.bounds.height < 600 }
+
+    private var categoryPicker: some View {
+        Picker(tr("種類"), selection: $category) {
+            ForEach(MessageCategory.allCases, id: \.self) { Text($0.label) }
+        }
+        .pickerStyle(.segmented)
+    }
+
+    /// 書いた内容を X の投稿画面に写す。投稿するかは X の側で決める。下書きは残す
+    private var postOnX: some View {
+        Button(tr("Xに投稿")) { openURL(xPostURL) }
+            .font(.subheadline)
+            .frame(minHeight: 44)
+            .fixedSize()
+            .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
 
     /// X の投稿画面を、本文とハッシュタグを入れた状態で開く URL。
@@ -92,7 +116,7 @@ struct ComposeView: View {
         } else {
             TextEditor(text: $text)
                 .accessibilityLabel(tr("メッセージ（100文字まで）"))
-                .frame(height: 120)
+                .frame(minHeight: 44, maxHeight: 120)
                 .overlay(alignment: .topLeading) {
                     if text.isEmpty {
                         Text(tr("メッセージ（100文字まで）")).foregroundStyle(.secondary).padding(.top, 8).padding(.leading, 5)
