@@ -154,6 +154,7 @@ flowchart TB
 | `POST /demos/{id}/messages` | メッセージ投稿。同じパスの GET で直近 50 件を取得。タイムラインは GET /demos/{id}/timeline（50 件ずつ）、分布は GET /demos/{id}/heatmap、いいねは PUT・DELETE /demos/{id}/messages/{messageId}/like |
 | `DELETE /demos/{id}/messages/{messageId}` | 投稿者本人による削除（編集の API はない） |
 | `POST /reports` | 管理者への通報（制限は管理用のコマンドで行う） |
+| `POST /blocks`、`DELETE /blocks` | 投稿者のブロックと、すべての解除 |
 | `GET /me/history`、`DELETE /me` | 参加履歴、退会。Web 向けには認証不要の GET /public/demos 、GET /public/demos/{id}/count、/heatmap（開催中は5分ごとに増える） |
 
 ### ログの信頼性
@@ -193,6 +194,10 @@ flowchart TB
 
 - 個人情報保護委員会の[ガイドライン](https://www.ppc.go.jp/personalinfo/legal/guidelines_tsusoku/)では、信条などを推知させるだけの情報は要配慮個人情報に含まれません。ただしデモ参加の記録は影響が大きいため、同等に扱い、明示の同意を取ります。公開前に専門家の確認が必要です。
 - メッセージ機能には、[審査ガイドライン 1.2](https://developer.apple.com/app-store/review/guidelines/) が求める不適切投稿のフィルタ、通報と迅速な対応、ブロック、連絡先の公開が必要です。
+  - フィルタ: 投稿と表示名は、禁止語と連絡先（電話番号・メールアドレス・URL）を含むと受け付けません。禁止語のリストは Firestore に置き、`npm run moderate -- ng-add` で変えます。言い換えはすり抜けるので、残りは通報で対応します。
+  - ブロック: 投稿者を自分の画面に出さないようにします。サーバーで覚えるので、別のデモでも効きます。
+  - 連絡先の公開（demolog.jp の取得とページ）と、プライバシーポリシー、利用規約は未対応です。
+- アプリには `PrivacyInfo.xcprivacy` を同梱します。App Store Connect のデータの申告は、これと一致させます。
 - アカウントを作るアプリは、アプリ内の[退会機能](https://developer.apple.com/support/offering-account-deletion-in-your-app)が必須です。
 
 ## コストと開発ステップ

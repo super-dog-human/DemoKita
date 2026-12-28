@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { ApiError } from "../errors.ts";
+import { assertAllowed } from "../filter.ts";
 import { distanceMeters } from "../geo.ts";
 import { accountId, type Call, newId, noContent, ok } from "../http.ts";
 import { id, invalid, location, parseJson, str } from "../input.ts";
@@ -52,7 +53,11 @@ async function findMessage(call: Call, demoId: string, messageId: string): Promi
 const ownIds = async (call: Call, account: string, demoId: string) =>
   new Set((await participations(call.ctx.store, account)).filter((p) => p.demoId === demoId).map((p) => p.participantId));
 
-/** 読むと通報は、そのデモに参加した人だけ。参加を終えた後も、開催日の後も使える */
+/** 自分がブロックした投稿者 */
+const blockedAccounts = async (call: Call, account: string) =>
+  new Set((await call.ctx.store.query(keys.device(account), { prefix: "BLOCK#" })).map((i) => i.sk.slice("BLOCK#".length)));
+
+/** 読むと通報とブロックは、そのデモに参加した人だけ。参加を終えた後も、開催日の後も使える */
 async function reader(call: Call, account: string, demoId: string) {
   const demo = await findDemo(call.ctx.store, demoId);
   await joined(call, account, demo.id);
@@ -64,7 +69,8 @@ export async function listMessages(call: Call) {
   const { demoId, own } = await reader(call, account, call.params.demoId);
   const messages = await call.ctx.store.query<Message>(keys.demo(demoId), { prefix: "MSG#", reverse: true, limit: 50 });
   // 管理者が制限した人の投稿は、本人にだけ見せる（本人には制限が分からない）
-  const visible = messages.filter((m) => !m.restricted || own.has(m.participantId));
+  const blocked = await blockedAccounts(call, account);
+  const visible = messages.filter((m) => (!m.restricted || own.has(m.participantId)) && !blocked.has(m.accountId));
   const likes = await likeStates(call.ctx.store, account, demoId, visible.map((m) => m.id));
   return ok({ messages: visible.map((m) => view(m, own.has(m.participantId), likes(m.id))) });
 }
@@ -135,13 +141,17 @@ export async function timeline(call: Call) {
     || takenMessages.length < messages.items.length || takenMembers.length < members.items.length;
   const next: Cursor = { m: takenMessages.at(-1)?.sk ?? cursor.m, j: takenMembers.at(-1)?.sk ?? cursor.j };
 
-  const visible = takenMessages.filter((m) => !m.restricted || own.has(m.participantId));
+  const blocked = await blockedAccounts(call, account);
+  const visible = takenMessages.filter((m) => (!m.restricted || own.has(m.participantId)) && !blocked.has(m.accountId));
+  // ブロックした人の参加は、名前を出さない（項目を消すと、匿名の投稿者がいつ参加したか分かってしまう）
+  const blockedMembers = new Set((await Promise.all([...blocked].map((b) => participations(call.ctx.store, b))))
+    .flat().filter((p) => p.demoId === demo.id).map((p) => p.memberKey));
   const likes = await likeStates(call.ctx.store, account, demo.id, visible.map((m) => m.id));
   return ok({
     messages: visible.map((m) => view(m, own.has(m.participantId), likes(m.id))),
     joins: takenMembers.map((m) => ({
       id: m.sk,
-      displayName: m.restricted ? null : m.displayName,
+      displayName: m.restricted || blockedMembers.has(m.sk) ? null : m.displayName,
       joinedAt: m.joinedAt,
     })),
     next: more ? Buffer.from(JSON.stringify(next)).toString("base64url") : null,
@@ -163,6 +173,7 @@ export async function postMessage(call: Call) {
   // 改行は使えるが、空行の連続は 1 つにまとめる
   const text = str(body.text, "text", 1000).replace(/\r\n?/g, "\n").replace(/\n(?:[^\S\n]*\n){2,}/g, "\n\n").trim();
   if (text.length === 0 || [...text].length > MAX_TEXT) invalid("invalid text");
+  await assertAllowed(call.ctx.store, text);
 
   const cooldown = {
     pk: keys.device(account),
@@ -263,3 +274,22 @@ export async function reportMessage(call: Call) {
   return noContent(202);
 }
 
+
+/** この投稿者のメッセージを、自分には出さない。相手には知らせない */
+export async function blockAuthor(call: Call) {
+  const account = accountId(call);
+  const body = parseJson(call.body);
+  const { demoId } = await reader(call, account, id(body.demoId, "demoId"));
+  const message = await findMessage(call, demoId, id(body.messageId, "messageId"));
+  if (message.accountId === account) invalid("cannot block yourself");
+  await call.ctx.store.put({ pk: keys.device(account), sk: `BLOCK#${message.accountId}` });
+  return noContent();
+}
+
+export async function unblockAll(call: Call) {
+  const account = accountId(call);
+  for (const item of await call.ctx.store.query(keys.device(account), { prefix: "BLOCK#" })) {
+    await call.ctx.store.delete(item.pk, item.sk);
+  }
+  return noContent();
+}

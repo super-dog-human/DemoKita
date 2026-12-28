@@ -107,3 +107,7 @@
 "正確な位置情報がオフのため、参加できません。設定でオンにしてください。" = "Anda tidak bisa ikut karena lokasi akurat nonaktif. Aktifkan di Pengaturan.";
 "設定を開く" = "Buka Pengaturan";
 "・名前と、参加した時刻（5分刻み）。\n・投稿したメッセージと、その名前、投稿した場所（丸めない、そのままの位置）。" = "• Nama dan waktu bergabung (kelipatan 5 menit).\n• Pesan yang Anda kirim beserta nama dan lokasi pengiriman (tidak dibulatkan, lokasi sebenarnya).";
+"この内容は投稿できません。禁止されている言葉や、電話番号・メールアドレス・URL は含められません" = "Ini tidak dapat diposting. Kata terlarang, nomor telepon, alamat email, dan URL tidak diperbolehkan.";
+"この投稿者を表示しない" = "Sembunyikan pengirim ini";
+"この投稿者のメッセージを表示しないようにしますか？" = "Sembunyikan pesan dari pengirim ini?";
+"非表示にした投稿者を元に戻す" = "Tampilkan lagi pengirim tersembunyi";

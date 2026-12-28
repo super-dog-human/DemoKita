@@ -12,6 +12,7 @@ struct MessageDetail: View {
     @State private var reporting = false
     @State private var reported = false
     @State private var deleting = false
+    @State private var blocking = false
 
     var body: some View {
         Stack {
@@ -33,7 +34,14 @@ struct MessageDetail: View {
                         LikeButton(message: message, prominent: true)
                     }
                     // 通報や削除はめったに使わないので、小さな印だけにする
-                    if message.mine { deleteButton } else { reportButton }
+                    if message.mine {
+                        deleteButton
+                    } else {
+                        HStack(spacing: 12) {
+                            reportButton
+                            blockButton
+                        }
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
@@ -56,6 +64,19 @@ struct MessageDetail: View {
                             await model.report(message, reason: reason)
                             reported = model.errorMessage == nil
                         }
+                    }
+                }
+            }
+    }
+
+    private var blockButton: some View {
+        Button { blocking = true } label: { smallIcon("eye.slash") }
+            .buttonStyle(.plain)
+            .accessibilityLabel(tr("この投稿者を表示しない"))
+            .confirmationDialog(tr("この投稿者のメッセージを表示しないようにしますか？"), isPresented: $blocking, titleVisibility: .visible) {
+                Button(tr("この投稿者を表示しない"), role: .destructive) {
+                    Task {
+                        if await model.block(message) { dismiss() }
                     }
                 }
             }

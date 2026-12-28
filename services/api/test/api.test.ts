@@ -5,6 +5,7 @@ import { aggregate } from "../src/aggregator.ts";
 import { devVerifier } from "../src/attest/dev.ts";
 import type { DeviceRegistry } from "../src/attest/types.ts";
 import type { Context } from "../src/context.ts";
+import { NG_WORDS } from "../src/filter.ts";
 import { cellCenter, groupCells } from "../src/geo.ts";
 import { saveDemo } from "../src/model.ts";
 import { authorOf, setRestricted } from "../src/moderation.ts";
@@ -665,4 +666,42 @@ test("1 人ずつの参加者は、2 人以上になる大きさまでまとめ�
   assert.deepEqual(groups.map((g) => g.count), [2, 2]);
   assert.equal(groups[0].size, 50);
   assert.ok(groups[1].size > 50);
+});
+
+test("ブロックした投稿者のメッセージと名前は、自分にだけ出ない。解除すれば戻る", async () => {
+  const s = setup();
+  await seed(s);
+  const me = await member(s);
+  await me.checkIn();
+  s.clock.now += 1000;
+  const other = await member(s);
+  await other.request("PATCH", "/me", { displayName: "はなこ" });
+  await other.checkIn();
+  await other.request("POST", "/demos/demo1/messages", { location: other.location(), text: "こんにちは" });
+  const read = async (d: Device) => (await d.request("GET", "/demos/demo1/timeline")).body;
+  const [message] = (await read(me)).messages;
+  assert.equal((await me.request("POST", "/blocks", { demoId: "demo1", messageId: message.id })).status, 204);
+  assert.deepEqual((await read(me)).messages, []);
+  assert.equal((await me.request("GET", "/demos/demo1/messages")).body.messages.length, 0);
+  assert.ok((await read(me)).joins.every((j: any) => j.displayName === null));
+  assert.equal((await read(other)).messages.length, 1, "相手には分からない");
+  assert.equal((await me.request("DELETE", "/blocks")).status, 204);
+  assert.equal((await read(me)).messages.length, 1);
+});
+
+test("禁止語と連絡先は、投稿にも表示名にも使えない", async () => {
+  const s = setup();
+  await seed(s);
+  await s.ctx.store.put({ ...NG_WORDS, words: ["禁止語テスト"] });
+  const a = await member(s);
+  await a.checkIn();
+  const post = async (text: string) => {
+    s.clock.now += 31_000;
+    return (await a.request("POST", "/demos/demo1/messages", { location: a.location(), text })).status;
+  };
+  for (const text of ["これは禁 止 語テストです", "090-1234-5678 に電話して", "０３（１２３４）５６７８", "a@example.com", "https://example.com"]) {
+    assert.equal(await post(text), 422, text);
+  }
+  assert.equal(await post("2027-03-07 14:00 に集合、参加は 1000 人"), 201);
+  assert.equal((await a.request("PATCH", "/me", { displayName: "禁止語テスト" })).body.code, "rejected_text");
 });

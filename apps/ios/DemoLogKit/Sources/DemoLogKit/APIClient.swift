@@ -11,6 +11,7 @@ public struct APIError: Error, Equatable, LocalizedError {
         case "low_accuracy": tr("位置の精度が足りません。空の見える場所でもう一度お試しください")
         case "stale_location": tr("位置の取得に時間がかかりました。端末の時刻を確認してもう一度お試しください")
         case "simulated_location": tr("シミュレートされた位置では参加できません")
+        case "rejected_text": tr("この内容は投稿できません。禁止されている言葉や、電話番号・メールアドレス・URL は含められません")
         case "rate_limited": tr("投稿の間隔が短すぎます。少し待ってください")
         case "upgrade_required": tr("アプリを最新版に更新してください")
         case "not_joined": tr("参加すると利用できます")
@@ -179,6 +180,16 @@ public actor APIClient {
     public func report(demoId: String, messageId: String, reason: ReportReason) async throws {
         let body = ["demoId": demoId, "messageId": messageId, "reason": reason.rawValue]
         _ = try await send("POST", "reports", body: Self.encoder.encode(body), token: currentToken())
+    }
+
+    /// このメッセージの投稿者を、自分には出さないようにする
+    public func block(demoId: String, messageId: String) async throws {
+        let body = ["demoId": demoId, "messageId": messageId]
+        _ = try await send("POST", "blocks", body: Self.encoder.encode(body), token: currentToken())
+    }
+
+    public func unblockAll() async throws {
+        _ = try await send("DELETE", "blocks", token: currentToken())
     }
 
     public func profile() async throws -> Profile {

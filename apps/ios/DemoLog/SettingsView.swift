@@ -41,6 +41,7 @@ struct SettingsView: View {
                 }
                 Section {
                     Link(tr("お問い合わせ"), destination: URL(string: "https://demolog.jp")!)
+                    Button(tr("非表示にした投稿者を元に戻す")) { Task { await model.unblockAll() } }
                     Button(tr("データを削除する"), role: .destructive) { confirmingDelete = true }
                 }
             }

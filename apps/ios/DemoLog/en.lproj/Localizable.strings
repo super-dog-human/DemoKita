@@ -107,3 +107,7 @@
 "正確な位置情報がオフのため、参加できません。設定でオンにしてください。" = "You can't join because precise location is off. Turn it on in Settings.";
 "設定を開く" = "Open Settings";
 "・名前と、参加した時刻（5分刻み）。\n・投稿したメッセージと、その名前、投稿した場所（丸めない、そのままの位置）。" = "• Your name and when you joined (in 5-minute steps).\n• Your messages with your name and the exact location you posted from (not rounded).";
+"この内容は投稿できません。禁止されている言葉や、電話番号・メールアドレス・URL は含められません" = "This can’t be posted. Banned words, phone numbers, email addresses and URLs aren’t allowed.";
+"この投稿者を表示しない" = "Hide this poster";
+"この投稿者のメッセージを表示しないようにしますか？" = "Hide messages from this poster?";
+"非表示にした投稿者を元に戻す" = "Show hidden posters again";

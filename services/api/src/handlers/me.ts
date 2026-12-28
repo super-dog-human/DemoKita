@@ -1,3 +1,4 @@
+import { assertAllowed } from "../filter.ts";
 import { countLikes } from "../likes.ts";
 import { accountId, type Call, noContent, ok } from "../http.ts";
 import { invalid, parseJson, str } from "../input.ts";
@@ -21,6 +22,7 @@ export async function updateProfile(call: Call) {
   if (body.displayName !== undefined) {
     displayName = body.displayName === null ? null : str(body.displayName, "displayName", 100).trim();
     if (displayName !== null && (displayName.length === 0 || [...displayName].length > 30)) invalid("invalid displayName");
+    if (displayName !== null) await assertAllowed(call.ctx.store, displayName);
   }
   const { store } = call.ctx;
   await store.put({ ...profile, displayName });

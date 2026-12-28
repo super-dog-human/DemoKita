@@ -9,6 +9,7 @@ const STATUS = {
   low_accuracy: 422,
   stale_location: 422,
   simulated_location: 422,
+  rejected_text: 422,
   upgrade_required: 426,
   rate_limited: 429,
   internal: 500,

@@ -405,6 +405,23 @@ final class AppModel: ObservableObject {
         await perform { try await api.report(demoId: demoId, messageId: message.id, reason: reason) }
     }
 
+    func block(_ message: Message) async -> Bool {
+        guard let demoId = message.demoId else { return false }
+        let done = await perform { try await api.block(demoId: demoId, messageId: message.id) }
+        if done { await reloadMessages() }
+        return done
+    }
+
+    func unblockAll() async {
+        if await perform({ try await api.unblockAll() }) { await reloadMessages() }
+    }
+
+    private func reloadMessages() async {
+        messagesLoaded = nil
+        clearTimeline()
+        await loadMessages()
+    }
+
     func setDisplayName(_ name: String) async -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let saved = await perform { try await api.setDisplayName(trimmed.isEmpty ? nil : trimmed) }

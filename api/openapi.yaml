@@ -377,6 +377,30 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/LikeState" }
+  /blocks:
+    post:
+      tags: [messages]
+      operationId: blockAuthor
+      summary: メッセージの投稿者をブロックする。以後その人のメッセージと名前は、自分には返さない（相手には知らせない）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [demoId, messageId]
+              properties:
+                demoId: { type: string }
+                messageId: { type: string }
+      responses:
+        "204": { description: ブロックした }
+    delete:
+      tags: [messages]
+      operationId: unblockAll
+      summary: ブロックをすべて解除する
+      responses:
+        "204": { description: 解除した }
+
   /reports:
     post:
       tags: [messages]
