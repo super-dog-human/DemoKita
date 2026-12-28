@@ -40,9 +40,16 @@ export async function seedReview(ctx: Context, demo: Demo): Promise<void> {
       expiresAt: epochSeconds(end),
     });
   }
-  // 地図のピンは投稿から 60 分で消えるので、同じ投稿を新しい時刻で書き直し続ける（件数は増えない）
+  // 地図のピンは投稿から 60 分で消えるので、古くなったら同じ 5 件を作り直す（件数は増えない）。
+  // タイムラインは ID の先頭の時刻で並ぶので、ID には表示する時刻を使う
+  const samples = (await ctx.store.query(pk, { prefix: "MSG#" })).filter((m) => m.sk.endsWith("-sample"));
+  const newest = Math.max(0, ...samples.map((m) => Number(m.sk.slice(4).split("-")[0])));
+  const fresh = samples.length === MESSAGES.length && now - newest < 45 * 60 * 1000;
+  if (!fresh) for (const old of samples) await ctx.store.delete(pk, old.sk);
   for (const [i, { category, spot: [north, east], text }] of MESSAGES.entries()) {
-    const id = `${Date.parse(demo.startAt) + i}-sample`;
+    const kept = fresh ? samples.find((m) => m.accountId === `sample${i}`) : undefined;
+    const postedMs = kept ? Number(kept.sk.slice(4).split("-")[0]) : now - (MESSAGES.length - 1 - i) * 60 * 1000;
+    const id = `${postedMs}-sample`;
     await ctx.store.put({
       pk,
       sk: `MSG#${id}`,
@@ -53,7 +60,7 @@ export async function seedReview(ctx: Context, demo: Demo): Promise<void> {
       accountId: `sample${i}`,
       participantId: `sample${i}`,
       displayName: null,
-      postedAt: slotOf(now - (MESSAGES.length - 1 - i) * 10 * 60 * 1000),
+      postedAt: slotOf(postedMs),
       position: { latitude: demo.startPoint.latitude + north!, longitude: demo.startPoint.longitude + east! },
       expiresAt: epochSeconds(now) + MESSAGE_SECONDS,
     });

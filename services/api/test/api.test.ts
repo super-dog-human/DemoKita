@@ -733,6 +733,12 @@ test("審査用のデモは指定した版にだけ出し、見本を入れて�
   s.clock.now += 5 * 60_000;
   await aggregate(s.ctx);
   const posts = await s.ctx.store.query("DEMO#review", { prefix: "MSG#" });
+  // 45 分を過ぎたら作り直し、件数は増えない
+  s.clock.now += 50 * 60_000;
+  await aggregate(s.ctx);
+  const renewed = await s.ctx.store.query("DEMO#review", { prefix: "MSG#" });
+  assert.equal(renewed.length, 5);
+  assert.ok(renewed.every((m) => posts.every((p) => p.sk !== m.sk)));
   assert.equal(posts.length, 5);
   assert.equal(new Set(posts.map((m) => JSON.stringify(m.position))).size, 4);
 });

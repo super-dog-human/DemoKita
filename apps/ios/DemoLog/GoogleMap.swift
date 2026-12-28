@@ -56,6 +56,11 @@ struct GoogleMap: UIViewRepresentable {
         return map
     }
 
+    /// 投稿の吹き出しを、本来の位置からずらして描く量（画面上の点）。デモの開始地点から 50m 以内のときだけ
+    static func shift(for message: Message, demos: [Demo]) -> CGPoint {
+        demos.contains { $0.distance(to: message.position) <= 50 } ? CGPoint(x: -27, y: -12) : .zero
+    }
+
     func updateUIView(_ map: GMSMapView, context: Context) {
         let coordinator = context.coordinator
         coordinator.parent = self
@@ -101,8 +106,13 @@ struct GoogleMap: UIViewRepresentable {
             marker.icon = PinImage.message(message.category)
             marker.title = "\(message.category.label): \(message.text)"
             marker.userData = message.id
-            marker.groundAnchor = PinImage.messageAnchor
-            marker.zIndex = 2
+            // デモのピンの下に隠れる投稿（開始地点の近く）は、ピンの左上の角にずらして手前に描く
+            let shift = Self.shift(for: message, demos: demos)
+            marker.groundAnchor = CGPoint(
+                x: PinImage.messageAnchor.x - shift.x / marker.icon!.size.width,
+                y: PinImage.messageAnchor.y - shift.y / marker.icon!.size.height
+            )
+            marker.zIndex = shift == .zero ? 2 : 4
             marker.map = map
             return marker
         }
@@ -110,7 +120,7 @@ struct GoogleMap: UIViewRepresentable {
             let marker = GMSMarker(position: demo.startPoint.coordinate)
             marker.title = tr(joinedIDs.contains(demo.id) ? "参加中のデモ: %@" : "デモ: %@", demo.title)
             marker.userData = demo.id
-            // デモのピンは、いつもメッセージより手前に置く
+            // デモのピンは、重ならないメッセージより手前に置く
             marker.zIndex = 3
             marker.map = map
             return marker
@@ -164,7 +174,8 @@ struct GoogleMap: UIViewRepresentable {
             let point = map.projection.point(for: coordinate)
             let messages = parent.messages.filter {
                 let p = map.projection.point(for: $0.position.coordinate)
-                return hypot(p.x + PinImage.messageCenter.x - point.x, p.y + PinImage.messageCenter.y - point.y) < 22
+                let shift = GoogleMap.shift(for: $0, demos: parent.demos)
+                return hypot(p.x + PinImage.messageCenter.x + shift.x - point.x, p.y + PinImage.messageCenter.y + shift.y - point.y) < 22
             }
             if !messages.isEmpty { parent.onMessages(messages) }
         }
