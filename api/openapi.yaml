@@ -378,20 +378,6 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/LikeState" }
   /blocks:
-    get:
-      tags: [messages]
-      operationId: countBlocks
-      summary: 自分がブロックしている人数
-      responses:
-        "200":
-          description: 人数
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [count]
-                properties:
-                  count: { type: integer, minimum: 0 }
     post:
       tags: [messages]
       operationId: blockAuthor

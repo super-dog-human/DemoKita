@@ -415,9 +415,8 @@ final class AppModel: ObservableObject {
         return done
     }
 
-    /// 確かめられなかった場合は false。設定を開くたびに呼ぶので、失敗は知らせない
     func hasBlocks() async -> Bool {
-        ((try? await api.blockCount()) ?? 0) > 0
+        await api.hasBlocks()
     }
 
     func unblockAll() async -> Bool {

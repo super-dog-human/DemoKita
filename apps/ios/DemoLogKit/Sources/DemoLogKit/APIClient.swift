@@ -186,16 +186,17 @@ public actor APIClient {
     public func block(demoId: String, messageId: String) async throws {
         let body = ["demoId": demoId, "messageId": messageId]
         _ = try await send("POST", "blocks", body: Self.encoder.encode(body), token: currentToken())
+        synced.set(Data([1]), for: "blocked")
     }
 
-    public func blockCount() async throws -> Int {
-        struct Response: Decodable { var count: Int }
-        let response: Response = try await authorized("GET", "blocks")
-        return response.count
+    /// ブロックしたことがあるか。サーバーに聞かずに済むよう、印だけをアカウントと一緒に持つ
+    public func hasBlocks() -> Bool {
+        synced.data(for: "blocked") != nil
     }
 
     public func unblockAll() async throws {
         _ = try await send("DELETE", "blocks", token: currentToken())
+        synced.set(nil, for: "blocked")
     }
 
     public func profile() async throws -> Profile {
@@ -218,6 +219,7 @@ public actor APIClient {
         _ = try await send("DELETE", "me", token: currentToken())
         store.set(nil, for: "credentials")
         synced.set(nil, for: "account")
+        synced.set(nil, for: "blocked")
         forgetToken()
     }
 
@@ -293,6 +295,7 @@ public actor APIClient {
             // 引き継ぐアカウントがない（退会済みなど）。新しく登録する
             store.set(nil, for: "credentials")
             synced.set(nil, for: "account")
+            synced.set(nil, for: "blocked")
             try await sendRegistration(recovering: nil)
         }
     }
