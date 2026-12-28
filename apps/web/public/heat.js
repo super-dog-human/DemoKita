@@ -1,6 +1,6 @@
 // 人数の分布を、青から赤へのぼかしで描く。色と形は iOS アプリ（HeatmapLayer.swift）に合わせる
-const RADIUS_METERS = 27;
-const MAX_PIXELS = 43;
+const RADIUS_METERS = 40;
+const MAX_PIXELS = 90;
 
 const STOPS = [
   [0.0, 110, 80, 230, 0],
