@@ -10,6 +10,8 @@ struct SettingsView: View {
     /// 読み込みが終わるまでは、切り替えを保存しない
     @State private var loaded = false
     @State private var confirmingDelete = false
+    /// 押しても画面の他の場所は変わらないので、戻せたことをボタンに出す
+    @State private var unblocked = false
     private var map = MapSettings()
 
     var body: some View {
@@ -41,7 +43,10 @@ struct SettingsView: View {
                 }
                 Section {
                     Link(tr("お問い合わせ"), destination: URL(string: "https://demolog.jp")!)
-                    Button(tr("非表示にした投稿者を元に戻す")) { Task { await model.unblockAll() } }
+                    Button(unblocked ? tr("元に戻しました") : tr("非表示にした投稿者を元に戻す")) {
+                        Task { unblocked = await model.unblockAll() }
+                    }
+                    .disabled(unblocked)
                     Button(tr("データを削除する"), role: .destructive) { confirmingDelete = true }
                 }
             }
@@ -64,6 +69,7 @@ struct SettingsView: View {
                     Task { await model.deleteAccount() }
                 }
             }
+            .onAppear { unblocked = false }
             .onDisappear(perform: saveName)
             .onValueChange(of: scenePhase) { phase in
                 if phase != .active { saveName() }

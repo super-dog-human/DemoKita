@@ -412,8 +412,10 @@ final class AppModel: ObservableObject {
         return done
     }
 
-    func unblockAll() async {
-        if await perform({ try await api.unblockAll() }) { await reloadMessages() }
+    func unblockAll() async -> Bool {
+        let done = await perform { try await api.unblockAll() }
+        if done { await reloadMessages() }
+        return done
     }
 
     private func reloadMessages() async {
