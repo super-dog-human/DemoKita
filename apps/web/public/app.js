@@ -55,7 +55,7 @@ function readUrl() {
 /** スマートフォンでは共有の画面を開き、それ以外では URL をコピーする */
 async function share() {
   syncUrl();
-  const title = [selectedDemo()?.title, "デモろぐ"].filter(Boolean).join(" | ");
+  const title = [selectedDemo()?.title, "デモろぐWeb"].filter(Boolean).join(" | ");
   if (navigator.share && matchMedia("(pointer: coarse)").matches) {
     // 途中でやめた場合は、何もしない
     await navigator.share({ title, url: location.href }).catch(() => {});
