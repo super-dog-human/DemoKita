@@ -78,7 +78,7 @@
 "端末の設定に合わせる" = "Use device setting";
 "お問い合わせ" = "Contact us";
 "データを削除する" = "Delete my data";
-"参加履歴と投稿が削除され、元に戻せません。人数の記録は匿名で残ります。" = "Your history and posts will be deleted and cannot be restored. The participant count remains anonymously.";
+"参加履歴と投稿が削除されます。人数の記録は匿名で残ります。" = "Your participation history and posts will be deleted. The attendance count is kept anonymously.";
 "参加のお知らせ" = "Join notices";
 "まだありません" = "Nothing yet";
 "%@さんがデモに参加しました" = "%@ joined the demonstration";

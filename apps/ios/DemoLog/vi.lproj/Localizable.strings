@@ -78,7 +78,7 @@
 "端末の設定に合わせる" = "Theo cài đặt thiết bị";
 "お問い合わせ" = "Liên hệ";
 "データを削除する" = "Xóa dữ liệu";
-"参加履歴と投稿が削除され、元に戻せません。人数の記録は匿名で残ります。" = "Lịch sử tham gia và bài đăng sẽ bị xóa và không thể khôi phục. Số người vẫn được lưu ẩn danh.";
+"参加履歴と投稿が削除されます。人数の記録は匿名で残ります。" = "Lịch sử tham gia và bài đăng sẽ bị xóa. Số liệu người tham gia vẫn được lưu ở dạng ẩn danh.";
 "参加のお知らせ" = "Thông báo tham gia";
 "まだありません" = "Chưa có gì";
 "%@さんがデモに参加しました" = "%@ đã tham gia biểu tình";
