@@ -27,24 +27,41 @@ struct RootView: View {
             }
             // 参加はシートの中で行うので、閉じた後にもタブの見た目を合わせる
             .onValueChange(of: model.sheetOpen) { _ in refreshTimelineTab() }
+            .onValueChange(of: page) { _ in refreshTimelineTab() }
+            .onAppear { refreshTimelineTab() }
             .errorAlert(enabled: !model.sheetOpen)
     }
 
     /// iOS 27 では、無効の指定を変えてもタブの見た目が変わらないことがある
     private func refreshTimelineTab() {
+        guard #available(iOS 18.4, *) else {
+            // 古い iOS は描き直しても動かないので、毎回合わせる
+            Task { setOldTimelineTab() }
+            return
+        }
         // 描き直すとタブが一瞬動くので、参加の状態が変わったときだけにする
         guard tabOutdated else { return }
         if !model.sheetOpen { tabOutdated = false }
         Task { setTimelineTab(enabled: model.current != nil) }
     }
 
-    private func setTimelineTab(enabled: Bool) {
-        guard #available(iOS 18.4, *) else { return }
+    private var tabController: UITabBarController? {
         func find(_ controller: UIViewController) -> UITabBarController? {
             controller as? UITabBarController ?? controller.children.lazy.compactMap(find).first
         }
         let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
-        guard let tabs = windows.compactMap(\.rootViewController).lazy.compactMap(find).first?.tabs, tabs.count > 1 else { return }
+        return windows.compactMap(\.rootViewController).lazy.compactMap(find).first
+    }
+
+    /// 古い iOS では、押してから打ち消すと画面が一瞬切り替わるので、タブの項目を押せなくする
+    private func setOldTimelineTab() {
+        guard let items = tabController?.tabBar.items, items.count > 1 else { return }
+        items[1].isEnabled = model.current != nil
+    }
+
+    private func setTimelineTab(enabled: Bool) {
+        guard #available(iOS 18.4, *) else { return }
+        guard let tabs = tabController?.tabs, tabs.count > 1 else { return }
         let tab = tabs[1]
         tab.isEnabled = enabled
         // 有効・無効を変えただけでは描き直されないので、文字とアイコンを一瞬だけ差し替える
@@ -68,7 +85,7 @@ struct RootView: View {
                 Tab(tr("設定"), systemImage: "gearshape", value: Page.settings) { SettingsView() }
             }
         } else {
-            // 古い iOS ではタブを無効の見た目にできないため、選べないようにするだけにする
+            // 無効の見た目は setOldTimelineTab で付ける。選べないようにするのは、ここでも行う
             TabView(selection: Binding(get: { page }, set: { if $0 != .timeline || joined { page = $0 } })) {
                 MapTab().tabItem { Label(tr("マップ"), systemImage: "map") }.tag(Page.map)
                 TimelineTab().tabItem { Label(tr("タイムライン"), systemImage: "list.bullet") }.tag(Page.timeline)
