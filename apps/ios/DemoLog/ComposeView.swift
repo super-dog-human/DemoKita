@@ -51,6 +51,15 @@ struct ComposeView: View {
             .navigationTitle(tr("メッセージ"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // 見出しの行を押しても、キーボードを閉じる
+                ToolbarItem(placement: .principal) {
+                    Text(tr("メッセージ"))
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                        .onTapGesture { typing = false }
+                        .accessibilityAddTraits(.isHeader)
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(tr("送信")) {
                         Task {
