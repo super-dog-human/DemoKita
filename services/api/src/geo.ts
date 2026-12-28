@@ -38,10 +38,10 @@ export function countCells(points: Point[]): { center: Point; count: number }[] 
 
 /** 分布に出す最少の人数。1 人だけのマスは、その人の居場所が分かってしまう */
 const MIN_CELL_COUNT = 2;
-const GROUP_METERS = [CELL_METERS, 100, 200, 400];
+const GROUP_METERS = [CELL_METERS, 200];
 
 /**
- * 2 人以上になるマスの大きさまで、順にまとめ直す。points は 50m のマスの中心。
+ * 50m のマスで 1 人だった参加者は、200m のマスにまとめ直し、それでも 1 人なら出さない。points は 50m のマスの中心。
  * 1 人は 1 つの大きさでしか数えないので、大きさの違うマスを突き合わせても、ひとりの場所は割り出せない。
  * size は画面側が、どこまで地図を引いたら出すかを決めるのに使う
  */

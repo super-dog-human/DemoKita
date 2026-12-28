@@ -36,18 +36,24 @@ export function shows(size, zoom, latitude) {
   return !size || size <= 50 || size / metersPerPixel <= 32;
 }
 
-/** points は {x, y, count}（画素）。RGBA の画素の並びを返す */
+/** まとめたマスは、隣とつながる形になるように広くぼかす */
+export function groupRadiusPixels(size, zoom, latitude) {
+  const metersPerPixel = (40_075_017 * Math.cos((latitude * Math.PI) / 180)) / (256 * 2 ** zoom);
+  return Math.max(radiusPixels(zoom, latitude), Math.min((size * 0.6) / metersPerPixel, MAX_PIXELS));
+}
+
+/** points は {x, y, count, radius?}（画素）。RGBA の画素の並びを返す */
 export function render(points, width, height, radius, peak) {
   const density = new Float32Array(width * height);
-  const reach = radius * 2.2;
   const floor = Math.exp(-1.1 * 2.2 * 2.2);
   // 分布に出るのは 2 人から。2 人を淡い青にするため、1 人分を引いて色を決める
-  for (const { x, y, count } of points) {
+  for (const { x, y, count, radius: own = radius } of points) {
+    const reach = own * 2.2;
     const weight = count - 1;
     if (weight <= 0) continue;
     for (let py = Math.max(0, Math.floor(y - reach)); py < Math.min(height, y + reach); py++) {
       for (let px = Math.max(0, Math.floor(x - reach)); px < Math.min(width, x + reach); px++) {
-        const d = Math.hypot(px - x, py - y) / radius;
+        const d = Math.hypot(px - x, py - y) / own;
         if (d < 2.2) density[py * width + px] += (weight * (Math.exp(-1.1 * d * d) - floor)) / (1 - floor);
       }
     }

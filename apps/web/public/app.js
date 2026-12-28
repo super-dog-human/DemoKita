@@ -1,6 +1,6 @@
 // Web 版。地図にデモとヒートマップを表示するだけで、メッセージは出さず、参加もできない
 import { basemapStyle } from "./basemap.js";
-import { radiusPixels, render, shows } from "./heat.js";
+import { groupRadiusPixels, radiusPixels, render, shows } from "./heat.js";
 
 const $ = (id) => document.getElementById(id);
 const MINUTE = 60_000;
@@ -198,7 +198,8 @@ function createHeatLayer() {
     const visible = cells.filter((c) => shows(c.size, map.getZoom(), c.center.latitude));
     const points = visible.map((c) => {
       const p = map.latLngToContainerPoint(latLng(c.center));
-      return { x: p.x / 2, y: p.y / 2, count: c.count };
+      const radius = c.size > 50 ? groupRadiusPixels(c.size, map.getZoom(), c.center.latitude) / 2 : undefined;
+      return { x: p.x / 2, y: p.y / 2, count: c.count, radius };
     });
     const radius = radiusPixels(map.getZoom(), cells[0].center.latitude) / 2;
     const peak = cells.reduce((max, c) => Math.max(max, c.count), 0);

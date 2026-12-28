@@ -86,7 +86,7 @@ struct GoogleMap: UIViewRepresentable {
         if cells != coordinator.cells {
             coordinator.cells = cells
             coordinator.heatmap?.map = nil
-            coordinator.heatmap = cells.isEmpty ? nil : HeatmapLayer(cells: cells)
+            coordinator.heatmap = cells.isEmpty ? nil : HeatmapLayer(cells: cells, screenScale: Double(UIScreen.main.scale))
             coordinator.heatmap?.opacity = showHeatmap ? 1 : 0
             coordinator.heatmap?.map = map
         }

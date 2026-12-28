@@ -661,10 +661,10 @@ test("開始時刻を変えて登録し直しても、一覧に同じデモが 2
 });
 
 test("1 人ずつの参加者は、2 人以上になる大きさまでまとめる", () => {
-  const origin = cellCenter(PLACE, 400);
+  const origin = cellCenter(PLACE, 200);
   const at = (north: number, east: number) => cellCenter({ latitude: origin.latitude + north / 111_195, longitude: origin.longitude + east / 90_000 });
   // 同じマスの 2 人、近くのばらばらの 2 人、遠くの 1 人
-  const groups = groupCells([at(20, 20), at(20, 20), at(-30, -30), at(-90, -90), at(1500, 1500)]);
+  const groups = groupCells([at(20, 20), at(20, 20), at(-60, -60), at(60, -60), at(1500, 1500)]);
   assert.deepEqual(groups.map((g) => g.count), [2, 2]);
   assert.equal(groups[0].size, 50);
   assert.ok(groups[1].size > 50);

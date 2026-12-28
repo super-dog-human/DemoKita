@@ -15,9 +15,12 @@ final class HeatmapLayer: GMSSyncTileLayer {
     private static let radiusMeters = 27.0
     private static let maxPixels = 43.0
     private let metersAround: Double
+    /// 画面の密度。高解像度の画面には 1 段細かいタイルが要求されるので、縮尺の判定に使う
+    private let screenScale: Double
     private static let resolution = 128
 
-    init(cells: [Cell]) {
+    init(cells: [Cell], screenScale: Double) {
+        self.screenScale = screenScale
         // 分布に出るのは 2 人から。2 人を淡い青にするため、1 人分を引いて色を決める
         points = cells.filter { $0.count > 1 }.map { cell in
             let sine = sin(cell.center.latitude * .pi / 180)
@@ -40,20 +43,22 @@ final class HeatmapLayer: GMSSyncTileLayer {
         let scaled = Self.radiusMeters / (metersAround / (tiles * Double(side)))
         let radius = min(max(scaled, Self.minPixels(zoom: zoom)), Self.maxPixels)
         // 縁をぼかすため、正規分布で薄れさせ、半径の外側まで描く
-        let reach = radius * 2.2
         let floor = exp(-1.1 * 2.2 * 2.2)
         var density = [Double](repeating: 0, count: side * side)
         var empty = true
         // まとめたマスは、画面上で小さく見えるまで地図を引いたときだけ出す
-        let metersPerPoint = metersAround / (tiles * 256)
-        for point in points where point.size <= 50 || point.size / metersPerPoint <= 32 {
+        let metersPerPoint = metersAround / (tiles * 512) * screenScale
+        for point in points where point.size <= 50 || point.size / metersPerPoint <= 40 {
+            // まとめたマスは、隣とつながる形になるように広くぼかす
+            let own = point.size <= 50 ? radius : max(radius, min(point.size * 0.6 / (metersAround / (tiles * Double(side))), Self.maxPixels))
+            let reach = own * 2.2
             let cx = (point.x * tiles - Double(x)) * Double(side)
             let cy = (point.y * tiles - Double(y)) * Double(side)
             guard cx > -reach, cy > -reach, cx < Double(side) + reach, cy < Double(side) + reach else { continue }
             empty = false
             for py in max(0, Int(cy - reach))..<max(0, min(side, Int(cy + reach) + 1)) {
                 for px in max(0, Int(cx - reach))..<max(0, min(side, Int(cx + reach) + 1)) {
-                    let d = hypot(Double(px) - cx, Double(py) - cy) / radius
+                    let d = hypot(Double(px) - cx, Double(py) - cy) / own
                     if d < 2.2 { density[py * side + px] += point.count * (exp(-1.1 * d * d) - floor) / (1 - floor) }
                 }
             }
