@@ -84,7 +84,7 @@ final class HeatmapLayer: GMSSyncTileLayer {
 
     private static func minPixels(zoom: UInt) -> Double {
         // 広い範囲でも見落とさない大きさを保つ
-        max(8, 11 - 0.75 * max(0, 16 - Double(zoom)))
+        max(12, 18 - max(0, 16 - Double(zoom)))
     }
 
     /// 0（人がいない）〜1（最も多い）を色にする
