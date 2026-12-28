@@ -21,23 +21,20 @@ struct SettingsView: View {
                     TextField(tr("主権者"), text: $name)
                         .accessibilityLabel(tr("表示名"))
                 }
-                Section(tr("地図")) {
-                    Picker(tr("地図"), selection: map.$preset) {
-                        ForEach(MapAppearance.Preset.allCases, id: \.self) { Text($0.label) }
+                // 「表示」は、地図のボタンの状態にも使っているので、見出しは別のキーにする
+                Section(tr("表示（見出し）")) {
+                    // 値を 1 つ選ぶ項目は、左に名前、右に今の値を置き、押して出すメニューで選ぶ
+                    row(tr("地図")) {
+                        Picker(tr("地図"), selection: map.$preset) {
+                            ForEach(MapAppearance.Preset.allCases, id: \.self) { Text($0.label) }
+                        }
                     }
-                    .pickerStyle(.inline)
-                    .labelsHidden()
-                }
-                Section(tr("言語")) {
-                    // 選択肢が増えても長くならないよう、押して出すメニューにする
-                    Picker(tr("言語"), selection: Binding(get: { model.language }, set: { model.setLanguage($0) })) {
-                        Text(tr("端末の設定に合わせる")).tag(String?.none)
-                        ForEach(AppLanguage.choices, id: \.code) { Text($0.name).tag(String?.some($0.code)) }
+                    row(tr("言語")) {
+                        Picker(tr("言語"), selection: Binding(get: { model.language }, set: { model.setLanguage($0) })) {
+                            Text(tr("端末の設定に合わせる")).tag(String?.none)
+                            ForEach(AppLanguage.choices, id: \.code) { Text($0.name).tag(String?.some($0.code)) }
+                        }
                     }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
-                    // メニューの内側の余白の分を戻して、他の項目と左端をそろえる
-                    .padding(.leading, -12)
                 }
                 Section(tr("その他")) {
                     Link(tr("お問い合わせ"), destination: URL(string: "https://demolog.jp")!)
@@ -45,9 +42,6 @@ struct SettingsView: View {
                         Task { unblocked = await model.unblockAll() }
                     }
                     .disabled(unblocked)
-                }
-                // 元に戻せないので、他の項目と離していちばん下に置く
-                Section(tr("データ")) {
                     Button(tr("データを削除する"), role: .destructive) { confirmingDelete = true }
                 }
             }
@@ -75,6 +69,17 @@ struct SettingsView: View {
             .onValueChange(of: scenePhase) { phase in
                 if phase != .active { saveName() }
             }
+        }
+    }
+
+    private func row(_ title: String, @ViewBuilder picker: () -> some View) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            picker()
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .fixedSize()
         }
     }
 
