@@ -37,9 +37,9 @@ struct MessageDetail: View {
                     if message.mine {
                         deleteButton
                     } else {
-                        HStack(spacing: 12) {
-                            reportButton
+                        HStack(spacing: 4) {
                             blockButton
+                            reportButton
                         }
                     }
                 }
@@ -101,7 +101,7 @@ struct MessageDetail: View {
         Image(systemName: symbol)
             .font(.subheadline)
             .foregroundStyle(.secondary)
-            .frame(width: 44, height: 44, alignment: .leading)
+            .frame(width: 36, height: 44, alignment: .leading)
             .contentShape(Rectangle())
     }
 }
