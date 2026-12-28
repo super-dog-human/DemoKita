@@ -537,7 +537,7 @@ test("表示名の変更と退会", async () => {
   assert.equal((await s.ctx.store.query("DEMO#demo1", { prefix: "CHECKIN#" })).length, 1, "参加の記録は残る");
 });
 
-test("タイムラインは、自分の参加より後のものを 50 件ずつ、欠けも重複もなく辿れる", async () => {
+test("タイムラインは、すべての投稿と自分の参加より後の参加を 50 件ずつ、欠けも重複もなく辿れる", async () => {
   const s = setup();
   await seed(s);
   const post = async (d: Device, text: string) => {
@@ -547,7 +547,7 @@ test("タイムラインは、自分の参加より後のものを 50 件ずつ�
   const early = await member(s);
   await early.checkIn();
   await post(early, "参加前の投稿");
-  // 同じ 5 分の枠の中でも、自分が参加する前の参加と投稿は出さない
+  // 参加する前の投稿は出すが、参加のお知らせは、同じ 5 分の枠の中でも自分より前のものを出さない
   s.clock.now += 1000;
   const me = await member(s);
   await me.checkIn();
@@ -574,7 +574,7 @@ test("タイムラインは、自分の参加より後のものを 50 件ずつ�
     before = body.next;
     pages++;
   } while (before && pages < 10);
-  assert.deepEqual(texts, Array.from({ length: 60 }, (_, i) => `投稿${59 - i}`));
+  assert.deepEqual(texts, [...Array.from({ length: 60 }, (_, i) => `投稿${59 - i}`), "参加前の投稿"]);
   // 地図から消える 60 分を過ぎても、タイムラインには残る
   s.clock.now += 61 * 60_000;
   await me.login();

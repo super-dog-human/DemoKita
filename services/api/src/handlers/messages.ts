@@ -100,7 +100,7 @@ function parseCursor(value: string | undefined): Cursor {
 }
 
 /**
- * 参加中のデモの、自分が参加した時刻より後のメッセージと参加を、新しい順に少しずつ返す。
+ * 参加中のデモのメッセージ（参加する前のものも含む）と、自分が参加した時刻より後の参加を、新しい順に少しずつ返す。
  * 2 種類を混ぜて 1 回に 50 件まで。only で片方に絞れる
  */
 export async function timeline(call: Call) {
@@ -120,10 +120,10 @@ export async function timeline(call: Call) {
     });
     return { items: found.filter((i) => i.sk !== before), more: found.length > TIMELINE_PAGE };
   };
-  // 表示の時刻は 5 分刻みでも、範囲はキーに含まれるミリ秒で区切るので、参加する前のものは入らない
+  // 表示の時刻は 5 分刻みでも、参加の一覧の範囲はキーに含まれるミリ秒で区切るので、自分より前の参加は入らない
   // 絞り込むときは、もう片方は読まない
   const messages = only === "joins" ? { items: [], more: false }
-    : await older<Message & Item>(messageKey(String(history.joinedMs)), cursor.m, messageKey("~"));
+    : await older<Message & Item>(messageKey(""), cursor.m, messageKey("~"));
   const members = only === "messages" ? { items: [], more: false }
     : await older<Member>(history.memberKey, cursor.j, "MEMBER#~");
 

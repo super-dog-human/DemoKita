@@ -27,7 +27,7 @@ final class AppModel: ObservableObject {
     @Published var visibleDemoIDs: Set<String> = []
     /// 参加中のデモのタイムライン。新しいものから読んだ分
     @Published var timeline: [TimelineEntry] = []
-    /// より古いタイムラインを読むための値。nil なら、参加した時刻まで読み終えている
+    /// より古いタイムラインを読むための値。nil なら、最後まで読み終えている
     @Published var timelineNext: String?
     private var timelineDemoID: String?
     /// 表示中の一覧を読んだ時刻。nil ならまだ読んでいないか、古くなっている
