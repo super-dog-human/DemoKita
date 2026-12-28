@@ -14,7 +14,7 @@ struct SettingsView: View {
     /// 押しても画面の他の場所は変わらないので、戻せたことをボタンに出す
     @State private var unblocked = false
     /// 1 件もブロックしていなければ、元に戻すボタンは押せない
-    @State private var hasBlocks = false
+    @AppStorage("hasBlocks") private var hasBlocks = false
     /// 確認の吹き出しが出ている間などに、システムが色を灰色にしているか
     @State private var dimmed = false
     private var map = MapSettings()
@@ -80,7 +80,6 @@ struct SettingsView: View {
                 }
             }
             .onAppear { unblocked = false }
-            .task { hasBlocks = await model.hasBlocks() }
             .onDisappear(perform: saveName)
             .onValueChange(of: scenePhase) { phase in
                 if phase != .active { saveName() }

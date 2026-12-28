@@ -411,17 +411,20 @@ final class AppModel: ObservableObject {
     func block(_ message: Message) async -> Bool {
         guard let demoId = message.demoId else { return false }
         let done = await perform { try await api.block(demoId: demoId, messageId: message.id) }
-        if done { await reloadMessages() }
+        if done {
+            // 設定の「元に戻す」を押せるようにする
+            UserDefaults.standard.set(true, forKey: "hasBlocks")
+            await reloadMessages()
+        }
         return done
-    }
-
-    func hasBlocks() async -> Bool {
-        await api.hasBlocks()
     }
 
     func unblockAll() async -> Bool {
         let done = await perform { try await api.unblockAll() }
-        if done { await reloadMessages() }
+        if done {
+            UserDefaults.standard.set(false, forKey: "hasBlocks")
+            await reloadMessages()
+        }
         return done
     }
 
@@ -447,6 +450,7 @@ final class AppModel: ObservableObject {
     func deleteAccount() async {
         await perform {
             try await api.deleteAccount()
+            UserDefaults.standard.removeObject(forKey: "hasBlocks")
             history = []
             refreshed = nil
             messagesLoaded = nil
