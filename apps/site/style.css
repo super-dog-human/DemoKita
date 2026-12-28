@@ -1,0 +1,20 @@
+:root { --bg: #fff; --fg: #1c1c1e; --sub: #6b6b70; --card: #f2f2f7; --accent: #1a8f3c; }
+@media (prefers-color-scheme: dark) { :root { --bg: #111113; --fg: #f2f2f7; --sub: #a1a1a8; --card: #1e1e22; --accent: #4cd471; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.8; overflow-wrap: anywhere; }
+header, section, footer { max-width: 60rem; margin: 0 auto; padding: 2rem 1.25rem; }
+header { text-align: center; }
+h1 { font-size: 2.4rem; margin: 0; color: var(--accent); }
+h2 { font-size: 1.4rem; }
+.lead { font-size: 1.3rem; font-weight: 700; margin: 0.5rem 0 1rem; }
+.badge { display: inline-block; background: var(--card); border-radius: 2rem; padding: 0.4rem 1.2rem; font-size: 0.9rem; }
+a { color: var(--accent); }
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.5rem; }
+figure { margin: 0; }
+figure img { display: block; width: 100%; max-width: 17rem; margin: 0 auto; border-radius: 1.5rem; border: 1px solid #8884; }
+figcaption { text-align: center; margin-top: 0.75rem; font-size: 0.95rem; }
+figcaption strong { display: block; }
+.note, footer { color: var(--sub); font-size: 0.85rem; }
+footer { text-align: center; }
+details { background: var(--card); border-radius: 0.75rem; padding: 0.75rem 1rem; margin-bottom: 0.6rem; }
+summary { cursor: pointer; font-weight: 700; }

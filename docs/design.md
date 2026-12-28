@@ -75,6 +75,7 @@ flowchart TB
 | --- | --- |
 | `apps/ios/` | iOS アプリ。後で `apps/android/` を追加 |
 | `apps/web/` | 見るだけの Web 版 |
+| `apps/site/` | 紹介ページ（demolog.jp 用の静的ファイル。まだ配信していない） |
 | `api/` | API の定義（openapi.yaml） |
 | `services/api/` | Cloud Run functions のコード |
 | `infra/terraform/modules/backend/` | Google Cloud のリソース定義 |

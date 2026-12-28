@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>デモろぐ（DemoLog） - デモに参加した記録を残すアプリ</title>
+<meta name="description" content="デモの会場で参加を記録し、参加人数を数える iPhone アプリです。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>デモろぐ</h1>
+  <p class="lead">その場にいたことを、記録に残す。</p>
+  <p>デモの会場で「参加する」を押すと、参加が記録され、人数に数えられます。会場の混み具合やメッセージも、地図で共有できます。</p>
+  <p class="badge">iPhone 版を開発中です（まだ公開していません）</p>
+</header>
+
+<main>
+<section>
+  <h2>できること</h2>
+  <div class="features">
+    <figure><img src="images/list.jpg" alt="今日のデモの一覧の画面" loading="lazy"><figcaption><strong>今日のデモを探す</strong>地図と一覧で、近くのデモが分かります。</figcaption></figure>
+    <figure><img src="images/detail.jpg" alt="デモの詳細と参加ボタンの画面" loading="lazy"><figcaption><strong>会場で参加する</strong>開始地点の近く（基本は 500m 以内）で押せます。</figcaption></figure>
+    <figure><img src="images/map.jpg" alt="参加人数と人の分布を示す地図の画面" loading="lazy"><figcaption><strong>人数と分布を見る</strong>どのあたりに人がいるかを色で表します。</figcaption></figure>
+    <figure><img src="images/timeline.jpg" alt="参加者のメッセージが並ぶタイムラインの画面" loading="lazy"><figcaption><strong>様子を知る</strong>同じデモの参加者のメッセージが読めます。</figcaption></figure>
+    <figure><img src="images/compose.jpg" alt="メッセージを書く画面" loading="lazy"><figcaption><strong>伝える</strong>「情報」か「緊急」を選んで投稿します。</figcaption></figure>
+  </div>
+  <p class="note">画面はすべて開発中の見本です。デモ名、人数、投稿は架空のものです。</p>
+</section>
+
+<section class="qa">
+  <h2>よくある質問</h2>
+
+  <details><summary>表示される人数は、実際の参加者数ですか？</summary>
+  <p>いいえ。アプリを使い、会場で「参加する」を押して確認できた端末の数です。実際の参加者はこれより多くなります。</p></details>
+
+  <details><summary>会員登録は必要ですか？</summary>
+  <p>メールアドレスや電話番号は不要です。名前は本名でなくてかまいません。何も入力しなければ「主権者」になります。</p></details>
+
+  <details><summary>位置情報は、いつ送られますか？</summary>
+  <p>参加の操作をするとき、投稿するとき、参加中にアプリを開いて会場の中にいる間（5分ごと）です。アプリを閉じている間や、会場の外にいる間は送りません。</p></details>
+
+  <details><summary>参加したことは、ほかの人に分かりますか？</summary>
+  <p>同じデモの参加者には、名前と参加した時刻（5分刻み）が見えます。地図の人の分布は参加していない人にも見えますが、名前は含みません。開催中は、約 50m の範囲に1人しかいない場所は表示しません（まわりの約 200m でまとめて2人以上になれば、大きな範囲として表示します）。翌日以降に公開する分布には、1人だけの場所も含まれます。</p></details>
+
+  <details><summary>メッセージは、誰が読めますか？</summary>
+  <p>そのデモに参加した人だけです。ただし会場の近くに行けば誰でも参加できるため、秘密の連絡には使えません。投稿した場所は地図にそのまま表示されます。</p></details>
+
+  <details><summary>迷惑な投稿は、どうすればいいですか？</summary>
+  <p>投稿の詳細から、管理者への通報と、投稿者のブロックができます。</p></details>
+
+  <details><summary>データは削除できますか？</summary>
+  <p>設定から、参加の履歴と投稿を削除できます。人数の記録と、後から人数を確かめるための認証の記録（時刻と約 50m に丸めた位置）は、名前と結びつかない形で残ります。通報された投稿の控えは、30日で消えます。</p></details>
+
+  <details><summary>人数の水増しは防げますか？</summary>
+  <p>位置の偽装アプリ、改造されたアプリ、同じ端末の登録し直しなどには対策をしています。ただし、高度な偽装や、1人が複数の端末を持つことは防げません。</p></details>
+
+  <details><summary>アプリはどの端末で使えますか？</summary>
+  <p>iOS 15 以降の iPhone 向けに開発しています。Android 版は今のところありません。</p></details>
+
+  <details><summary>外部の会社に送られる情報はありますか？</summary>
+  <p>地図に Google Maps を使っているため、端末の識別子や利用状況などが Google に送られます。</p></details>
+
+  <details><summary>デモカレンダーの公式アプリですか？</summary>
+  <p>いいえ。<a href="https://democalendar.jp/">デモカレンダー</a>の運営者とは別の者が開発しています。</p></details>
+
+  <details><summary>中の仕組みは公開されていますか？</summary>
+  <p>はい。プログラムは <a href="https://github.com/super-dog-human/DemoLog">GitHub</a> で公開しています（Apache License 2.0）。</p></details>
+</section>
+
+<section>
+  <h2>お問い合わせ</h2>
+  <p>お問い合わせの窓口は準備中です。</p>
+</section>
+</main>
+
+<footer><p>デモろぐ（DemoLog）</p></footer>
+</body>
+</html>
