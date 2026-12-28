@@ -14,7 +14,9 @@ struct ComposeView: View {
     var body: some View {
         Stack {
             VStack(spacing: compact ? 8 : 12) {
+                // キーボードの出ていないときは下まで、出ているときはその上まで伸びる
                 field
+                    .frame(minHeight: 44, maxHeight: .infinity)
                     .padding(compact ? 8 : 12)
                     .background(.background, in: RoundedRectangle(cornerRadius: 12))
                     .focused($typing)
@@ -22,8 +24,6 @@ struct ComposeView: View {
                     .onValueChange(of: text) { new in
                         if new.count > 100 { text = String(new.prefix(100)) }
                     }
-                // 入力欄が伸びても下の部品が動かないように、下に寄せる
-                Spacer(minLength: 0)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(tr("今いる場所にメッセージを投稿できます。"))
                     Text(tr("マップには1時間、タイムラインには終日表示されます。"))
@@ -33,6 +33,8 @@ struct ComposeView: View {
                     // 狭い画面でも、途中で省略しない
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    // 説明の文字を押したときも、下の「キーボードを閉じる」に届くようにする
+                    .allowsHitTesting(false)
                 if compact {
                     HStack(spacing: 12) {
                         categoryPicker
@@ -44,6 +46,8 @@ struct ComposeView: View {
                 }
             }
             .padding()
+            // 入力欄と部品以外を押したら、キーボードを閉じる
+            .background(Color.clear.contentShape(Rectangle()).onTapGesture { typing = false })
             .navigationTitle(tr("メッセージ"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -109,20 +113,16 @@ struct ComposeView: View {
         return tag.isEmpty ? nil : "#\(tag)"
     }
 
-    @ViewBuilder private var field: some View {
-        if #available(iOS 16, *) {
-            TextField(tr("メッセージ（100文字まで）"), text: $text, axis: .vertical)
-                .lineLimit(4...8)
-        } else {
-            TextEditor(text: $text)
-                .accessibilityLabel(tr("メッセージ（100文字まで）"))
-                .frame(minHeight: 44, maxHeight: 120)
-                .overlay(alignment: .topLeading) {
-                    if text.isEmpty {
-                        Text(tr("メッセージ（100文字まで）")).foregroundStyle(.secondary).padding(.top, 8).padding(.leading, 5)
-                            .allowsHitTesting(false)
-                    }
+    /// 高さいっぱいに伸ばし、どこを押しても入力できるように、TextEditor を使う
+    private var field: some View {
+        TextEditor(text: $text)
+            .hidesEditorBackground()
+            .accessibilityLabel(tr("メッセージ（100文字まで）"))
+            .overlay(alignment: .topLeading) {
+                if text.isEmpty {
+                    Text(tr("メッセージ（100文字まで）")).foregroundStyle(.secondary).padding(.top, 8).padding(.leading, 5)
+                        .allowsHitTesting(false)
                 }
-        }
+            }
     }
 }
