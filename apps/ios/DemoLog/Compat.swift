@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // iOS 15 でも動くように、新しい機能を使い分ける
 
@@ -44,7 +45,41 @@ struct EmptyNotice: View {
     }
 }
 
+/// 引っ張って更新している途中で別のタブに移ると、戻ったときに、くるくるが止まったまま残ることがある
+private struct RefreshResetter: UIViewRepresentable {
+    final class Probe: UIView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard window != nil else { return }
+            // 一覧が画面に戻ってから探す
+            DispatchQueue.main.async { [weak self] in
+                guard let window = self?.window else { return }
+                Probe.reset(in: window)
+            }
+        }
+
+        private static func reset(in view: UIView) {
+            if let list = view as? UIScrollView, let control = list.refreshControl {
+                control.endRefreshing()
+                // 下にずれたままなら、先頭に戻す
+                let top = -list.adjustedContentInset.top
+                if list.contentOffset.y < top { list.contentOffset.y = top }
+            }
+            view.subviews.forEach(reset)
+        }
+    }
+
+    func makeUIView(context: Context) -> Probe { Probe() }
+
+    func updateUIView(_ view: Probe, context: Context) {}
+}
+
 extension View {
+    /// 別のタブから戻ったときに、残っている更新の表示を片付ける。`refreshable` を付けた一覧に使う
+    func resetsRefreshOnReturn() -> some View {
+        background(RefreshResetter())
+    }
+
     /// 半分の高さで開くシート。iOS 15 では全体で開く
     @ViewBuilder func halfSheet() -> some View {
         if #available(iOS 16, *) {

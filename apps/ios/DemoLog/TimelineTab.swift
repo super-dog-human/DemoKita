@@ -79,6 +79,7 @@ struct TimelineTab: View {
         }
         .listStyle(.plain)
         .refreshable { await model.updateTimeline(reset: true) }
+        .resetsRefreshOnReturn()
         .task { await model.updateTimeline() }
         .onAppear { model.timelineVisible = true }
         .onDisappear { model.timelineVisible = false }

@@ -31,6 +31,7 @@ struct RecordTab: View {
             // 何の画面かは見れば分かるので、大きな見出しは出さない
             .navigationBarHidden(true)
             .refreshable { await model.refresh() }
+            .resetsRefreshOnReturn()
         }
     }
 }
