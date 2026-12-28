@@ -1,6 +1,13 @@
 import DemoLogKit
 import Foundation
 
+/// 投稿画面の書きかけ。別のデモには持ち越さない
+struct MessageDraft {
+    var demoId: String
+    var text: String
+    var category: MessageCategory
+}
+
 @MainActor
 final class AppModel: ObservableObject {
     @Published var demos: [Demo] = []
@@ -35,6 +42,8 @@ final class AppModel: ObservableObject {
     /// 絞り込みを切り替えたときにすぐ出せるよう、絞り方ごとに読んだ分を残す
     private var timelineCache: [String: (entries: [TimelineEntry], next: String?, fetched: Date?)] = [:]
     /// タイムラインは、画面を開いている間だけ読む
+    /// 投稿画面の書きかけ。アプリを終了するまで持つ（端末には保存しない）
+    var draft: MessageDraft?
     var timelineVisible = false
     /// この時間内に読んでいれば、画面や絞り込みの切り替えでは読み直さない
     private let timelineFreshness: TimeInterval = 30
@@ -462,6 +471,7 @@ final class AppModel: ObservableObject {
         await perform {
             try await api.deleteAccount()
             UserDefaults.standard.removeObject(forKey: "hasBlocks")
+            draft = nil
             history = []
             refreshed = nil
             messagesLoaded = nil

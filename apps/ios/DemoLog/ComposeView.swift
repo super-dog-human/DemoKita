@@ -57,6 +57,9 @@ struct ComposeView: View {
                             sending = true
                             defer { sending = false }
                             if await model.post(text: text, category: category) {
+                                // 送れたら、下書きは残さない
+                                text = ""
+                                category = .info
                                 announce(tr("投稿しました"))
                                 dismiss()
                             }
@@ -64,6 +67,15 @@ struct ComposeView: View {
                     }
                     .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
+            }
+            // 閉じて開き直しても、書きかけが残るようにする
+            .onAppear {
+                guard let draft = model.draft, draft.demoId == model.current?.id else { return }
+                text = draft.text
+                category = draft.category
+            }
+            .onDisappear {
+                model.draft = model.current.map { MessageDraft(demoId: $0.id, text: text, category: category) }
             }
             // 画面が出きる前は、キーボードを出せない版がある
             .task {
@@ -79,11 +91,22 @@ struct ComposeView: View {
     /// iPod touch などの小さい画面では、キーボードの上に収まるように詰めて並べる
     private var compact: Bool { UIScreen.main.bounds.height < 600 }
 
+    /// 地図のピンと同じ色（情報は青、緊急は赤）にする。標準の切り替えは色を分けられないので、ボタンを並べる
     private var categoryPicker: some View {
-        Picker(tr("種類"), selection: $category) {
-            ForEach(MessageCategory.allCases, id: \.self) { Text($0.label) }
+        HStack(spacing: 8) {
+            ForEach(MessageCategory.allCases, id: \.self) { item in
+                let selected = category == item
+                Button { category = item } label: {
+                    Text(item.label)
+                        .font(.subheadline.weight(selected ? .bold : .regular))
+                        .foregroundColor(selected ? .white : item.color)
+                        .frame(maxWidth: .infinity, minHeight: compact ? 36 : 44)
+                        .background(Capsule().fill(selected ? item.color : item.color.opacity(0.12)))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
         }
-        .pickerStyle(.segmented)
     }
 
     /// 書いた内容を X の投稿画面に写す。投稿するかは X の側で決める。下書きは残す
