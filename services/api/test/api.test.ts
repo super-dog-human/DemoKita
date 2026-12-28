@@ -423,7 +423,7 @@ test("表示名を変えると、投稿済みのメッセージにも反映す�
   await b.checkIn();
   await a.request("POST", "/demos/demo1/messages", { location: a.location(), text: "カイロがあると嬉しい" });
   await a.request("PATCH", "/me", { displayName: "はなこ" });
-  assert.deepEqual((await a.request("GET", "/me")).body, { displayName: "はなこ" });
+  assert.deepEqual((await a.request("GET", "/me")).body, { displayName: "はなこ", hasBlocks: false });
   assert.equal((await b.request("GET", "/demos/demo1/messages")).body.messages[0].displayName, "はなこ");
 });
 
@@ -681,13 +681,17 @@ test("ブロックした投稿者のメッセージと名前は、自分にだ�
   await other.request("POST", "/demos/demo1/messages", { location: other.location(), text: "こんにちは" });
   const read = async (d: Device) => (await d.request("GET", "/demos/demo1/timeline")).body;
   const [message] = (await read(me)).messages;
+  const hasBlocks = async () => (await me.request("GET", "/me")).body.hasBlocks;
+  assert.equal(await hasBlocks(), false);
   assert.equal((await me.request("POST", "/blocks", { demoId: "demo1", messageId: message.id })).status, 204);
+  assert.equal(await hasBlocks(), true);
   assert.deepEqual((await read(me)).messages, []);
   assert.equal((await me.request("GET", "/demos/demo1/messages")).body.messages.length, 0);
   assert.ok((await read(me)).joins.every((j: any) => j.displayName === null));
   assert.equal((await read(other)).messages.length, 1, "相手には分からない");
   assert.equal((await me.request("DELETE", "/blocks")).status, 204);
   assert.equal((await read(me)).messages.length, 1);
+  assert.equal(await hasBlocks(), false);
 });
 
 test("禁止語と連絡先は、投稿にも表示名にも使えない", async () => {

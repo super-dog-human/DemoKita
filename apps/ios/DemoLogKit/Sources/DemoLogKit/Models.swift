@@ -151,6 +151,7 @@ public struct LikeState: Codable, Sendable {
 
 public struct Profile: Codable, Sendable {
     public var displayName: String?
+    public var hasBlocks: Bool
 }
 
 public enum MessageCategory: String, Codable, CaseIterable, Sendable {

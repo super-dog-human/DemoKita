@@ -440,9 +440,10 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [displayName]
+                required: [displayName, hasBlocks]
                 properties:
                   displayName: { type: [string, "null"] }
+                  hasBlocks: { type: boolean, description: 非表示にしている投稿者がいる }
         default: { $ref: "#/components/responses/Error" }
     patch:
       tags: [me]

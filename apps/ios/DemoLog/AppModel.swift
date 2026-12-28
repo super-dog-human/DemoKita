@@ -453,6 +453,8 @@ final class AppModel: ObservableObject {
     func profile() async -> Profile? {
         var profile: Profile?
         await perform { profile = try await api.profile() }
+        // 別の端末でブロックした分や、機種変更の前の分も、ここで分かる
+        if let profile { UserDefaults.standard.set(profile.hasBlocks, forKey: "hasBlocks") }
         return profile
     }
 

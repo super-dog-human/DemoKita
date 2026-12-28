@@ -9,8 +9,11 @@ const histories = (call: Call, account: string) =>
   call.ctx.store.query<History>(keys.device(account), { prefix: "HISTORY#" });
 
 export async function getProfile(call: Call) {
-  const { displayName } = await profileOf(call, accountId(call));
-  return ok({ displayName });
+  const account = accountId(call);
+  const { displayName } = await profileOf(call, account);
+  // 設定の「元に戻す」を出すかを決める。別の端末でブロックした分もあるので、サーバーから返す
+  const blocks = await call.ctx.store.query(keys.device(account), { prefix: "BLOCK#", limit: 1 });
+  return ok({ displayName, hasBlocks: blocks.length > 0 });
 }
 
 /** 指定した項目だけを変える */
