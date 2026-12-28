@@ -16,9 +16,9 @@ export function distanceMeters(a: Point, b: Point): number {
   return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(h));
 }
 
-/** 約 50m 四方のマスの中心に丸める。経度の幅は緯度の行ごとに決めるので、同じ点は常に同じマスになる */
-export function cellCenter(p: Point): Point {
-  const latStep = CELL_METERS / METERS_PER_DEGREE;
+/** 約 50m（または指定した大きさ）四方のマスの中心に丸める。経度の幅は緯度の行ごとに決めるので、同じ点は常に同じマスになる */
+export function cellCenter(p: Point, meters = CELL_METERS): Point {
+  const latStep = meters / METERS_PER_DEGREE;
   const latitude = (Math.floor(p.latitude / latStep) + 0.5) * latStep;
   const lngStep = latStep / Math.cos(rad(latitude));
   const longitude = (Math.floor(p.longitude / lngStep) + 0.5) * lngStep;
@@ -34,4 +34,24 @@ export function countCells(points: Point[]): { center: Point; count: number }[] 
     cells.set(key, cell);
   }
   return [...cells.values()];
+}
+
+/** 分布に出す最少の人数。1 人だけのマスは、その人の居場所が分かってしまう */
+const MIN_CELL_COUNT = 2;
+const GROUP_METERS = [CELL_METERS, 100, 200, 400];
+
+/**
+ * 2 人以上になるマスの大きさまで、順にまとめ直す。points は 50m のマスの中心。
+ * 1 人は 1 つの大きさでしか数えないので、大きさの違うマスを突き合わせても、ひとりの場所は割り出せない。
+ * size は画面側が、どこまで地図を引いたら出すかを決めるのに使う
+ */
+export function groupCells(points: Point[]): { center: Point; count: number; size: number }[] {
+  let rest = points;
+  return GROUP_METERS.flatMap((size) => {
+    const centerOf = (p: Point) => (size === CELL_METERS ? p : cellCenter(p, size));
+    const groups = countCells(rest.map(centerOf)).filter((c) => c.count >= MIN_CELL_COUNT);
+    const taken = new Set(groups.map((c) => `${c.center.latitude},${c.center.longitude}`));
+    rest = rest.filter((p) => !taken.has(`${centerOf(p).latitude},${centerOf(p).longitude}`));
+    return groups.map((c) => ({ ...c, size }));
+  });
 }

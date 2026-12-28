@@ -5,6 +5,7 @@ import { aggregate } from "../src/aggregator.ts";
 import { devVerifier } from "../src/attest/dev.ts";
 import type { DeviceRegistry } from "../src/attest/types.ts";
 import type { Context } from "../src/context.ts";
+import { cellCenter, groupCells } from "../src/geo.ts";
 import { saveDemo } from "../src/model.ts";
 import { authorOf, setRestricted } from "../src/moderation.ts";
 import { MemoryObjects } from "../src/objects.ts";
@@ -657,4 +658,14 @@ test("開始時刻を変えて登録し直しても、一覧に同じデモが 2
   const after = await listed();
   assert.equal(after.length, 1);
   assert.notEqual(after[0].startAt, demo.startAt);
+});
+
+test("1 人ずつの参加者は、2 人以上になる大きさまでまとめる", () => {
+  const origin = cellCenter(PLACE, 400);
+  const at = (north: number, east: number) => cellCenter({ latitude: origin.latitude + north / 111_195, longitude: origin.longitude + east / 90_000 });
+  // 同じマスの 2 人、近くのばらばらの 2 人、遠くの 1 人
+  const groups = groupCells([at(20, 20), at(20, 20), at(-30, -30), at(-90, -90), at(1500, 1500)]);
+  assert.deepEqual(groups.map((g) => g.count), [2, 2]);
+  assert.equal(groups[0].size, 50);
+  assert.ok(groups[1].size > 50);
 });

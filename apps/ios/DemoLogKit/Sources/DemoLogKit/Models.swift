@@ -76,6 +76,8 @@ public struct Participation: Codable, Identifiable, Hashable, Sendable {
 public struct Cell: Codable, Hashable, Sendable {
     public var center: Point
     public var count: Int
+    /// まとめたマスの一辺（m）。地図を引いたときだけ出す
+    public var size: Int?
 
     public init(center: Point, count: Int) {
         self.center = center

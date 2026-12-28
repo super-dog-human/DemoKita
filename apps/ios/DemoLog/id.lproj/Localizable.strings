@@ -13,7 +13,7 @@
 "主権者" = "Warga";
 "本名でなくてかまいません。後から設定で変えられます。" = "Tidak harus nama asli. Anda dapat mengubahnya nanti di Pengaturan.";
 "誰でも見られるもの（参加していない人にも）" = "Dapat dilihat siapa saja (termasuk yang tidak ikut)";
-"・地図上の人数の分布。参加中のあなたの位置は約50m単位で数え、そこに2人以上いるときだけ表示されます。" = "• Sebaran jumlah orang di peta. Selama Anda ikut, lokasi Anda dihitung dalam satuan sekitar 50 m, dan hanya ditampilkan jika ada dua orang atau lebih di sana.";
+"・地図上の人数の分布。参加中のあなたの位置は約50m単位で数え、2人以上いる場所だけを表示します。地図を引くと、最大約400mの範囲でまとめます。" = "• Sebaran jumlah orang di peta. Selama Anda ikut, lokasi Anda dihitung dalam satuan sekitar 50 m, dan hanya tempat dengan dua orang atau lebih yang ditampilkan. Saat peta diperkecil, area hingga sekitar 400 m digabungkan.";
 "同じデモの参加者が見られるもの" = "Dapat dilihat peserta demonstrasi yang sama";
 "デモの後に公開されるもの" = "Dipublikasikan setelah demonstrasi";
 "参加人数と、開始地点の周辺の分布の移り変わり。" = "Jumlah peserta dan perubahan sebaran di sekitar titik awal.";

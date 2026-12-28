@@ -1,6 +1,6 @@
 // Web 版。地図にデモとヒートマップを表示するだけで、メッセージは出さず、参加もできない
 import { basemapStyle } from "./basemap.js";
-import { radiusPixels, render } from "./heat.js";
+import { radiusPixels, render, shows } from "./heat.js";
 
 const $ = (id) => document.getElementById(id);
 const MINUTE = 60_000;
@@ -195,7 +195,8 @@ function createHeatLayer() {
     canvas.width = Math.ceil(width / 2);
     canvas.height = Math.ceil(height / 2);
     if (cells.length === 0 || width === 0 || height === 0) return;
-    const points = cells.map((c) => {
+    const visible = cells.filter((c) => shows(c.size, map.getZoom(), c.center.latitude));
+    const points = visible.map((c) => {
       const p = map.latLngToContainerPoint(latLng(c.center));
       return { x: p.x / 2, y: p.y / 2, count: c.count };
     });

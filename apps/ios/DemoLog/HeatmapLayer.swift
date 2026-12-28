@@ -6,7 +6,7 @@ import UIKit
 /// タイルは別のスレッドから求められるので、持つ値は作った後に変えない
 final class HeatmapLayer: GMSSyncTileLayer {
     /// 世界全体を 0〜1 にしたメルカトル座標と人数
-    private let points: [(x: Double, y: Double, count: Double)]
+    private let points: [(x: Double, y: Double, count: Double, size: Double)]
     /// この人数で赤になる
     private let peak: Double
 
@@ -23,7 +23,7 @@ final class HeatmapLayer: GMSSyncTileLayer {
             let sine = sin(cell.center.latitude * .pi / 180)
             return (x: (cell.center.longitude + 180) / 360,
                     y: 0.5 - log((1 + sine) / (1 - sine)) / (4 * .pi),
-                    count: Double(cell.count - 1))
+                    count: Double(cell.count - 1), size: Double(cell.size ?? 50))
         }
         // 人が少ないうちは、2 人が淡い青に見える程度にしておく
         peak = max(30, points.map(\.count).max() ?? 0)
@@ -44,7 +44,9 @@ final class HeatmapLayer: GMSSyncTileLayer {
         let floor = exp(-1.1 * 2.2 * 2.2)
         var density = [Double](repeating: 0, count: side * side)
         var empty = true
-        for point in points {
+        // まとめたマスは、画面上で小さく見えるまで地図を引いたときだけ出す
+        let metersPerPoint = metersAround / (tiles * 256)
+        for point in points where point.size <= 50 || point.size / metersPerPoint <= 32 {
             let cx = (point.x * tiles - Double(x)) * Double(side)
             let cy = (point.y * tiles - Double(y)) * Double(side)
             guard cx > -reach, cy > -reach, cx < Double(side) + reach, cy < Double(side) + reach else { continue }

@@ -1,7 +1,7 @@
 // 5 分ごとに実行する。開催中のデモの集計と認証ログの書き出し、終了後の確定を行う
 import { createHash } from "node:crypto";
 import type { Context } from "./context.ts";
-import { countCells, distanceMeters, type Point } from "./geo.ts";
+import { countCells, distanceMeters, groupCells, type Point } from "./geo.ts";
 import { type Demo, demosBetween, keys, MAX_DEMO_DAYS } from "./model.ts";
 import { DAY_MS, epochSeconds, jstDate, jstDayEnd, SLOT_MS, slotOf } from "./time.ts";
 
@@ -62,11 +62,10 @@ export async function exportLog(ctx: Context, demo: Demo): Promise<ExportCursor>
   return next;
 }
 
-const MIN_CELL_COUNT = 2;
-
 // 会場を離れた人の移動が追えないように、公開するのは範囲内だけ
-const withinRadius = <T extends { center: Point }>(demo: Demo, cells: T[]) =>
-  cells.filter((c) => distanceMeters(c.center, demo.startPoint) <= demo.radiusMeters);
+// まとめたマスは中心がずれるので、その大きさの分は外側まで認める
+const withinRadius = <T extends { center: Point; size?: number }>(demo: Demo, cells: T[]) =>
+  cells.filter((c) => distanceMeters(c.center, demo.startPoint) <= demo.radiusMeters + (c.size ?? 0) / 2);
 
 export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
   const pk = keys.demo(demo.id);
@@ -74,9 +73,8 @@ export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
     ctx.store.query(pk, { prefix: "PRESENCE#" }),
     ctx.store.query(pk, { prefix: "MEMBER#" }),
   ]);
-  const all = countCells(presence.map((p) => p.cell as Point));
-  // 1 人だけのマスは、その人の居場所が分かってしまうので、どこにも出さない
-  const cells = all.filter((c) => c.count >= MIN_CELL_COUNT);
+  const points = presence.map((p) => p.cell as Point);
+  const cells = groupCells(points);
   const generatedAt = slotOf(ctx.now());
   // 参加人数。確定して公開する人数と同じく、再登録の端末は除く
   const total = members.filter((m) => !m.reRegistered).length;
@@ -88,9 +86,9 @@ export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
     cells,
     expiresAt: epochSeconds(ctx.now() + DAY_MS),
   });
-  if (all.length > 0) {
+  if (points.length > 0) {
     // 滞在の人数は、分布に出さない 1 人のマスも含めて数える
-    const present = withinRadius(demo, all).reduce((sum, c) => sum + c.count, 0);
+    const present = withinRadius(demo, countCells(points)).reduce((sum, c) => sum + c.count, 0);
     await ctx.heatmap.put(`snapshots/${demo.id}/${generatedAt}.json`, JSON.stringify({ time: generatedAt, present, cells }));
   }
 }

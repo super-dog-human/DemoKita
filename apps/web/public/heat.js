@@ -30,6 +30,12 @@ export function radiusPixels(zoom, latitude) {
   return Math.min(Math.max(RADIUS_METERS / metersPerPixel, min), MAX_PIXELS);
 }
 
+/** まとめたマス（size m）は、画面上で小さく見えるまで地図を引いたときだけ出す */
+export function shows(size, zoom, latitude) {
+  const metersPerPixel = (40_075_017 * Math.cos((latitude * Math.PI) / 180)) / (256 * 2 ** zoom);
+  return !size || size <= 50 || size / metersPerPixel <= 32;
+}
+
 /** points は {x, y, count}（画素）。RGBA の画素の並びを返す */
 export function render(points, width, height, radius, peak) {
   const density = new Float32Array(width * height);
