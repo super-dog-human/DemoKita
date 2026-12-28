@@ -169,30 +169,36 @@ struct GoogleMap: UIViewRepresentable {
             ))
         }
 
-        /// 押した位置の近くにあるメッセージを集める。重なったピンはずらさず、まとめて渡して選んでもらう
-        private func tapped(_ coordinate: CLLocationCoordinate2D, on map: GMSMapView) {
-            let point = map.projection.point(for: coordinate)
+        /// 吹き出しの中ほどの、画面上の位置
+        private func bubble(_ message: Message, on map: GMSMapView) -> CGPoint {
+            let p = map.projection.point(for: message.position.coordinate)
+            let shift = GoogleMap.shift(for: message, demos: parent.demos)
+            return CGPoint(x: p.x + PinImage.messageCenter.x + shift.x, y: p.y + PinImage.messageCenter.y + shift.y)
+        }
+
+        /// 押した位置の近くにあるメッセージを集める。重なったピンはまとめて渡して選んでもらう
+        private func tapped(_ point: CGPoint, on map: GMSMapView) {
             let messages = parent.messages.filter {
-                let p = map.projection.point(for: $0.position.coordinate)
-                let shift = GoogleMap.shift(for: $0, demos: parent.demos)
-                return hypot(p.x + PinImage.messageCenter.x + shift.x - point.x, p.y + PinImage.messageCenter.y + shift.y - point.y) < 22
+                let p = bubble($0, on: map)
+                return hypot(p.x - point.x, p.y - point.y) < 22
             }
             if !messages.isEmpty { parent.onMessages(messages) }
         }
 
         func mapView(_ mapView: GMSMapView, didTapMyLocation location: CLLocationCoordinate2D) {
-            tapped(location, on: mapView)
+            tapped(mapView.projection.point(for: location), on: mapView)
         }
 
         func mapView(_ mapView: GMSMapView, didTapAt coordinate: CLLocationCoordinate2D) {
-            tapped(coordinate, on: mapView)
+            tapped(mapView.projection.point(for: coordinate), on: mapView)
         }
 
         func mapView(_ mapView: GMSMapView, didTap marker: GMSMarker) -> Bool {
             if let demo = parent.demos.first(where: { $0.id == marker.userData as? String }) {
                 parent.onDemo(demo)
-            } else {
-                tapped(marker.position, on: mapView)
+            } else if let message = parent.messages.first(where: { $0.id == marker.userData as? String }) {
+                // ピンが押されたときは、その吹き出しの位置で集める（ずらしたピンは、投稿の位置と離れている）
+                tapped(bubble(message, on: mapView), on: mapView)
             }
             // 吹き出しは出さず、詳細の画面を開く
             return true
