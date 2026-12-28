@@ -135,6 +135,8 @@ final class AppModel: ObservableObject {
     }
 
     func refresh() async {
+        // 続けて引っ張っても、30 秒以内は通信しない。日付が変わった直後は読み直す
+        if let refreshed, -refreshed.timeIntervalSinceNow < 30, Calendar.current.isDateInToday(refreshed) { return }
         await perform {
             let calendar = Calendar.current
             let format = Date.ISO8601FormatStyle(timeZone: TimeZone(identifier: "Asia/Tokyo")!).year().month().day()
@@ -218,7 +220,8 @@ final class AppModel: ObservableObject {
             clearTimeline()
             timelineDemoID = demo.id
         }
-        if !reset, let fetched = timelineFetched, -fetched.timeIntervalSinceNow < timelineFreshness { return }
+        // 引っ張って更新した場合も、読んだばかりなら通信しない
+        if let fetched = timelineFetched, -fetched.timeIntervalSinceNow < timelineFreshness { return }
         let only = timelineOnly
         await perform {
             let page = try await api.timeline(demoId: demo.id, only: only)
