@@ -42,6 +42,9 @@ struct SettingsView: View {
                         Task { unblocked = await model.unblockAll() }
                     }
                     .disabled(unblocked)
+                }
+                // 元に戻せないので、見出しを付けずに、他の項目から離して置く
+                Section {
                     Button(tr("データを削除する"), role: .destructive) { confirmingDelete = true }
                 }
             }
