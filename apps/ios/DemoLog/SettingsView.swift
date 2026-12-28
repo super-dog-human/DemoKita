@@ -56,6 +56,13 @@ struct SettingsView: View {
                         }
                         .disabled(unblocked)
                     }
+                    HStack {
+                        Text(tr("バージョン"))
+                        Spacer()
+                        Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
+                            .foregroundColor(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
                 // 元に戻せないので、見出しを付けずに、他の項目から離して置く
                 Section {
