@@ -8,10 +8,13 @@ import { DAY_MS, epochSeconds, jstDate, jstDayEnd, slotOf } from "./time.ts";
 /** 開始地点からのずれ（度）。2 人以上のマスができるように、数か所に固める */
 const SPOTS = [[0, 0], [0.0006, 0.0004], [-0.0005, 0.0007], [0.0003, -0.0008], [-0.0009, -0.0003], [0.0011, -0.0002]];
 const PEOPLE = 24;
+/** 開始地点からのずれ（度）。地図でピンが分かれるように離す。重なった例として、最後の 2 件だけ同じ場所にする */
 const MESSAGES = [
-  { category: "info", text: "Sample: The north exit is crowded. 北口は混み合っています。" },
-  { category: "urgent", text: "Sample: Water is available near the park. 公園の近くに給水所があります。" },
-  { category: "info", text: "Sample: The speeches have started. スピーチが始まりました。" },
+  { category: "info", spot: [0.0018, -0.0018], text: "Sample: The north exit is crowded. 北口は混み合っています。" },
+  { category: "urgent", spot: [0.0005, 0.0027], text: "Sample: Someone feels sick. Is there a nurse? 体調の悪い方がいます。看護のできる方はいませんか。" },
+  { category: "info", spot: [-0.0022, -0.0012], text: "Sample: You can get through on the south sidewalk. 南側の歩道は通れます。" },
+  { category: "info", spot: [-0.0012, 0.0022], text: "Sample: Water is available near the park. 公園の近くに給水所があります。" },
+  { category: "info", spot: [-0.0012, 0.0022], text: "Sample: The speeches have started. スピーチが始まりました。" },
 ];
 const MESSAGE_SECONDS = 60 * 60;
 
@@ -37,20 +40,22 @@ export async function seedReview(ctx: Context, demo: Demo): Promise<void> {
       expiresAt: epochSeconds(end),
     });
   }
-  // 地図のピンは 60 分で消え、タイムラインには参加した後の分だけが出るので、集計のたびに 1 件ずつ足す
-  const turn = Math.floor(now / (5 * 60 * 1000)) % MESSAGES.length;
-  const id = `${now}-sample`;
-  await ctx.store.put({
-    pk,
-    sk: `MSG#${id}`,
-    id,
-    ...MESSAGES[turn],
-    restricted: false,
-    accountId: `sample${turn}`,
-    participantId: `sample${turn}`,
-    displayName: null,
-    postedAt: slotOf(now),
-    position: near(turn + 1),
-    expiresAt: epochSeconds(now) + MESSAGE_SECONDS,
-  });
+  // 地図のピンは投稿から 60 分で消えるので、同じ投稿を新しい時刻で書き直し続ける（件数は増えない）
+  for (const [i, { category, spot: [north, east], text }] of MESSAGES.entries()) {
+    const id = `${Date.parse(demo.startAt) + i}-sample`;
+    await ctx.store.put({
+      pk,
+      sk: `MSG#${id}`,
+      id,
+      category,
+      text,
+      restricted: false,
+      accountId: `sample${i}`,
+      participantId: `sample${i}`,
+      displayName: null,
+      postedAt: slotOf(now - (MESSAGES.length - 1 - i) * 10 * 60 * 1000),
+      position: { latitude: demo.startPoint.latitude + north!, longitude: demo.startPoint.longitude + east! },
+      expiresAt: epochSeconds(now) + MESSAGE_SECONDS,
+    });
+  }
 }

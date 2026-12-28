@@ -729,6 +729,12 @@ test("審査用のデモは指定した版にだけ出し、見本を入れて�
   assert.ok(heatmap.cells.some((c: any) => c.count >= 2));
   assert.equal((await me.request("GET", "/public/demos/review/heatmap")).status, 404);
   assert.deepEqual(await s.ctx.logs.list("logs/review/"), []);
+  // 見本の投稿は、集計を重ねても増えない。重なるのは 1 か所の 2 件だけ
+  s.clock.now += 5 * 60_000;
+  await aggregate(s.ctx);
+  const posts = await s.ctx.store.query("DEMO#review", { prefix: "MSG#" });
+  assert.equal(posts.length, 5);
+  assert.equal(new Set(posts.map((m) => JSON.stringify(m.position))).size, 4);
 });
 
 test("別のデモに参加すると、前のデモの参加は終わり、人数は変わらない", async () => {
