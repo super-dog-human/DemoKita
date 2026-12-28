@@ -60,7 +60,7 @@ struct SettingsView: View {
                 loaded = true
             }
             .confirmationDialog(tr("参加履歴と投稿が削除され、元に戻せません。人数の記録は匿名で残ります。"), isPresented: $confirmingDelete, titleVisibility: .visible) {
-                Button(tr("データを削除する"), role: .destructive) {
+                Button(tr("削除を実行する"), role: .destructive) {
                     // 削除した後に、入力中の名前を保存しない
                     name = ""
                     savedName = ""
