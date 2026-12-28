@@ -421,7 +421,7 @@ final class AppModel: ObservableObject {
         guard let demoId = message.demoId else { return false }
         let done = await perform { try await api.block(demoId: demoId, messageId: message.id) }
         if done {
-            // 設定の「元に戻す」を押せるようにする
+            // 設定に「元に戻す」を出す
             UserDefaults.standard.set(true, forKey: "hasBlocks")
             await reloadMessages()
         }
