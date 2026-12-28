@@ -240,7 +240,7 @@ API とデータの形を、最初から iOS 専用にしないようにしま�
 
 | 最初に入れるもの | 内容 |
 | --- | --- |
-| API 定義 | `api/openapi.yaml` を正とし、各クライアントの型を生成する。パスは `/v1` で始める |
+| API 定義 | `api/openapi.yaml` を正とする。各クライアントの型は、これに合わせて手で書く。パスは `/v1` で始める |
 | platform と認証方式 | 端末登録とログに `ios` / `android`、`appattest` / `playintegrity` を持たせる |
 | 中立な項目名 | 偽装フラグは `simulated`、`externalAccessory` のように OS の API 名を使わない |
 | サーバー側の定義 | グリッドの計算、判定の条件はサーバーに置き、アプリは表示に専念する |
