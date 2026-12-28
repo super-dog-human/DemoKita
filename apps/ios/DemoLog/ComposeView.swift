@@ -24,7 +24,10 @@ struct ComposeView: View {
                     }
                 // 入力欄が伸びても下の部品が動かないように、下に寄せる
                 Spacer(minLength: 0)
-                Text(tr("今いる場所にメッセージを投稿できます。"))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(tr("今いる場所にメッセージを投稿できます。"))
+                    Text(tr("地図には1時間表示します。タイムラインには当日中残ります。"))
+                }
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
