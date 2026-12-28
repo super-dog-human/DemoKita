@@ -21,12 +21,12 @@ final class HeatmapLayer: GMSSyncTileLayer {
 
     init(cells: [Cell], screenScale: Double) {
         self.screenScale = screenScale
-        // 分布に出るのは 2 人から。2 人を淡い青にするため、1 人分を引いて色を決める
-        points = cells.filter { $0.count > 1 }.map { cell in
+        // 2 人を淡い青にするため、1 人分を引いて色を決める。1 人なのは自分の点だけで（サーバーは返さない）、同じ淡い青にする
+        points = cells.map { cell in
             let sine = sin(cell.center.latitude * .pi / 180)
             return (x: (cell.center.longitude + 180) / 360,
                     y: 0.5 - log((1 + sine) / (1 - sine)) / (4 * .pi),
-                    count: Double(cell.count - 1), size: Double(cell.size ?? 50))
+                    count: Double(max(cell.count - 1, 1)), size: Double(cell.size ?? 50))
         }
         // 人が少ないうちは、2 人が淡い青に見える程度にしておく
         peak = max(30, points.map(\.count).max() ?? 0)

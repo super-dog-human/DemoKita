@@ -167,3 +167,17 @@ public enum ReportReason: String, CaseIterable, Sendable {
         }
     }
 }
+
+extension [Cell] {
+    /// 自分のいるマスが分布になければ、自分の 1 点を足す
+    public func including(_ point: Point) -> [Cell] {
+        // サーバーは約 50m のマスの中心を返すので、同じマスなら中心から 40m 以内にいる。
+        // まとめたマスは拡大すると消えるので、含まれているとは扱わない
+        let covered = contains { cell in
+            let north = (cell.center.latitude - point.latitude) * 111_320
+            let east = (cell.center.longitude - point.longitude) * 111_320 * cos(point.latitude * .pi / 180)
+            return (cell.size ?? 50) <= 50 && hypot(north, east) <= 40
+        }
+        return covered ? self : self + [Cell(center: point, count: 1)]
+    }
+}
