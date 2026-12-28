@@ -15,7 +15,6 @@ export interface Request {
 export interface Response {
   status: number;
   body?: unknown;
-  headers?: Record<string, string>;
 }
 
 export interface Call extends Request {

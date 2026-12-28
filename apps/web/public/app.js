@@ -1,6 +1,6 @@
 // Web 版。地図にデモとヒートマップを表示するだけで、メッセージは出さず、参加もできない
 import { basemapStyle } from "./basemap.js";
-import { radiusPixels, render } from "./heat.js";
+import { groupRadiusPixels, radiusPixels, render, shows } from "./heat.js";
 
 const $ = (id) => document.getElementById(id);
 const MINUTE = 60_000;
@@ -10,11 +10,10 @@ const LAST_MINUTE = 24 * 60 - 5;
 
 const dayFormat = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" });
 const timeFormat = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" });
-/** 見られるのは、開催日が終わったデモだけ（日本時間で昨日まで） */
-const yesterday = () => dayFormat.format(Date.now() - 24 * 60 * MINUTE);
+const today = () => dayFormat.format(Date.now());
 
-/** minutes は選んだ日の 0 時（日本時間）からの分 */
-const state = { date: yesterday(), demos: [], minutes: 0, playing: undefined, loading: 0, selected: undefined, wanted: undefined };
+/** minutes は選んだ日の 0 時（日本時間）からの分。following の間は、最新の時刻を追いかける */
+const state = { date: today(), demos: [], minutes: 0, following: true, playing: undefined, loading: 0, selected: undefined, wanted: undefined };
 let config, map, heat;
 const markers = [];
 
@@ -46,9 +45,9 @@ function syncUrl() {
 function readUrl() {
   const params = new URLSearchParams(location.search);
   const date = params.get("date") ?? "";
-  // ない日付や、今日以降は昨日にする
+  // ない日付や、明日以降は今日にする
   const time = Date.parse(`${date}T00:00:00+09:00`);
-  if (!Number.isNaN(time) && dayFormat.format(time) === date && date <= yesterday()) state.date = date;
+  if (!Number.isNaN(time) && dayFormat.format(time) === date && date <= today()) state.date = date;
   state.wanted = params.get("demo") ?? undefined;
 }
 
@@ -99,7 +98,12 @@ async function load() {
     const { demos } = await api(`/public/demos?from=${date}&to=${date}`);
     // 読んでいる間に日付を変えたら捨てる
     if (request !== state.loading) return;
-    state.demos = demos.map((demo) => ({ ...demo, frames: [] }));
+    // 読み直す間も、前の分布は出したままにする
+    const previous = new Map(state.demos.map((d) => [d.id, d]));
+    state.demos = demos.map((demo) => {
+      const { frames = [], total, live } = previous.get(demo.id) ?? {};
+      return { ...demo, frames, total, live };
+    });
     notice(undefined);
     drawList();
     // URL で指定されたデモがこの日にあれば選ぶ
@@ -107,7 +111,8 @@ async function load() {
     state.wanted = undefined;
     if (wanted) return select(wanted);
     syncUrl();
-    draw();
+    refresh();
+    loadFrames();
   } catch (error) {
     if (request !== state.loading) return;
     if (config.needsKey && error.status === 404) $("key").showModal();
@@ -124,13 +129,14 @@ async function loadFrames() {
   const heatmap = await optional(api(`${demoPath(demo)}/heatmap`)).catch(() => null);
   if (heatmap === null) return notice("分布を読み込めませんでした。しばらくしてから開き直してください。");
   demo.frames = heatmap?.frames ?? [];
+  demo.live = Boolean(heatmap?.live);
   demo.total = heatmap?.total ?? demo.total;
   // 古い日の確定版に人数がないときは、確定した人数を読む
   if (demo.total === undefined) {
     const count = await optional(api(`${demoPath(demo)}/count`)).catch(() => undefined);
     demo.total = count?.total;
   }
-  draw();
+  refresh();
 }
 
 // MARK: 時刻
@@ -140,6 +146,28 @@ const dayStart = () => Date.parse(`${state.date}T00:00:00+09:00`);
 const selectedTime = () => dayStart() + state.minutes * MINUTE;
 const minutesOf = (time) => Math.min(Math.max(Math.floor((time - dayStart()) / (5 * MINUTE)) * 5, 0), LAST_MINUTE);
 
+/** スライダーで進める先の端。今日は現在まで（先の時刻には分布がない） */
+const maxMinutes = () => (state.date === today() ? minutesOf(Date.now()) : LAST_MINUTE);
+
+/** 選んだデモを見られる時刻の範囲（分）。0 時からで、今日は現在まで。デモを選んでいないときはない */
+function range() {
+  return selectedDemo() ? { min: 0, max: maxMinutes() } : undefined;
+}
+
+/** 今日なら現在まで、過ぎた日なら分布のある最後の時刻 */
+function latestMinutes({ min, max }) {
+  if (state.date === today()) return max;
+  const times = selectedDemo().frames.map((f) => minutesOf(Date.parse(f.time))).filter((m) => m >= min && m <= max);
+  return times.length === 0 ? min : Math.max(...times);
+}
+
+function refresh() {
+  const limit = range();
+  if (limit && state.following) state.minutes = latestMinutes(limit);
+  if (limit) state.minutes = Math.min(Math.max(state.minutes, limit.min), limit.max);
+  draw();
+}
+
 function stop() {
   clearInterval(state.playing);
   state.playing = undefined;
@@ -148,13 +176,16 @@ function stop() {
 
 function play() {
   if (state.playing) return stop();
-  if (!selectedDemo()) return;
+  const limit = range();
+  if (!limit) return;
+  state.following = false;
   // 終わりまで来ていたら、最初から
-  if (state.minutes >= LAST_MINUTE) state.minutes = 0;
+  if (state.minutes >= limit.max) state.minutes = limit.min;
   $("play").textContent = "停止";
   draw();
   state.playing = setInterval(() => {
-    if (!selectedDemo() || state.minutes >= LAST_MINUTE) return stop();
+    const now = range();
+    if (!now || state.minutes >= now.max) return stop();
     state.minutes += 5;
     draw();
   }, 250);
@@ -164,13 +195,19 @@ function play() {
 
 const latLng = (p) => [p.latitude, p.longitude];
 
-function cellsAt(demo, time) {
+function frameAt(demo, time) {
   let latest;
   for (const frame of demo.frames) {
     const at = Date.parse(frame.time);
     if (at <= time && time - at < FRAME_MS && !(latest && Date.parse(latest.time) > at)) latest = frame;
   }
-  return latest?.cells ?? [];
+  return latest;
+}
+
+/** 開催中の分布は、アプリと同じく 2 人を淡い青にするため、1 人分を引いて描く */
+function cellsAt(demo, time) {
+  const cells = frameAt(demo, time)?.cells ?? [];
+  return demo.live ? cells.map((c) => ({ ...c, count: c.count - 1 })) : cells;
 }
 
 const demoIcon = () => L.divIcon({
@@ -193,9 +230,11 @@ function createHeatLayer() {
     canvas.width = Math.ceil(width / 2);
     canvas.height = Math.ceil(height / 2);
     if (cells.length === 0 || width === 0 || height === 0) return;
-    const points = cells.map((c) => {
+    const visible = cells.filter((c) => shows(c.size, map.getZoom(), c.center.latitude));
+    const points = visible.map((c) => {
       const p = map.latLngToContainerPoint(latLng(c.center));
-      return { x: p.x / 2, y: p.y / 2, count: c.count };
+      const radius = c.size > 50 ? groupRadiusPixels(c.size, map.getZoom(), c.center.latitude) / 2 : undefined;
+      return { x: p.x / 2, y: p.y / 2, count: c.count, radius };
     });
     const radius = radiusPixels(map.getZoom(), cells[0].center.latitude) / 2;
     const peak = cells.reduce((max, c) => Math.max(max, c.count), 0);
@@ -218,7 +257,9 @@ function drawCounts(time) {
   $("counts").hidden = !demo;
   if (!demo) return;
   const people = (n) => `${n.toLocaleString("ja-JP")}人`;
-  const present = cellsAt(demo, time).reduce((sum, c) => sum + c.count, 0);
+  const frame = frameAt(demo, time);
+  // 開催中の分布には 1 人のマスがないので、人数は集計した値を使う
+  const present = frame?.present ?? (frame?.cells ?? []).reduce((sum, c) => sum + c.count, 0);
   $("counts-title").textContent = demo.title;
   $("present").textContent = people(present);
   $("total").textContent = demo.total === undefined ? "集計中" : people(demo.total);
@@ -276,19 +317,23 @@ function drawList() {
 const period = (demo) => `${timeFormat.format(Date.parse(demo.startAt))}〜${timeFormat.format(Date.parse(demo.endAt))}`;
 
 function draw() {
-  $("next-day").disabled = state.date >= yesterday();
+  const limit = range();
+  $("next-day").disabled = state.date >= today();
   const slider = $("slider");
   const demo = selectedDemo();
   // 時刻の操作は、デモを選ぶまで出さない
   $("timebar").hidden = !demo;
   // 狭い画面では、デモを選んだら見出しと説明を隠す
   document.body.classList.toggle("has-demo", Boolean(demo));
-  slider.value = state.minutes;
+  if (limit) {
+    // 目盛りは今日も 24 時間分で、現在より先には進めない
+    slider.value = state.minutes;
+  }
   const time = selectedTime();
   $("time").textContent = timeFormat.format(time);
   drawPins();
   drawCounts(time);
-  heat.show(demo ? cellsAt(demo, time) : []);
+  heat.show(limit ? cellsAt(demo, time) : []);
 }
 
 function createMap() {
@@ -309,6 +354,7 @@ async function select(demo) {
   state.selected = demo.id;
   syncUrl();
   // 最初はスライダーの左端（0 時）を指す
+  state.following = false;
   state.minutes = 0;
   const item = (label, value) => (value ? [element("dt", { textContent: label }), element("dd", { textContent: value })] : []);
   // 個別のページがわからないデモは、アプリと同じくカレンダーの最初のページへ
@@ -323,7 +369,7 @@ async function select(demo) {
   showList(false);
   // 狭い画面では、分布が隠れないように欄を畳む
   if (narrow()) fold(true);
-  draw();
+  refresh();
   // 選んだデモを、欄に隠れていない部分の中央にして拡大する。
   // 狭い画面では上のカードも地図を覆うので、時刻の操作を出したあとで高さを測る
   const [right, bottom] = covered();
@@ -372,21 +418,21 @@ $("date").addEventListener("change", (event) => {
   if (!event.target.value) return;
   // 日付を変えたら、選択を外して最初の表示に戻す
   closePanel();
-  // 今日以降は選べない（手で打ち込んだ場合は昨日にする）
-  if (event.target.value > yesterday()) event.target.value = yesterday();
-  Object.assign(state, { date: event.target.value, demos: [] });
+  // 明日以降は選べない（手で打ち込んだ場合は今日にする）
+  if (event.target.value > today()) event.target.value = today();
+  Object.assign(state, { date: event.target.value, demos: [], following: true });
   syncUrl();
   drawList();
-  draw();
+  refresh();
   showJapan();
   load();
 });
 /** 欄のどこを押しても、カレンダーが開くようにする */
 $("date").addEventListener("click", () => $("date").showPicker?.());
-/** 前後の日へ移る。今日には進めない */
+/** 前後の日へ移る。明日には進めない */
 function moveDay(days) {
   const date = dayFormat.format(dayStart() + days * 24 * 60 * MINUTE);
-  if (date > yesterday()) return;
+  if (date > today()) return;
   $("date").value = date;
   $("date").dispatchEvent(new Event("change"));
 }
@@ -394,10 +440,19 @@ $("prev-day").addEventListener("click", () => moveDay(-1));
 $("next-day").addEventListener("click", () => moveDay(1));
 $("slider").addEventListener("input", (event) => {
   stop();
-  state.minutes = Number(event.target.value);
+  state.following = false;
+  const limit = range();
+  if (!limit) return;
+  state.minutes = Math.min(Number(event.target.value), limit.max);
   draw();
 });
 $("play").addEventListener("click", play);
+$("latest").addEventListener("click", () => {
+  stop();
+  state.following = true;
+  refresh();
+  load();
+});
 $("back").addEventListener("click", closePanel);
 $("share").addEventListener("click", share);
 $("fold").addEventListener("click", () => fold(!$("panel").classList.contains("folded")));
@@ -411,8 +466,13 @@ $("key-form").addEventListener("submit", (event) => {
 config = await (await fetch("/config.json")).json();
 readUrl();
 $("date").value = state.date;
-$("date").max = yesterday();
+$("date").max = today();
 arrange();
 matchMedia("(max-width: 720px)").addEventListener("change", arrange);
 createMap();
 await load();
+// 開いたままでも、今日の分は新しくする。分布は 5 分ごとにしか変わらない
+setInterval(() => {
+  $("date").max = today();
+  if (state.date === today() && !document.hidden && !state.playing) load();
+}, 5 * MINUTE);

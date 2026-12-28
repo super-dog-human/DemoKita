@@ -628,30 +628,27 @@ test("いいねは参加中の人が 1 回だけでき、件数だけが見え�
   assert.deepEqual(await seen(a), [0, false]);
 });
 
-test("Web 版は認証なしで、開催日が終わったデモだけを読める", async () => {
+test("Web 版は認証なしで読める。開催中は 1 人だけのマスを出さず、終われば出す", async () => {
   const s = setup();
   await seed(s);
-  assert.equal((await call(s, "GET", "/public/demos/demo1/heatmap")).status, 404);
+  const heat = () => call(s, "GET", "/public/demos/demo1/heatmap");
+  assert.equal((await heat()).status, 404);
   const a = await member(s);
   await a.checkIn();
   await a.request("POST", "/demos/demo1/ping", { location: a.location() });
   await aggregate(s.ctx);
-  const listed = async () => (await call(s, "GET", "/public/demos?from=2027-03-07&to=2027-03-07")).body.demos.length;
-  assert.equal(await listed(), 0, "開催日のうちは一覧にも出さない");
-  assert.equal((await call(s, "GET", "/public/demos/demo1/heatmap")).status, 404, "開催日のうちは分布を返さない");
+  const live = (await heat()).body;
+  assert.deepEqual([live.live, live.total, live.frames.length, live.frames[0].present, live.frames[0].cells], [true, 1, 1, 1, []]);
   s.clock.now = NOON + 86_400_000;
   await aggregate(s.ctx);
-  assert.equal(await listed(), 1);
-  const heatmap = await call(s, "GET", "/public/demos/demo1/heatmap");
-  assert.equal(heatmap.status, 200);
-  assert.equal(heatmap.body.frames.length, 1);
-  assert.equal(heatmap.body.total, 1);
+  const done = (await heat()).body;
+  assert.equal(done.live, undefined);
+  assert.deepEqual(done.frames[0].cells.map((c: any) => c.count), [1]);
 });
 
 test("開始時刻を変えて登録し直しても、一覧に同じデモが 2 件出ない", async () => {
   const s = setup();
   await seed(s);
-  s.clock.now = NOON + 86_400_000;
   const listed = async () => (await call(s, "GET", "/public/demos?from=2027-03-07&to=2027-03-07")).body.demos;
   const [demo] = await listed();
   await saveDemo(s.ctx.store, { ...demo, startAt: new Date("2027-03-07T10:00:00+09:00").toISOString() });

@@ -63,8 +63,9 @@ export async function exportLog(ctx: Context, demo: Demo): Promise<ExportCursor>
 }
 
 // 会場を離れた人の移動が追えないように、公開するのは範囲内だけ
-const withinRadius = <T extends { center: Point }>(demo: Demo, cells: T[]) =>
-  cells.filter((c) => distanceMeters(c.center, demo.startPoint) <= demo.radiusMeters);
+// まとめたマスは中心がずれるので、その大きさの分は外側まで認める
+const withinRadius = <T extends { center: Point; size?: number }>(demo: Demo, cells: T[]) =>
+  cells.filter((c) => distanceMeters(c.center, demo.startPoint) <= demo.radiusMeters + ((c.size ?? 50) > 50 ? c.size! / 2 : 0));
 
 export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
   const pk = keys.demo(demo.id);
@@ -87,7 +88,15 @@ export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
   });
   if (points.length > 0) {
     // 翌日以降に公開する分は、1 人のマスも含めた 50m のまま残す
-    await ctx.heatmap.put(`snapshots/${demo.id}/${generatedAt}.json`, JSON.stringify({ time: generatedAt, cells: countCells(points) }));
+    const all = countCells(points);
+    await ctx.heatmap.put(`snapshots/${demo.id}/${generatedAt}.json`, JSON.stringify({ time: generatedAt, cells: all }));
+    // Web 版が開催中の移り変わりを 1 回で読めるように、書き足していく。こちらは 1 人だけのマスを出さない。
+    // 滞在の人数は、出さない 1 人の分も含めて数える
+    const saved = await ctx.heatmap.get(`live/${demo.id}.json`);
+    const frames: { time: string }[] = saved ? JSON.parse(saved).frames : [];
+    const present = withinRadius(demo, all).reduce((sum, c) => sum + c.count, 0);
+    const frame = { time: generatedAt, present, cells: withinRadius(demo, cells) };
+    await ctx.heatmap.put(`live/${demo.id}.json`, JSON.stringify({ total, frames: [...frames.filter((f) => f.time !== generatedAt), frame] }));
   }
 }
 

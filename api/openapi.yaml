@@ -469,7 +469,7 @@ paths:
     get:
       tags: [public]
       operationId: listPublicDemos
-      summary: Web 向けのデモ一覧。開催日が終わったデモだけを返す
+      summary: Web 向けのデモ一覧
       security: []
       parameters:
         - $ref: "#/components/parameters/From"
@@ -509,7 +509,7 @@ paths:
     get:
       tags: [public]
       operationId: getPublicHeatmap
-      summary: ヒートマップの時系列（frames）と参加人数（total）。開催日が終わって確定するまでは 404
+      summary: ヒートマップの時系列（frames）と参加人数（total）。開催中は5分ごとに増え（live が true。1 人だけのマスは含めず、近くの 1 人どうしは 200m のマスにまとめる）、翌日のバッチで 1 人のマスも含めて確定する。まだ何もなければ 404
       description: 開始地点から 500m 以内のマスだけを含める。
       security: []
       responses:

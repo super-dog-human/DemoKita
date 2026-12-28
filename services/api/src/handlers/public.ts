@@ -1,16 +1,14 @@
-// Web 版に公開するのは、開催日が終わったデモだけ。内容はもう変わらないので、ブラウザに使い回してもらう
+// Web 版が認証なしで読むもの
 import { ApiError } from "../errors.ts";
 import { type Call, ok } from "../http.ts";
-import { jstDate } from "../time.ts";
+import { keys } from "../model.ts";
 import { listDemos } from "./demos.ts";
-import { type Demo, keys } from "../model.ts";
 
+/** ブラウザと途中のキャッシュに使い回してもらう */
 const cached = (body: unknown, seconds: number) => ({ ...ok(body), headers: { "cache-control": `public, max-age=${seconds}` } });
 
 export async function publicDemos(call: Call) {
-  const { demos } = (await listDemos(call)).body as { demos: Demo[] };
-  const today = jstDate(call.ctx.now());
-  return cached({ demos: demos.filter((d) => jstDate(Date.parse(d.endAt)) < today) }, 300);
+  return cached((await listDemos(call)).body, 300);
 }
 
 export async function publicCount({ ctx, params }: Call) {
@@ -21,8 +19,11 @@ export async function publicCount({ ctx, params }: Call) {
 }
 
 export async function publicHeatmap({ ctx, params }: Call) {
-  // 確定版は開催日が終わってから作られるので、開催中の分は返らない（Firestore も読まない）
+  // 確定した後は確定版（もう変わらない）、開催中は集計のたびに書き足している分（どちらも半径内のマスだけ）
   const timeline = await ctx.heatmap.get(`timelines/${params.demoId}.json`);
-  if (!timeline) throw new ApiError("not_found", "no data yet");
-  return cached(JSON.parse(timeline), 3600);
+  if (timeline) return cached(JSON.parse(timeline), 3600);
+  const live = await ctx.heatmap.get(`live/${params.demoId}.json`);
+  if (!live) throw new ApiError("not_found", "no data yet");
+  // live は、1 人だけのマスを除いてあることを画面に伝える
+  return cached({ ...JSON.parse(live), live: true }, 60);
 }

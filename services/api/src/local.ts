@@ -59,6 +59,6 @@ createServer(async (req, res) => {
   // 本文や位置は出さず、結果だけを表示する
   const code = (response.body as { code?: string } | undefined)?.code ?? "";
   console.log(req.method, url.pathname, response.status, code);
-  res.writeHead(response.status, { "content-type": "application/json", ...response.headers });
+  res.writeHead(response.status, { "content-type": "application/json" });
   res.end(response.body === undefined ? "" : JSON.stringify(response.body));
 }).listen(port, host, () => console.log(`http://${host}:${port}/v1`));

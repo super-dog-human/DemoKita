@@ -25,7 +25,7 @@
             <span>共有</span>
           </button>
         </div>
-        <p class="lead">デモの盛り上がりを、翌日から振り返れます。</p>
+        <p class="lead">デモの盛り上がりをリアルタイムで見られます。</p>
         <div class="date">
           <button id="prev-day" type="button" aria-label="前の日">‹</button>
           <input id="date" type="date" autocomplete="off" aria-label="日付">
@@ -38,6 +38,7 @@
           <button id="play" type="button">再生</button>
           <output id="time" for="slider">--:--</output>
           <input id="slider" type="range" min="0" max="1435" step="5" value="0" autocomplete="off" aria-label="時刻">
+          <button id="latest" type="button">最新</button>
         </div>
         <p id="counts" aria-live="polite" hidden>
           <strong id="counts-title"></strong>
