@@ -113,4 +113,4 @@
 "地図" = "Bản đồ";
 "表示（見出し）" = "Hiển thị";
 "削除を実行する" = "Thực hiện xóa";
-"地図には1時間表示します。タイムラインには当日中残ります。" = "Tin nhắn hiện trên bản đồ trong 1 giờ và ở lại dòng thời gian đến hết ngày.";
+"マップには1時間、タイムラインには終日表示されます。" = "Hiển thị trên bản đồ trong 1 giờ và trên dòng thời gian cả ngày.";

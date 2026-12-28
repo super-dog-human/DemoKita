@@ -58,3 +58,17 @@ DEMOS=demos.json npm run dev   # http://127.0.0.1:8787/
 ```
 
 地図は国土地理院の淡色地図（地理院タイル）を Leaflet で表示する。API キーは要らない。テストは `apps/web` で `npm test`。
+
+## App Store の審査用のデモ
+
+審査担当者は開催日に会場にいないので、審査に出す版のアプリにだけ見えるデモを用意します。アプリはこのデモでは端末の位置を読まず、開始地点を送ります。参加者の分布と投稿の見本は、集計（5 分ごと）のたびに入ります。認証ログと Web 版のファイルは作りません。
+
+1. 次のような JSON を `npm run import-demos` で登録します。`reviewVersion` は審査に出す版（`MARKETING_VERSION`）、`endAt` は自動で出なくなる日で、開始から 14 日以内です。
+
+   ```json
+   [{ "id": "review-demo", "title": "審査用デモ / Review Demo", "startAt": "2027-01-01T00:00:00+09:00", "endAt": "2027-01-14T23:59:00+09:00",
+      "startPoint": { "latitude": 35.6759, "longitude": 139.7448 }, "reviewVersion": "1.0.0" }]
+   ```
+
+2. 審査メモ（App Review Notes）に、この仕組みと操作の手順（地図の下の一覧からデモを選んで「参加する」）を書きます。
+3. App Store Connect では「手動でリリース」を選びます。審査に通ったら、公開する前に `endAt` を過去にして登録し直します（公開すると、同じ版の利用者に見えるため）。審査が長引くときは、新しい `startAt` と `endAt` で登録し直します。

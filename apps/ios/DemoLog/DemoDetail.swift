@@ -6,13 +6,13 @@ struct DemoDetail: View {
     @Environment(\.dismiss) private var dismiss
     let demo: Demo
 
-    private var distance: Double? { model.here.map { demo.distance(to: $0) } }
+    private var distance: Double? { model.position(for: demo).map { demo.distance(to: $0) } }
     private var inRange: Bool { distance.map { $0 <= demo.radiusMeters } ?? false }
 
     /// 参加できないときの理由。参加できるときは出さない
     private var note: String? {
         guard demo.isEventDay() else { return tr("参加できるのは開催日だけです。") }
-        if model.locationProblem == .reducedAccuracy { return tr("正確な位置情報がオフのため、参加できません。設定でオンにしてください。") }
+        if !demo.isReview, model.locationProblem == .reducedAccuracy { return tr("正確な位置情報がオフのため、参加できません。設定でオンにしてください。") }
         guard let distance else { return tr("現在地を確認できないため、参加できません。位置情報の利用を許可してください。") }
         guard !inRange else { return nil }
         return tr("開始地点から約%1$@離れています。%2$@m以内で参加できます。", Demo.length(distance), "\(Int(demo.radiusMeters))")
@@ -85,7 +85,7 @@ struct DemoDetail: View {
                 if !model.isActive(demo), !model.hasLeft(demo) || demo.isEventDay(), let note {
                     Text(note).font(.footnote).foregroundStyle(.secondary)
                 }
-                if model.locationProblem != nil, demo.isEventDay() { OpenSettingsButton() }
+                if !demo.isReview, model.locationProblem != nil, demo.isEventDay() { OpenSettingsButton() }
                 action.controlSize(.large)
             }
             .padding(.horizontal)

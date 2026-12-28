@@ -16,8 +16,8 @@ final class AppModel: ObservableObject {
     @Published var heatmap: [Cell] = []
     /// 地図に描く分布。参加中で会場にいて、周りに人がいなくても、自分の 1 点は出す（自分の画面だけ）
     var mapCells: [Cell] {
-        guard let here, let current, current.distance(to: here) <= current.radiusMeters else { return heatmap }
-        return heatmap.including(here)
+        guard let current, let point = position(for: current), current.distance(to: point) <= current.radiusMeters else { return heatmap }
+        return heatmap.including(point)
     }
     /// 分布を読み込むデモ。縮尺によらず、地図の表示範囲にあるもの
     private var heatmapDemoIDs: Set<String> = []
@@ -83,14 +83,17 @@ final class AppModel: ObservableObject {
     /// 参加中のデモ。今日参加したもののうち、いる会場を優先し、どこにもいなければ最後に参加したもの
     var current: Demo? {
         let joined = history.filter { $0.leftAt == nil }.compactMap { item in demos.first { $0.id == item.demoId && $0.isEventDay() } }
-        return joined.first { demo in here.map { demo.distance(to: $0) <= demo.radiusMeters } ?? false } ?? joined.first
+        return joined.first { demo in position(for: demo).map { demo.distance(to: $0) <= demo.radiusMeters } ?? false } ?? joined.first
     }
 
     /// 参加中で、会場の外にいないとき。現在地がまだ分からない間は、外とは扱わない
     var atVenue: Bool {
         guard let current else { return false }
-        return here.map { current.distance(to: $0) <= current.radiusMeters } ?? true
+        return position(for: current).map { current.distance(to: $0) <= current.radiusMeters } ?? true
     }
+
+    /// そのデモに対して、自分がいるとみなす場所
+    func position(for demo: Demo) -> Point? { demo.isReview ? demo.startPoint : here }
 
     var today: [Demo] { demos.filter { $0.isEventDay() } }
 
@@ -156,7 +159,7 @@ final class AppModel: ObservableObject {
         await perform {
             busy = true
             defer { busy = false }
-            _ = try await api.checkIn(demo: demo, location: try await locate())
+            _ = try await api.checkIn(demo: demo, location: try await sample(for: demo))
             joined = true
             history = try await api.history()
         }
@@ -175,12 +178,12 @@ final class AppModel: ObservableObject {
         }
         await perform {
             let sample: LocationSample
-            do { sample = try await locate() } catch LocationError.denied {
+            do { sample = try await self.sample(for: demo) } catch LocationError.denied {
                 snapshot = nil
                 return
             }
             // おおよその位置は送らない
-            guard locationProblem == nil else {
+            guard demo.isReview || locationProblem == nil else {
                 snapshot = nil
                 return
             }
@@ -197,6 +200,12 @@ final class AppModel: ObservableObject {
     /// 失敗しても知らせない。繰り返し呼ぶ場所で使う
     func updateLocation() async {
         _ = try? await locate()
+    }
+
+    /// デモに送る位置。審査用のデモには、実際の位置を送らない
+    private func sample(for demo: Demo, precise: Bool = false) async throws -> LocationSample {
+        if demo.isReview { return demo.reviewSample }
+        return try await locate(precise: precise)
     }
 
     private func locate(precise: Bool = false) async throws -> LocationSample {
@@ -326,7 +335,7 @@ final class AppModel: ObservableObject {
     func post(text: String, category: MessageCategory) async -> Bool {
         guard let demo = current else { return false }
         let sent = await perform {
-            try await api.post(demo: demo, text: text, category: category, location: try await locate(precise: true))
+            try await api.post(demo: demo, text: text, category: category, location: try await sample(for: demo, precise: true))
         }
         expireTimeline()
         await loadMessages()

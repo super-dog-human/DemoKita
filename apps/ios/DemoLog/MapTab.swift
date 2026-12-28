@@ -49,7 +49,7 @@ struct MapTab: View {
                     toggleButton(tr("施設名"), isOn: settings.$shops, symbol: settings.shops ? "building.2.fill" : "building.2", color: .blue)
                     Spacer()
                     // 投稿できるのは参加中だけ
-                    if model.current != nil, model.locationProblem == nil {
+                    if let current = model.current, current.isReview || model.locationProblem == nil {
                         Button { composing = true } label: { roundIcon("pencil", color: .primary) }
                             .accessibilityLabel(tr("投稿"))
                     }

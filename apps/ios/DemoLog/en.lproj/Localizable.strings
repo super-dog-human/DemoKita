@@ -113,4 +113,4 @@
 "地図" = "Map";
 "表示（見出し）" = "Display";
 "削除を実行する" = "Delete now";
-"地図には1時間表示します。タイムラインには当日中残ります。" = "It appears on the map for 1 hour and stays in the timeline for the rest of the day.";
+"マップには1時間、タイムラインには終日表示されます。" = "It is shown on the map for 1 hour and in the timeline all day.";

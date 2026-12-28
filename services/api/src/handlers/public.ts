@@ -8,7 +8,8 @@ import { listDemos } from "./demos.ts";
 const cached = (body: unknown, seconds: number) => ({ ...ok(body), headers: { "cache-control": `public, max-age=${seconds}` } });
 
 export async function publicDemos(call: Call) {
-  return cached((await listDemos(call)).body, 300);
+  // Web には、版を指定した審査用のデモを出さない
+  return cached((await listDemos({ ...call, headers: {} })).body, 300);
 }
 
 export async function publicCount({ ctx, params }: Call) {

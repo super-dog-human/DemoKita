@@ -26,7 +26,7 @@ struct ComposeView: View {
                 Spacer(minLength: 0)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(tr("今いる場所にメッセージを投稿できます。"))
-                    Text(tr("地図には1時間表示します。タイムラインには当日中残ります。"))
+                    Text(tr("マップには1時間、タイムラインには終日表示されます。"))
                 }
                     .font(.footnote)
                     .foregroundStyle(.secondary)

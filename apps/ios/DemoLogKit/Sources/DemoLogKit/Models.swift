@@ -21,6 +21,17 @@ public struct Demo: Codable, Identifiable, Hashable, Sendable {
     public var sourceUrl: String?
     public var organizer: String?
     public var venue: String?
+    /// App Store の審査用のデモなら、対象の版。サーバーは、その版のアプリにだけ返す
+    public var reviewVersion: String?
+
+    /// 審査用のデモは、実際の位置の代わりに、開始地点にいるものとして扱う
+    public var isReview: Bool { reviewVersion != nil }
+
+    /// 審査用のデモで送る位置。端末の位置は読まない
+    public var reviewSample: LocationSample {
+        LocationSample(latitude: startPoint.latitude, longitude: startPoint.longitude, horizontalAccuracy: 10,
+                       capturedAt: .now, simulated: false, externalAccessory: false)
+    }
 
     /// 開始地点からの距離（m）。参加できるかの目安で、判定するのはサーバー
     public func distance(to point: Point) -> Double {

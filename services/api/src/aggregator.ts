@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import type { Context } from "./context.ts";
 import { countCells, distanceMeters, groupCells, type Point } from "./geo.ts";
+import { seedReview } from "./review.ts";
 import { type Demo, demosBetween, keys, MAX_DEMO_DAYS } from "./model.ts";
 import { DAY_MS, epochSeconds, jstDate, jstDayEnd, SLOT_MS, slotOf } from "./time.ts";
 
@@ -86,7 +87,8 @@ export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
     cells,
     expiresAt: epochSeconds(ctx.now() + DAY_MS),
   });
-  if (points.length > 0) {
+  // 審査用のデモは、Web に出すファイルを作らない
+  if (points.length > 0 && !demo.reviewVersion) {
     // 翌日以降に公開する分は、1 人のマスも含めた 50m のまま残す
     const all = countCells(points);
     await ctx.heatmap.put(`snapshots/${demo.id}/${generatedAt}.json`, JSON.stringify({ time: generatedAt, cells: all }));
@@ -142,7 +144,13 @@ export async function aggregate(ctx: Context): Promise<void> {
   for (const demo of await demosBetween(ctx.store, from, today)) {
     const endDate = jstDate(Date.parse(demo.endAt));
     try {
-      if (endDate >= today) {
+      if (demo.reviewVersion) {
+        // 審査用のデモは、見本を入れて集計するだけ。消せない認証ログには残さない
+        if (endDate >= today) {
+          await seedReview(ctx, demo);
+          await snapshot(ctx, demo);
+        }
+      } else if (endDate >= today) {
         await snapshot(ctx, demo);
         await exportLog(ctx, demo);
       } else if (now >= jstDayEnd(endDate) + SLOT_MS && endDate >= jstDate(now - FINALIZE_DAYS * DAY_MS)) {

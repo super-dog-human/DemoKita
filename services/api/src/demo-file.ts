@@ -31,6 +31,7 @@ export function parseDemos(json: string): Demo[] {
       sourceUrl: d.sourceUrl,
       organizer: d.organizer,
       venue: d.venue,
+      reviewVersion: d.reviewVersion,
     };
   });
 }

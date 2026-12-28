@@ -671,6 +671,9 @@ components:
         startAt: { type: string, format: date-time }
         endAt: { type: string, format: date-time }
         startPoint: { $ref: "#/components/schemas/Point" }
+        reviewVersion:
+          type: string
+          description: App Store の審査用のデモ。この版のアプリにだけ返す。アプリは実際の位置の代わりに開始地点を送る
         radiusMeters: { type: integer, default: 500, minimum: 100, maximum: 1000 }
         sourceUrl: { type: string, format: uri }
         organizer: { type: string, description: 主催者の名前 }

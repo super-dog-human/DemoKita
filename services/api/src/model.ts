@@ -14,6 +14,8 @@ export interface Demo {
   /** 主催者と開催地の名前。表示するだけで、参加の判定には使わない */
   organizer?: string;
   venue?: string;
+  /** App Store の審査用のデモ。この版のアプリにだけ見せる。終了日を過ぎれば出なくなる */
+  reviewVersion?: string;
 }
 
 export interface Profile extends Item {
@@ -82,6 +84,10 @@ export async function demosBetween(store: Store, from: string, to: string): Prom
     return date >= from && date <= to;
   });
 }
+
+/** 審査用のデモは、指定した版のアプリ以外には無いものとして扱う */
+export const visibleTo = (demo: Demo, appVersion: string | undefined): boolean =>
+  !demo.reviewVersion || demo.reviewVersion === appVersion;
 
 export const isEventDay = (demo: Demo, nowMs: number): boolean => {
   const today = jstDate(nowMs);

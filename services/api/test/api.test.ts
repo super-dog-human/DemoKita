@@ -60,7 +60,7 @@ async function seed({ ctx }: Setup) {
   });
 }
 
-async function call(s: Setup, method: string, path: string, options: { body?: unknown; token?: string; proof?: (body: Buffer) => string } = {}) {
+async function call(s: Setup, method: string, path: string, options: { body?: unknown; token?: string; proof?: (body: Buffer) => string; headers?: Record<string, string> } = {}) {
   const url = new URL(path, "http://x");
   const body = Buffer.from(options.body === undefined ? "" : JSON.stringify(options.body));
   const response = await handle(s.ctx, {
@@ -72,6 +72,7 @@ async function call(s: Setup, method: string, path: string, options: { body?: un
       "x-platform": "ios",
       authorization: options.token && `Bearer ${options.token}`,
       "x-integrity-proof": options.proof?.(body),
+      ...options.headers,
     },
     body,
   });
@@ -141,8 +142,8 @@ class Device {
     });
   }
 
-  request(method: string, path: string, body?: unknown) {
-    return call(this.s, method, path, { token: this.token, body });
+  request(method: string, path: string, body?: unknown, headers?: Record<string, string>) {
+    return call(this.s, method, path, { token: this.token, body, headers });
   }
 }
 
@@ -704,4 +705,24 @@ test("禁止語と連絡先は、投稿にも表示名にも使えない", async
   }
   assert.equal(await post("2027-03-07 14:00 に集合、参加は 1000 人"), 201);
   assert.equal((await a.request("PATCH", "/me", { displayName: "禁止語テスト" })).body.code, "rejected_text");
+});
+
+test("審査用のデモは指定した版にだけ出し、見本を入れて、公開のファイルとログは残さない", async () => {
+  const s = setup();
+  await seed(s);
+  await saveDemo(s.ctx.store, {
+    id: "review", title: "審査用", startAt: "2027-03-07T00:00:00+09:00", endAt: "2027-03-08T00:00:00+09:00",
+    startPoint: PLACE, radiusMeters: 500, reviewVersion: "1.0",
+  });
+  const me = await member(s);
+  const path = "/demos?from=2027-03-01&to=2027-03-31";
+  const ids = (body: any) => body.demos.map((d: any) => d.id).includes("review");
+  assert.ok(ids((await me.request("GET", path)).body));
+  assert.ok(!ids((await me.request("GET", path, undefined, { "x-app-version": "1.1" })).body));
+  assert.ok(!ids((await me.request("GET", "/public/demos?from=2027-03-01&to=2027-03-31")).body));
+  await aggregate(s.ctx);
+  const heatmap = (await me.request("GET", "/demos/review/heatmap")).body;
+  assert.ok(heatmap.cells.some((c: any) => c.count >= 2));
+  assert.equal((await me.request("GET", "/public/demos/review/heatmap")).status, 404);
+  assert.deepEqual(await s.ctx.logs.list("logs/review/"), []);
 });

@@ -2,7 +2,7 @@ import { ApiError, type ErrorCode } from "../errors.ts";
 import { cellCenter, distanceMeters } from "../geo.ts";
 import { accountId, type Call, newId, ok } from "../http.ts";
 import { id, invalid, type Location, location, parseJson } from "../input.ts";
-import { type Demo, demosBetween, findDemo, type History, isEventDay, keys, type Profile } from "../model.ts";
+import { type Demo, demosBetween, findDemo, type History, isEventDay, keys, type Profile, visibleTo } from "../model.ts";
 import { DAY_MS, epochSeconds, jstDate, jstDayEnd, slotOf } from "../time.ts";
 import { verifyProof } from "./auth.ts";
 
@@ -15,11 +15,12 @@ const CHECKIN_DAYS = 30;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-export async function listDemos({ ctx, query }: Call) {
+export async function listDemos({ ctx, query, headers }: Call) {
   const { from, to } = query;
   if (!from || !to || !DATE.test(from) || !DATE.test(to)) invalid("from and to are required");
   if (Date.parse(to!) - Date.parse(from!) > 92 * DAY_MS) invalid("range too long");
-  return ok({ demos: await demosBetween(ctx.store, from!, to!) });
+  const demos = await demosBetween(ctx.store, from!, to!);
+  return ok({ demos: demos.filter((d) => visibleTo(d, headers["x-app-version"])) });
 }
 
 /** 参加認証を受け付けない理由。受け付けるなら undefined */
@@ -57,6 +58,7 @@ export async function checkIn(call: Call) {
   const demo = await findDemo(call.ctx.store, call.params.demoId);
   const body = parseJson(call.body);
   if (body.demoId !== demo.id) invalid("demoId mismatch");
+  if (!visibleTo(demo, call.headers["x-app-version"])) throw new ApiError("not_found", "demo not found");
   const at = location(body.location);
 
   let profile: Profile;
