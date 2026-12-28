@@ -63,9 +63,9 @@ struct MapTab: View {
                     .padding(.horizontal, 12)
                     .frame(minHeight: 44)
                     .background(.regularMaterial, in: Capsule())
-                } else if model.atVenue {
-                    // 集計は 5 分ごとなので、最初の集計までは人数を出さない
-                    Text(model.snapshot.map { $0.total > 0 ? tr("参加人数：%@人", $0.total.formatted()) : tr("参加人数：集計中") } ?? tr("参加人数：集計中"))
+                } else if model.atVenue, let total = model.snapshot?.total, total > 0 {
+                    // 最初の集計の前と、数える人がいない間（登録し直した端末だけのときなど）は出さない
+                    Text(tr("参加人数：%@人", total.formatted()))
                         .font(.headline)
                         .padding(8)
                         .background(.thinMaterial, in: Capsule())
