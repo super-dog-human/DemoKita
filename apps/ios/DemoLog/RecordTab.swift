@@ -27,6 +27,7 @@ struct RecordTab: View {
                     EmptyNotice(title: tr("参加履歴はまだありません"), symbol: "checkmark.circle", text: tr("地図のデモのピンから参加できます"))
                 }
             }
+            .topSpaceOnOldSystems()
             // 何の画面かは見れば分かるので、大きな見出しは出さない
             .navigationBarHidden(true)
             .refreshable { await model.refresh() }
