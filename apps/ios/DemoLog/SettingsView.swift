@@ -56,17 +56,17 @@ struct SettingsView: View {
                         }
                         .disabled(unblocked)
                     }
-                    HStack {
-                        Text(tr("バージョン"))
-                        Spacer()
-                        Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
-                            .foregroundColor(.secondary)
-                    }
-                    .accessibilityElement(children: .combine)
                 }
                 // 元に戻せないので、見出しを付けずに、他の項目から離して置く
                 Section {
                     Button(tr("データを削除する"), role: .destructive) { confirmingDelete = true }
+                } footer: {
+                    // 問い合わせのときに確かめるためのもの。項目にはせず、一番下に薄く小さく出す
+                    Text("\(tr("バージョン")) \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
+                        .font(.caption2)
+                        .foregroundColor(Color(UIColor.tertiaryLabel))
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 24)
                 }
             }
             .navigationBarHidden(true)
