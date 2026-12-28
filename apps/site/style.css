@@ -1,7 +1,6 @@
-:root { --bg: #fff; --fg: #1c1c1e; --sub: #6b6b70; --card: #f2f2f7; --accent: #1a8f3c; }
-@media (prefers-color-scheme: dark) { :root { --bg: #111113; --fg: #f2f2f7; --sub: #a1a1a8; --card: #1e1e22; --accent: #4cd471; } }
+:root { color-scheme: light; --bg: #fff; --fg: #1c1c1e; --sub: #6b6b70; --card: #f4f7f4; --accent: #1a8f3c; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.8; overflow-wrap: anywhere; }
+body { margin: 0; background: var(--bg) url(images/pattern.svg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.8; overflow-wrap: anywhere; }
 header, section, footer { max-width: 60rem; margin: 0 auto; padding: 2rem 1.25rem; }
 header { text-align: center; }
 h1 { font-size: 2.4rem; margin: 0; color: var(--accent); }
@@ -26,3 +25,11 @@ select, textarea, input[type="email"] { display: block; width: 100%; margin-top:
 button { font: inherit; font-weight: 700; width: 100%; padding: 0.8rem; border: 0; border-radius: 2rem; background: var(--accent); color: var(--bg); cursor: pointer; }
 button:disabled { opacity: 0.4; cursor: default; }
 .trap { position: absolute; left: -10000px; }
+header { padding-bottom: 0; max-width: none; }
+.crowd { display: block; width: 100%; height: clamp(10rem, 25vw, 19rem); object-fit: cover; object-position: bottom; margin-top: 1rem; border-bottom: 4px solid var(--accent); }
+main > section { background: rgb(255 255 255 / 0.93); border-radius: 1.5rem; margin-top: 2rem; margin-bottom: 2rem; }
+@media (max-width: 62rem) { main > section { margin-left: 0.75rem; margin-right: 0.75rem; } }
+main > section.narrow { max-width: 36rem; }
+@media (max-width: 38rem) { main > section.narrow { margin-left: 0.75rem; margin-right: 0.75rem; } }
+header > p { padding: 0 1.25rem; }
+.badge { padding: 0.4rem 1.2rem; margin: 0 1rem; }

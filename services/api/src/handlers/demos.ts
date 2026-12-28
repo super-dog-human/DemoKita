@@ -87,6 +87,7 @@ export async function checkIn(call: Call) {
       { item: history },
       { item: statusItem(demo, "rejoin", existing.participantId, slotOf(now)) },
     ]);
+    await endOthers(call, account, demo.id, now);
     return ok(participation(history as History));
   }
   const joinedAt = slotOf(now);
@@ -138,7 +139,10 @@ export async function checkIn(call: Call) {
       },
     },
   ]);
-  if (written) return ok(participation(history));
+  if (written) {
+    await endOthers(call, account, demo.id, now);
+    return ok(participation(history));
+  }
   const first = await store.get<History>(keys.device(account), `HISTORY#${demo.id}`);
   if (!first) throw new Error("check-in transaction failed");
   return ok(participation(first));
@@ -165,13 +169,26 @@ export async function leave(call: Call) {
   if (!isEventDay(demo, now)) throw new ApiError("not_event_day");
   const history = await joined(call, account, demo.id);
   if (history.leftAt) return ok(participation(history));
+  return ok(participation(await end(call, demo, history, now)));
+}
+
+async function end(call: Call, demo: Demo, history: History, now: number): Promise<History> {
   const left: History = { ...history, leftAt: slotOf(now) };
   await call.ctx.store.transact([
     { item: left },
     { item: statusItem(demo, "leave", history.participantId, left.leftAt!) },
   ]);
   await call.ctx.store.delete(keys.demo(demo.id), `PRESENCE#${history.participantId}`);
-  return ok(participation(left));
+  return left;
+}
+
+/** 参加中にできるのは 1 つだけ。別のデモに参加したら、開催中のほかの参加は終える */
+async function endOthers(call: Call, account: string, demoId: string, now: number) {
+  for (const history of await call.ctx.store.query<History>(keys.device(account), { prefix: "HISTORY#" })) {
+    if (history.demoId === demoId || history.leftAt) continue;
+    const other = await findDemo(call.ctx.store, history.demoId);
+    if (isEventDay(other, now)) await end(call, other, history, now);
+  }
 }
 
 /** 開催日のデモの人数の分布。参加していなくても見られる */

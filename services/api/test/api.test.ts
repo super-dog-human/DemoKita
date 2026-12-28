@@ -7,7 +7,7 @@ import type { DeviceRegistry } from "../src/attest/types.ts";
 import type { Context } from "../src/context.ts";
 import { NG_WORDS } from "../src/filter.ts";
 import { cellCenter, groupCells } from "../src/geo.ts";
-import { saveDemo } from "../src/model.ts";
+import { saveDemo, type Demo } from "../src/model.ts";
 import { authorOf, setRestricted } from "../src/moderation.ts";
 import { MemoryObjects } from "../src/objects.ts";
 import { handle } from "../src/router.ts";
@@ -729,4 +729,19 @@ test("審査用のデモは指定した版にだけ出し、見本を入れて�
   assert.ok(heatmap.cells.some((c: any) => c.count >= 2));
   assert.equal((await me.request("GET", "/public/demos/review/heatmap")).status, 404);
   assert.deepEqual(await s.ctx.logs.list("logs/review/"), []);
+});
+
+test("別のデモに参加すると、前のデモの参加は終わり、人数は変わらない", async () => {
+  const s = setup();
+  await seed(s);
+  const first = (await s.ctx.store.get("DEMO#demo1", "META"))!.demo as Demo;
+  await saveDemo(s.ctx.store, { ...first, id: "demo-next" });
+  const me = await member(s);
+  await me.checkIn();
+  assert.equal((await me.checkIn({}, "demo-next")).status, 200);
+  const items = (await me.request("GET", "/me/history")).body.items;
+  assert.deepEqual(items.map((i: any) => [i.demoId, Boolean(i.leftAt)]).sort(), [["demo-next", false], ["demo1", true]]);
+  assert.equal((await me.request("GET", "/demos/demo1/timeline")).body.code, "not_joined");
+  assert.equal((await me.request("GET", "/demos/demo-next/timeline")).status, 200);
+  assert.equal((await s.ctx.store.query("DEMO#demo1", { prefix: "MEMBER#" })).length, 1);
 });
