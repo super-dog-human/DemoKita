@@ -13,7 +13,7 @@
 "主権者" = "Công dân";
 "本名でなくてかまいません。後から設定で変えられます。" = "Không cần dùng tên thật. Bạn có thể đổi sau trong phần Cài đặt.";
 "誰でも見られるもの（参加していない人にも）" = "Ai cũng xem được (kể cả người không tham gia)";
-"・地図上の人数の分布。参加中のあなたの位置は約50m単位で数え、2人以上いる場所だけを表示します。地図を引くと、最大約200mの範囲でまとめます。" = "• Phân bố số người trên bản đồ. Khi đang tham gia, vị trí của bạn được đếm theo đơn vị khoảng 50 m và chỉ hiển thị nơi có từ hai người trở lên. Khi thu nhỏ bản đồ, các khu vực tối đa khoảng 200 m được gộp lại.";
+"・地図上の人数の分布。あなたの位置は約50m単位で数えます。開催中は2人以上いる場所だけを表示し、地図を引くと約200mの範囲でもまとめます。翌日以降のWeb版では、1人だけの場所も表示します。" = "• Phân bố số người trên bản đồ. Vị trí của bạn được đếm theo đơn vị khoảng 50 m. Trong thời gian diễn ra, chỉ hiển thị nơi có từ hai người trở lên, và khi thu nhỏ bản đồ còn gộp theo khu vực khoảng 200 m. Từ ngày hôm sau, bản web cũng hiển thị nơi chỉ có một người.";
 "同じデモの参加者が見られるもの" = "Người tham gia cùng cuộc biểu tình xem được";
 "デモの後に公開されるもの" = "Công bố sau cuộc biểu tình";
 "参加人数と、開始地点の周辺の分布の移り変わり。" = "Số người tham gia và sự thay đổi phân bố quanh điểm xuất phát.";

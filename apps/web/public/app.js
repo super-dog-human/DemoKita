@@ -1,6 +1,6 @@
 // Web 版。地図にデモとヒートマップを表示するだけで、メッセージは出さず、参加もできない
 import { basemapStyle } from "./basemap.js";
-import { groupRadiusPixels, radiusPixels, render, shows } from "./heat.js";
+import { radiusPixels, render } from "./heat.js";
 
 const $ = (id) => document.getElementById(id);
 const MINUTE = 60_000;
@@ -164,16 +164,14 @@ function play() {
 
 const latLng = (p) => [p.latitude, p.longitude];
 
-function frameAt(demo, time) {
+function cellsAt(demo, time) {
   let latest;
   for (const frame of demo.frames) {
     const at = Date.parse(frame.time);
     if (at <= time && time - at < FRAME_MS && !(latest && Date.parse(latest.time) > at)) latest = frame;
   }
-  return latest;
+  return latest?.cells ?? [];
 }
-
-const cellsAt = (demo, time) => frameAt(demo, time)?.cells ?? [];
 
 const demoIcon = () => L.divIcon({
   className: "pin",
@@ -195,11 +193,9 @@ function createHeatLayer() {
     canvas.width = Math.ceil(width / 2);
     canvas.height = Math.ceil(height / 2);
     if (cells.length === 0 || width === 0 || height === 0) return;
-    const visible = cells.filter((c) => shows(c.size, map.getZoom(), c.center.latitude));
-    const points = visible.map((c) => {
+    const points = cells.map((c) => {
       const p = map.latLngToContainerPoint(latLng(c.center));
-      const radius = c.size > 50 ? groupRadiusPixels(c.size, map.getZoom(), c.center.latitude) / 2 : undefined;
-      return { x: p.x / 2, y: p.y / 2, count: c.count, radius };
+      return { x: p.x / 2, y: p.y / 2, count: c.count };
     });
     const radius = radiusPixels(map.getZoom(), cells[0].center.latitude) / 2;
     const peak = cells.reduce((max, c) => Math.max(max, c.count), 0);
@@ -222,9 +218,7 @@ function drawCounts(time) {
   $("counts").hidden = !demo;
   if (!demo) return;
   const people = (n) => `${n.toLocaleString("ja-JP")}人`;
-  const frame = frameAt(demo, time);
-  // 1 人だけのマスは分布にないので、人数は集計した値を使う
-  const present = frame?.present ?? cellsAt(demo, time).reduce((sum, c) => sum + c.count, 0);
+  const present = cellsAt(demo, time).reduce((sum, c) => sum + c.count, 0);
   $("counts-title").textContent = demo.title;
   $("present").textContent = people(present);
   $("total").textContent = demo.total === undefined ? "集計中" : people(demo.total);

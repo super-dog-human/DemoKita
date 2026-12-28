@@ -625,7 +625,7 @@ components:
       required: [center, count]
       properties:
         center: { $ref: "#/components/schemas/Point" }
-        count: { type: integer, minimum: 2, description: 1 人だけのマスは返さない }
+        count: { type: integer, minimum: 1, description: 開催中の分布は 1 人だけのマスを返さない。開催日の後に公開する分布は返す }
         size: { type: integer, enum: [50, 200], description: マスの一辺（m）。50 より大きいのは、1 人ずつだった参加者をまとめたもので、地図を引いたときに出す }
     Location:
       description: 端末が取得した位置。判定と集計に使う。参加の記録と分布には約 50m のマスに丸めて残す。メッセージの投稿位置だけは丸めずに保存して返す

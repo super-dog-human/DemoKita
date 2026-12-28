@@ -63,9 +63,8 @@ export async function exportLog(ctx: Context, demo: Demo): Promise<ExportCursor>
 }
 
 // 会場を離れた人の移動が追えないように、公開するのは範囲内だけ
-// まとめたマスは中心がずれるので、その大きさの分は外側まで認める
-const withinRadius = <T extends { center: Point; size?: number }>(demo: Demo, cells: T[]) =>
-  cells.filter((c) => distanceMeters(c.center, demo.startPoint) <= demo.radiusMeters + (c.size ?? 0) / 2);
+const withinRadius = <T extends { center: Point }>(demo: Demo, cells: T[]) =>
+  cells.filter((c) => distanceMeters(c.center, demo.startPoint) <= demo.radiusMeters);
 
 export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
   const pk = keys.demo(demo.id);
@@ -87,9 +86,8 @@ export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
     expiresAt: epochSeconds(ctx.now() + DAY_MS),
   });
   if (points.length > 0) {
-    // 滞在の人数は、分布に出さない 1 人のマスも含めて数える
-    const present = withinRadius(demo, countCells(points)).reduce((sum, c) => sum + c.count, 0);
-    await ctx.heatmap.put(`snapshots/${demo.id}/${generatedAt}.json`, JSON.stringify({ time: generatedAt, present, cells }));
+    // 翌日以降に公開する分は、1 人のマスも含めた 50m のまま残す
+    await ctx.heatmap.put(`snapshots/${demo.id}/${generatedAt}.json`, JSON.stringify({ time: generatedAt, cells: countCells(points) }));
   }
 }
 

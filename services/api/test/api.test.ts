@@ -328,8 +328,8 @@ test("集計、認証ログの連鎖、確定、公開ヒートマップ", async
   assert.equal(count.body.logHash, createHash("sha256").update(summary!).digest("hex"));
   const heatmap = await call(s, "GET", "/public/demos/demo1/heatmap");
   assert.ok(heatmap.body.frames.length > 0);
-  // 滞在の人数は、分布に出さない 1 人のマスも数える
-  assert.deepEqual(heatmap.body.frames.map((f: any) => [f.present, f.cells.map((cell: any) => cell.count)]).at(-1), [3, [2]]);
+  // 開催日の後に公開する分布には、1 人のマスも出す
+  assert.deepEqual(heatmap.body.frames.at(-1).cells.map((cell: any) => cell.count).sort(), [1, 2]);
 });
 
 test("参加の終了と再開は、認証ログに行を書き足す", async () => {
