@@ -38,10 +38,12 @@ struct SettingsView: View {
                 }
                 Section(tr("その他")) {
                     Link(tr("お問い合わせ"), destination: URL(string: "https://demolog.jp")!)
+                        // 確認を出している間は、地図や言語の値と同じように灰色にする（値の方は iOS が自動で灰色にする）
+                        .disabled(confirmingDelete)
                     Button(unblocked ? tr("元に戻しました") : tr("非表示にした投稿者を元に戻す")) {
                         Task { unblocked = await model.unblockAll() }
                     }
-                    .disabled(unblocked)
+                    .disabled(unblocked || confirmingDelete)
                 }
                 // 元に戻せないので、見出しを付けずに、他の項目から離して置く
                 Section {
