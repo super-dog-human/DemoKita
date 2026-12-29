@@ -740,6 +740,12 @@ test("審査用のデモは指定した版にだけ出し、見本を入れて�
   assert.equal(renewed.length, 5);
   assert.ok(renewed.every((m) => posts.every((p) => p.sk !== m.sk)));
   assert.equal(posts.length, 5);
+  // 参加の見本も増えず、後から参加した担当者のタイムラインにも出る
+  assert.equal((await s.ctx.store.query("DEMO#review", { prefix: "MEMBER#" })).length, 24);
+  s.clock.now = Date.parse("2027-03-07T12:00:00+09:00");
+  await aggregate(s.ctx);
+  assert.ok((await me.checkIn({}, "review")).status < 300);
+  assert.equal((await me.request("GET", "/demos/review/timeline")).body.joins.length, 25);
   assert.equal(new Set(posts.map((m) => JSON.stringify(m.position))).size, 4);
 });
 

@@ -101,6 +101,7 @@ function parseCursor(value: string | undefined): Cursor {
 
 /**
  * 参加中のデモのメッセージ（参加する前のものも含む）と、自分が参加した時刻より後の参加を、新しい順に少しずつ返す。
+ * 審査用のデモは、担当者が他の人の参加も確かめられるように、参加より前のお知らせも返す。
  * 2 種類を混ぜて 1 回に 50 件まで。only で片方に絞れる
  */
 export async function timeline(call: Call) {
@@ -125,7 +126,7 @@ export async function timeline(call: Call) {
   const messages = only === "joins" ? { items: [], more: false }
     : await older<Message & Item>(messageKey(""), cursor.m, messageKey("~"));
   const members = only === "messages" ? { items: [], more: false }
-    : await older<Member>(history.memberKey, cursor.j, "MEMBER#~");
+    : await older<Member>(demo.reviewVersion ? "MEMBER#" : history.memberKey, cursor.j, "MEMBER#~");
 
   // 表示の時刻は 5 分刻みなので、並びはキーの末尾にあるミリ秒で決める
   const order = (item: Item) => Number(item.sk.slice(item.sk.lastIndexOf("#") + 1).split("-")[0]);

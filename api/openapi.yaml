@@ -254,7 +254,7 @@ paths:
       tags: [messages]
       operationId: getTimeline
       summary: 参加中のデモのメッセージと参加を、新しい順に少しずつ返す
-      description: メッセージは参加する前のものも返し、参加は自分が参加した時刻より後のものだけを返す。messages と joins を合わせて 50 件まで。参加中でなければ not_joined
+      description: メッセージは参加する前のものも返し、参加は自分が参加した時刻より後のものだけを返す（審査用のデモは、前のものも返す）。messages と joins を合わせて 50 件まで。参加中でなければ not_joined
       parameters:
         - name: only
           in: query

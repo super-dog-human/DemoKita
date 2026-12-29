@@ -17,6 +17,10 @@ const MESSAGES = [
   { category: "info", spot: [-0.0012, 0.0022], text: "Sample: The speeches have started. スピーチが始まりました。" },
 ];
 const MESSAGE_SECONDS = 60 * 60;
+/** 見本を作り直すまでの時間 */
+const REFRESH_MS = 45 * 60 * 1000;
+/** 見本の参加者の名前。null は名前を決めていない人 */
+const NAMES = [null, "Sample: Haru", null, "Sample: ゆき", null, null, "Sample: Ken", null];
 
 export async function seedReview(ctx: Context, demo: Demo): Promise<void> {
   const now = ctx.now();
@@ -29,22 +33,32 @@ export async function seedReview(ctx: Context, demo: Demo): Promise<void> {
   };
   for (let i = 0; i < PEOPLE; i++) {
     await ctx.store.put({ pk, sk: `PRESENCE#sample${i}`, cell: cellCenter(near(i)), expiresAt: epochSeconds(now) + 10 * 60 });
-    // 参加人数に数える分。開始の時刻で並べるので、担当者のタイムラインには出ない
-    await ctx.store.put({
-      pk,
-      sk: `MEMBER#${demo.startAt}#0-sample${i}`,
-      displayName: null,
-      restricted: false,
-      reRegistered: false,
-      joinedAt: demo.startAt,
-      expiresAt: epochSeconds(end),
-    });
+  }
+  // 参加人数に数える分で、タイムラインには参加のお知らせとして出る。投稿と交ざるように時刻をずらし、
+  // 古くなったら同じ人数を作り直す
+  const members = (await ctx.store.query(pk, { prefix: "MEMBER#" })).filter((m) => m.sk.includes("-sample"));
+  const latest = Math.max(0, ...members.map((m) => Number(m.sk.slice(m.sk.lastIndexOf("#") + 1).split("-")[0])));
+  if (members.length !== PEOPLE || now - latest >= REFRESH_MS) {
+    for (const old of members) await ctx.store.delete(pk, old.sk);
+    for (let i = 0; i < PEOPLE; i++) {
+      const joinedMs = now - 30_000 - i * 90_000;
+      const joinedAt = slotOf(joinedMs);
+      await ctx.store.put({
+        pk,
+        sk: `MEMBER#${joinedAt}#${joinedMs}-sample${i}`,
+        displayName: NAMES[i % NAMES.length],
+        restricted: false,
+        reRegistered: false,
+        joinedAt,
+        expiresAt: epochSeconds(end),
+      });
+    }
   }
   // 地図のピンは投稿から 60 分で消えるので、古くなったら同じ 5 件を作り直す（件数は増えない）。
   // タイムラインは ID の先頭の時刻で並ぶので、ID には表示する時刻を使う
   const samples = (await ctx.store.query(pk, { prefix: "MSG#" })).filter((m) => m.sk.endsWith("-sample"));
   const newest = Math.max(0, ...samples.map((m) => Number(m.sk.slice(4).split("-")[0])));
-  const fresh = samples.length === MESSAGES.length && now - newest < 45 * 60 * 1000;
+  const fresh = samples.length === MESSAGES.length && now - newest < REFRESH_MS;
   if (!fresh) for (const old of samples) await ctx.store.delete(pk, old.sk);
   for (const [i, { category, spot: [north, east], text }] of MESSAGES.entries()) {
     const kept = fresh ? samples.find((m) => m.accountId === `sample${i}`) : undefined;
