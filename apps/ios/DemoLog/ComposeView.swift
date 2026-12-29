@@ -100,7 +100,7 @@ struct ComposeView: View {
     /// iPod touch などの小さい画面では、キーボードの上に収まるように詰めて並べる
     private var compact: Bool { UIScreen.main.bounds.height < 600 }
 
-    /// 地図のピンと同じ色（情報は青、緊急は赤）にする。標準の切り替えは色を分けられないので、ボタンを並べる
+    /// 選んだ方を地図のピンと同じ色（情報は青、緊急は赤）にする。選んでいない方は灰色にして、赤が押しにくく見えないようにする。標準の切り替えは色を分けられないので、ボタンを並べる
     private var categoryPicker: some View {
         HStack(spacing: 8) {
             ForEach(MessageCategory.allCases, id: \.self) { item in
@@ -108,9 +108,9 @@ struct ComposeView: View {
                 Button { category = item } label: {
                     Text(item.label)
                         .font(.subheadline.weight(selected ? .bold : .regular))
-                        .foregroundColor(selected ? .white : item.color)
+                        .foregroundColor(selected ? .white : .secondary)
                         .frame(maxWidth: .infinity, minHeight: compact ? 36 : 44)
-                        .background(Capsule().fill(selected ? item.color : item.color.opacity(0.12)))
+                        .background(Capsule().fill(selected ? item.color : Color.gray.opacity(0.18)))
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected ? .isSelected : [])
