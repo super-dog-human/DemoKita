@@ -46,7 +46,7 @@ Google Cloud の東京リージョンのサーバーレスサービスで構成�
 flowchart TB
   ios["iOS アプリ<br>CoreLocation / Google Maps SDK / App Attest / Keychain"]
   web["Web 版（見るだけ）<br>Leaflet / 国土地理院タイル"]
-  api["API: Cloud Run functions<br>App Attest の検証・トークン・流量制限"]
+  api["API: Cloud Run functions<br>App Attest の検証・トークン・投稿の間隔の制限"]
   apple["Apple DeviceCheck"]
   db[("Firestore<br>デモ・端末・参加・現在位置・メッセージ")]
   scheduler["Cloud Scheduler（5分ごと）"]
