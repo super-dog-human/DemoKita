@@ -360,6 +360,8 @@ paths:
 
   /demos/{demoId}/messages/{messageId}/like:
     parameters:
+      - { $ref: "#/components/parameters/Platform" }
+      - { $ref: "#/components/parameters/AppVersion" }
       - { name: demoId, in: path, required: true, schema: { type: string } }
       - { name: messageId, in: path, required: true, schema: { type: string } }
     put:
@@ -381,6 +383,9 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/LikeState" }
   /blocks:
+    parameters:
+      - { $ref: "#/components/parameters/Platform" }
+      - { $ref: "#/components/parameters/AppVersion" }
     post:
       tags: [messages]
       operationId: blockAuthor
