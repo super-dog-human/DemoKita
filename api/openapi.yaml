@@ -564,7 +564,7 @@ components:
     accountToken:
       type: http
       scheme: bearer
-      description: POST /sessions で発行するトークン
+      description: POST /sessions で発行するトークン。accountId と期限を含み、サーバーは署名を確かめてから accountId を取り出す（リクエストで accountId は受け取らない）
 
   parameters:
     Platform:
