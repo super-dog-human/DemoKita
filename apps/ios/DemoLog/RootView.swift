@@ -16,7 +16,7 @@ struct RootView: View {
 
         var symbol: String {
             switch self {
-            case .map: "globe"
+            case .map: "map"
             case .timeline: "list.bullet"
             case .record: "checkmark.seal"
             case .settings: "gearshape"
@@ -25,7 +25,7 @@ struct RootView: View {
         /// 選んでいるタブは塗りつぶす。リストには塗りつぶしの絵がない
         var selectedSymbol: String {
             switch self {
-            case .map: "globe.asia.australia.fill"
+            case .map: "map.fill"
             case .timeline: "list.bullet"
             case .record: "checkmark.seal.fill"
             case .settings: "gearshape.fill"
