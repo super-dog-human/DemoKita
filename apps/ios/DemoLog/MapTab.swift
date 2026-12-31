@@ -35,11 +35,23 @@ struct MapTab: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if let current = model.current { header(current) }
-            map
-                .overlay(alignment: .topTrailing) { layers.padding(12) }
-                .overlay(alignment: .top) { problemBanner }
-                .overlay(alignment: .bottomTrailing) { corner }
+            ZStack {
+                // 地図はステータスバーの後ろまで広げる。上に重ねる部品は、ステータスバーを避けたままにする
+                map
+                    .overlay(alignment: .top) { statusBarShade }
+                    .ignoresSafeArea(.container, edges: .top)
+                VStack(spacing: 0) {
+                    if let current = model.current { header(current) }
+                    HStack {
+                        Spacer()
+                        layers
+                    }
+                    .padding(12)
+                    problemBanner
+                }
+                .frame(maxHeight: .infinity, alignment: .top)
+            }
+            .overlay(alignment: .bottomTrailing) { corner }
             // 参加中は、今日のデモの一覧の代わりに、地図を広く見せる
             if model.current == nil { listBar }
         }
@@ -69,11 +81,25 @@ struct MapTab: View {
         }
     }
 
+    /// 暗い地図では、ステータスバーの黒い文字が読めないので、後ろを薄く明るくする
+    @ViewBuilder private var statusBarShade: some View {
+        if settings.preset != .light {
+            LinearGradient(stops: [
+                .init(color: Theme.background.opacity(0.95), location: 0),
+                .init(color: Theme.background.opacity(0.9), location: 0.7),
+                .init(color: Theme.background.opacity(0), location: 1),
+            ], startPoint: .top, endPoint: .bottom)
+                .frame(height: 72)
+                .allowsHitTesting(false)
+        }
+    }
+
     @ViewBuilder private var map: some View {
         if GoogleMap.available {
             GoogleMap(
                 cells: model.mapCells, showHeatmap: showHeatmap, messages: pins, demos: model.today,
                 joinedIDs: model.activeIDs, here: model.here, focus: focus, appearance: settings.appearance,
+                topInset: model.current == nil ? 64 : 116,
                 onRegion: showMessages, onDemo: { show($0) }, onMessages: open
             )
         } else {
@@ -98,12 +124,14 @@ struct MapTab: View {
                         .foregroundColor(Theme.ink)
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
             .frame(minHeight: 44)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Theme.background).shadow(color: .black.opacity(0.15), radius: 4, y: 2))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .overlay(alignment: .bottom) { Rule() }
+        .padding(.horizontal, 12)
+        .padding(.top, 4)
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel([tr("参加中"), demo.title, model.currentCount.map { tr("参加人数：%@人", $0.formatted()) }]
@@ -135,7 +163,6 @@ struct MapTab: View {
             .frame(minHeight: 44)
             .background(Capsule().fill(Theme.background))
             .overlay(Capsule().stroke(Theme.line))
-            .padding(.top, 72)
             .padding(.horizontal, 12)
         }
     }

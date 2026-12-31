@@ -33,6 +33,8 @@ struct GoogleMap: UIViewRepresentable {
     var here: Point?
     var focus: MapFocus?
     var appearance: MapAppearance
+    /// 上に重ねる部品の高さ。方位磁針などを、その下に出す（ステータスバーの分は地図が自分で避ける）
+    var topInset: CGFloat
     var onRegion: (MapRegion) -> Void
     var onDemo: (Demo) -> Void
     /// 地図を押した位置にあるメッセージ
@@ -51,7 +53,7 @@ struct GoogleMap: UIViewRepresentable {
         // 地図を回したときに右上に出る。押すと北が上に戻る
         map.settings.compassButton = true
         // 右上の表示の切り替えのボタンに、方位磁針を重ねない
-        map.padding = UIEdgeInsets(top: 64, left: 0, bottom: 0, right: 0)
+        map.padding = UIEdgeInsets(top: topInset, left: 0, bottom: 0, right: 0)
         // 地図は平面で見せる。建物の立体表示と、傾ける操作を止める
         map.isBuildingsEnabled = false
         map.settings.tiltGestures = false
@@ -69,6 +71,7 @@ struct GoogleMap: UIViewRepresentable {
     func updateUIView(_ map: GMSMapView, context: Context) {
         let coordinator = context.coordinator
         coordinator.parent = self
+        if map.padding.top != topInset { map.padding.top = topInset }
 
         if appearance != coordinator.appearance {
             coordinator.appearance = appearance
