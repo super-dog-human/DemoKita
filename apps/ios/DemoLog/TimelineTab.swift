@@ -15,7 +15,7 @@ struct TimelineTab: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Circle().fill(Theme.green.opacity(0.8)).frame(width: 7, height: 7).accessibilityHidden(true)
+            Circle().fill(Theme.green).frame(width: 8, height: 8).accessibilityHidden(true)
             Text(model.current?.title ?? "")
                 .font(.headline)
                 .foregroundColor(Theme.ink)
@@ -24,25 +24,27 @@ struct TimelineTab: View {
             Spacer()
             joinFilter
         }
-        .padding(.leading, 20)
-        .padding(.trailing, 8)
-        .padding(.vertical, 6)
+        // 地図の見出しと、高さと左右の位置を合わせる
+        .padding(.leading, 28)
+        .padding(.trailing, 16)
+        .frame(height: 44)
+        .padding(.top, 4)
         .overlay(alignment: .bottom) { Rule().padding(.horizontal, 20) }
     }
 
-    /// 参加のお知らせの表示を切り替える。メッセージは常に出す
+    /// 吹き出し（メッセージ）だけにするか、参加のお知らせも出すかを切り替える
     private var joinFilter: some View {
-        let shown = model.timelineOnly != .messages
+        let only = model.timelineOnly == .messages
         return Button {
-            Task { await model.filterTimeline(shown ? .messages : nil) }
+            Task { await model.filterTimeline(only ? nil : .messages) }
         } label: {
-            Image(systemName: "person.fill")
-                .foregroundColor(shown ? Theme.green : Theme.muted)
+            Image(systemName: only ? "bubble.left.fill" : "bubble.left")
+                .foregroundColor(only ? Theme.green : Theme.muted)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
-        .accessibilityLabel(tr("参加のお知らせ"))
-        .accessibilityValue(shown ? tr("表示") : tr("非表示"))
+        .accessibilityLabel(tr("メッセージのみ"))
+        .accessibilityAddTraits(only ? .isSelected : [])
     }
 
     private var list: some View {

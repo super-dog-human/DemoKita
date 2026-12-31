@@ -5,6 +5,8 @@ struct DemoDetail: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let demo: Demo
+    /// 参加履歴から開いたときの記録
+    var record: Participation?
     @State private var headcount: Int?
     /// 参加の操作をしてから閉じるまで。この間は、ボタンを差し替えない
     @State private var joining = false
@@ -68,6 +70,25 @@ struct DemoDetail: View {
                     .padding(.top, compact ? 4 : 48)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(tr("参加人数：%@人", headcount.formatted()))
+                } else if let record, !demo.isEventDay() {
+                    // 終わったデモは、確定した人数を出す
+                    VStack(spacing: 8) {
+                        Text(tr("参加者数")).font(.headline).foregroundColor(Theme.muted)
+                        if let total = record.total {
+                            HStack(spacing: 14) {
+                                Image(systemName: "person.fill").font(.title2).foregroundColor(Theme.green)
+                                Text(total.formatted())
+                                    .font(.system(size: compact ? 56 : 80, weight: .bold))
+                                    .monospacedDigit()
+                            }
+                            .foregroundColor(Theme.ink)
+                        } else {
+                            Text(tr("集計中")).font(.title2.bold()).foregroundColor(Theme.ink)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, compact ? 4 : 48)
+                    .accessibilityElement(children: .combine)
                 }
             }
             .padding(compact ? 16 : 24)

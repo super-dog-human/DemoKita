@@ -73,7 +73,6 @@
 "ライト" = "Terang";
 "ダーク" = "Gelap";
 "ライトグレー" = "Abu-abu muda";
-"ナイトビジョン" = "Penglihatan malam";
 "言語" = "Bahasa";
 "端末の設定に合わせる" = "Ikuti pengaturan perangkat";
 "お問い合わせ" = "Hubungi kami";
@@ -119,8 +118,10 @@
 "今の参加者数" = "Peserta saat ini";
 "回の参加" = "kali ikut";
 "%@さんが参加しました" = "%@ ikut bergabung";
-"プライバシー" = "Privasi";
-"アプリについて" = "Tentang aplikasi";
 "地図の表示" = "Tampilan peta";
 "現在地" = "Lokasi saat ini";
 "集計中" = "Menghitung";
+"メッセージのみ" = "Hanya pesan";
+"参加者数" = "Jumlah peserta";
+"このデモの情報は見つかりませんでした。" = "Informasi demonstrasi ini tidak ditemukan.";
+"デモろぐ" = "DemoKita";

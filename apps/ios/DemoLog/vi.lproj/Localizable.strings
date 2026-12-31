@@ -73,7 +73,6 @@
 "ライト" = "Sáng";
 "ダーク" = "Tối";
 "ライトグレー" = "Xám nhạt";
-"ナイトビジョン" = "Nhìn đêm";
 "言語" = "Ngôn ngữ";
 "端末の設定に合わせる" = "Theo cài đặt thiết bị";
 "お問い合わせ" = "Liên hệ";
@@ -119,8 +118,10 @@
 "今の参加者数" = "Số người tham gia hiện tại";
 "回の参加" = "lần tham gia";
 "%@さんが参加しました" = "%@ đã tham gia";
-"プライバシー" = "Quyền riêng tư";
-"アプリについて" = "Giới thiệu";
 "地図の表示" = "Hiển thị bản đồ";
 "現在地" = "Vị trí hiện tại";
 "集計中" = "Đang đếm";
+"メッセージのみ" = "Chỉ tin nhắn";
+"参加者数" = "Số người tham gia";
+"このデモの情報は見つかりませんでした。" = "Không tìm thấy thông tin về cuộc biểu tình này.";
+"デモろぐ" = "DemoKita";

@@ -40,7 +40,7 @@ final class FlowTests: XCTestCase {
         sleep(4)
         shot(app, "1-map-before-join")
         app.buttons["地図の表示"].tap()
-        XCTAssertTrue(app.buttons["ヒートマップ"].waitForExistence(timeout: 5), "参加前にもヒートマップを切り替えられる")
+        XCTAssertTrue(app.switches["ヒートマップ"].waitForExistence(timeout: 5), "参加前にもヒートマップを切り替えられる")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.6)).tap()
         sleep(1)
         XCTAssertFalse(app.buttons["タイムライン"].isEnabled, "参加前はタイムラインを選べない")
@@ -110,11 +110,11 @@ final class FlowTests: XCTestCase {
         like.tap()
         // 参加のお知らせは隠せる。メッセージは残る
         let notice = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "さんが参加しました")).firstMatch
-        app.buttons["参加のお知らせ"].tap()
+        app.buttons["メッセージのみ"].tap()
         XCTAssertTrue(notice.waitForNonExistence(timeout: 10), "参加のお知らせが消えない")
         XCTAssertTrue(posted.waitForExistence(timeout: 10))
         shot(app, "4-timeline-messages")
-        app.buttons["参加のお知らせ"].tap()
+        app.buttons["メッセージのみ"].tap()
         XCTAssertTrue(notice.waitForExistence(timeout: 10), "参加のお知らせが戻らない")
         posted.tap()
         let remove = app.buttons["削除"]
@@ -159,7 +159,6 @@ final class FlowTests: XCTestCase {
         dismissSheet(app)
 
         app.buttons["設定"].tap()
-        app.buttons["プライバシー"].tap()
         XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 5), "設定が開かない")
         // 名前は保存ボタンなしで、タブを切り替えると保存される
         let nameField = app.textFields.firstMatch
@@ -171,26 +170,49 @@ final class FlowTests: XCTestCase {
         app.terminate()
         app.launch()
         app.buttons["設定"].tap()
-        app.buttons["プライバシー"].tap()
         expectation(for: NSPredicate(format: "value == %@", "Taro"), evaluatedWith: nameField)
         waitForExpectations(timeout: 10)
         shot(app, "8-settings")
         // 見た目の変更は、地図にすぐ反映される
         app.buttons["マップ"].tap()
-        chooseLayer(app, "ナイトビジョン")
+        app.buttons["設定"].tap()
+        chooseMap(app, "ダーク")
+        app.buttons["マップ"].tap()
         sleep(3)
-        shot(app, "9-map-night")
-        chooseLayer(app, "ライト")
+        shot(app, "9-map-dark")
+        app.buttons["設定"].tap()
+        chooseMap(app, "ライト")
 
         app.buttons["参加履歴"].tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "今日のテストデモ")).firstMatch.waitForExistence(timeout: 5))
         shot(app, "7-record")
+        // 行を押すと、そのデモの詳細が開く
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "今日のテストデモ", "集計中")).firstMatch.tap()
+        // 隠している地図の部品は、読み上げの対象にしない
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "参加中、")).firstMatch.exists)
+        XCTAssertTrue(app.buttons["閉じる"].waitForExistence(timeout: 10), "履歴から詳細が開かない")
+        sleep(2)
+        shot(app, "7-record-detail")
+        app.buttons["閉じる"].tap()
     }
 
-    /// 地図の右上の表示の切り替えから、1 つ選ぶ
+    /// 地図の右上の切り替えを 1 つ押して、閉じる。押しても切り替えは開いたまま
     @MainActor
     private func chooseLayer(_ app: XCUIApplication, _ name: String) {
         app.buttons["地図の表示"].tap()
+        let item = app.switches[name].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "\(name)がない")
+        item.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        sleep(1)
+        XCTAssertTrue(item.exists, "選ぶと切り替えが閉じる")
+        app.buttons["地図の表示"].tap()
+        sleep(1)
+    }
+
+    /// 設定で地図の見た目を選ぶ
+    @MainActor
+    private func chooseMap(_ app: XCUIApplication, _ name: String) {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "地図、")).firstMatch.tap()
         let item = app.buttons[name]
         XCTAssertTrue(item.waitForExistence(timeout: 5), "\(name)がない")
         item.tap()

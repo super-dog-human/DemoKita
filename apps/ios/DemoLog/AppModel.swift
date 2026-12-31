@@ -106,6 +106,20 @@ final class AppModel: ObservableObject {
 
     var today: [Demo] { demos.filter { $0.isEventDay() } }
 
+    /// 参加履歴の行のデモ。手元の一覧になければ、参加した日の前後を読み直す
+    func demo(of record: Participation) async -> Demo? {
+        if let demo = demos.first(where: { $0.id == record.demoId }) { return demo }
+        var found: Demo?
+        await perform {
+            // 開催は最長 14 日なので、開始日は参加した日の 14 日前まで
+            let format = Date.ISO8601FormatStyle(timeZone: TimeZone(identifier: "Asia/Tokyo")!).year().month().day()
+            let from = record.joinedAt.addingTimeInterval(-14 * 86_400).formatted(format)
+            found = try await api.demos(from: from, to: record.joinedAt.formatted(format)).first { $0.id == record.demoId }
+        }
+        if found == nil, errorMessage == nil { errorMessage = tr("このデモの情報は見つかりませんでした。") }
+        return found
+    }
+
     /// 参加中のデモの ID。参加を終えた分は含まない
     var activeIDs: Set<String> { Set(history.filter { $0.leftAt == nil }.map(\.demoId)) }
 

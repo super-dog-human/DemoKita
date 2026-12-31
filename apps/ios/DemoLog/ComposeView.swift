@@ -153,7 +153,7 @@ struct ComposeView: View {
     /// X のアプリがあればアプリで、なければ普段のブラウザで開く
     private var xPostURL: URL {
         // 1 つ目はデモの名前、2 つ目はアプリの名前
-        let tags = [model.current?.title, "デモろぐ"].compactMap { $0.flatMap(hashtag) }.joined(separator: " ")
+        let tags = [model.current?.title, tr("デモろぐ")].compactMap { $0.flatMap(hashtag) }.joined(separator: " ")
         let body = "\(text.trimmingCharacters(in: .whitespacesAndNewlines))\n\(tags)"
         // 「+」や「&」が本文のまま届くように、英数字以外はすべて符号化する
         let encoded = body.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""

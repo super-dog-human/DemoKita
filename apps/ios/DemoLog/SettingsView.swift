@@ -1,35 +1,8 @@
 import DemoLogKit
 import SwiftUI
+import UIKit
 
 struct SettingsView: View {
-    var body: some View {
-        Stack {
-            List {
-                row(tr("プライバシー"), "checkmark.shield") { PrivacySettings() }
-                row(tr("アプリについて"), "info.circle") { AboutSettings() }
-            }
-            .listStyle(.plain)
-            .themedList()
-            .padding(.top, 16)
-            .background(Theme.background)
-            .navigationBarHidden(true)
-        }
-    }
-
-    private func row<Destination: View>(_ title: String, _ symbol: String, @ViewBuilder destination: @escaping () -> Destination) -> some View {
-        NavigationLink(destination: destination) {
-            Label(title, systemImage: symbol)
-                .font(.headline)
-                .foregroundColor(Theme.ink)
-                .frame(minHeight: 52)
-        }
-        .listRowBackground(Theme.background)
-        .listRowSeparatorTint(Theme.line)
-    }
-}
-
-/// 名前、非表示にした投稿者、データの削除
-private struct PrivacySettings: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
     @State private var name = ""
@@ -42,52 +15,97 @@ private struct PrivacySettings: View {
     @State private var unblocked = false
     /// 1 件もブロックしていなければ、元に戻すボタンは出さない
     @AppStorage("hasBlocks") private var hasBlocks = false
+    /// 確認の吹き出しが出ている間などに、システムが色を灰色にしているか
+    @State private var dimmed = false
+    private var map = MapSettings()
 
     var body: some View {
-        List {
-            Section(tr("名前")) {
-                TextField(tr("主権者"), text: $name)
-                    .accessibilityLabel(tr("名前"))
-            }
-            // 戻した直後は、戻せたことが分かるように残し、画面を開き直すと消える
-            if hasBlocks || unblocked {
-                Section {
-                    Button(unblocked ? tr("元に戻しました") : tr("非表示にした投稿者を元に戻す")) {
-                        Task { unblocked = await model.unblockAll() }
+        Stack {
+            List {
+                Section(tr("名前")) {
+                    TextField(tr("主権者"), text: $name)
+                        .accessibilityLabel(tr("名前"))
+                }
+                // 「表示」は、地図のボタンの状態にも使っているので、見出しは別のキーにする
+                Section(tr("表示（見出し）")) {
+                    // 値を 1 つ選ぶ項目は、左に名前、右に今の値を置き、押して出すメニューで選ぶ
+                    row(tr("地図")) {
+                        Picker(tr("地図"), selection: map.$preset) {
+                            ForEach(MapAppearance.Preset.allCases, id: \.self) { Text($0.label) }
+                        }
                     }
-                    .disabled(unblocked)
+                    row(tr("言語")) {
+                        Picker(tr("言語"), selection: Binding(get: { model.language }, set: { model.setLanguage($0) })) {
+                            Text(tr("端末の設定に合わせる")).tag(String?.none)
+                            ForEach(AppLanguage.choices, id: \.code) { Text($0.name).tag(String?.some($0.code)) }
+                        }
+                    }
+                }
+                Section(tr("その他")) {
+                    // 地図や言語の値は、システムが灰色にする。この 2 つは自動では変わらないので、同じ合図で色を変える
+                    Link(destination: URL(string: "https://demolog.jp")!) {
+                        Text(tr("お問い合わせ")).foregroundColor(dimmed ? Color(UIColor.tertiaryLabel) : .accentColor)
+                    }
+                    // 戻した直後は、戻せたことが分かるように残し、画面を開き直すと消える
+                    if hasBlocks || unblocked {
+                        Button {
+                            Task { unblocked = await model.unblockAll() }
+                        } label: {
+                            Text(unblocked ? tr("元に戻しました") : tr("非表示にした投稿者を元に戻す"))
+                                .foregroundColor(dimmed || unblocked ? Color(UIColor.tertiaryLabel) : .accentColor)
+                        }
+                        .disabled(unblocked)
+                    }
+                }
+                // 元に戻せないので、見出しを付けずに、他の項目から離して置く
+                Section {
+                    Button(tr("データを削除する"), role: .destructive) { confirmingDelete = true }
+                } footer: {
+                    // 問い合わせのときに確かめるためのもの。項目にはせず、一番下に薄く小さく出す
+                    Text("\(tr("バージョン")) \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
+                        .font(.caption2)
+                        .foregroundColor(Color(UIColor.tertiaryLabel))
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 24)
                 }
             }
-            // 元に戻せないので、他の項目から離して置く
-            Section {
-                Button(tr("データを削除する"), role: .destructive) { confirmingDelete = true }
+            .themedList()
+            .navigationBarHidden(true)
+            .background(DimmingReader(dimmed: $dimmed))
+            .dismissesKeyboardOnScroll()
+            .task {
+                guard let profile = await model.profile() else { return }
+                // 保存に失敗して残っている入力は、上書きしない
+                if name == savedName {
+                    name = profile.displayName ?? ""
+                    savedName = name
+                }
+                loaded = true
+            }
+            .confirmationDialog(tr("参加履歴と投稿が削除されます。人数の記録は匿名で残ります。"), isPresented: $confirmingDelete, titleVisibility: .visible) {
+                Button(tr("削除を実行する"), role: .destructive) {
+                    // 削除した後に、入力中の名前を保存しない
+                    name = ""
+                    savedName = ""
+                    Task { await model.deleteAccount() }
+                }
+            }
+            .onAppear { unblocked = false }
+            .onDisappear(perform: saveName)
+            .onValueChange(of: scenePhase) { phase in
+                if phase != .active { saveName() }
             }
         }
-        .themedList()
-        .navigationTitle(tr("プライバシー"))
-        .navigationBarTitleDisplayMode(.inline)
-        .dismissesKeyboardOnScroll()
-        .task {
-            guard let profile = await model.profile() else { return }
-            // 保存に失敗して残っている入力は、上書きしない
-            if name == savedName {
-                name = profile.displayName ?? ""
-                savedName = name
-            }
-            loaded = true
-        }
-        .confirmationDialog(tr("参加履歴と投稿が削除されます。人数の記録は匿名で残ります。"), isPresented: $confirmingDelete, titleVisibility: .visible) {
-            Button(tr("削除を実行する"), role: .destructive) {
-                // 削除した後に、入力中の名前を保存しない
-                name = ""
-                savedName = ""
-                Task { await model.deleteAccount() }
-            }
-        }
-        .onAppear { unblocked = false }
-        .onDisappear(perform: saveName)
-        .onValueChange(of: scenePhase) { phase in
-            if phase != .active { saveName() }
+    }
+
+    private func row(_ title: String, @ViewBuilder picker: () -> some View) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            picker()
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .fixedSize()
         }
     }
 
@@ -102,30 +120,24 @@ private struct PrivacySettings: View {
     }
 }
 
-/// 言語、お問い合わせ、版
-private struct AboutSettings: View {
-    @EnvironmentObject private var model: AppModel
+/// システムが色を灰色にしたり戻したりする瞬間を受け取る
+private struct DimmingReader: UIViewRepresentable {
+    @Binding var dimmed: Bool
 
-    var body: some View {
-        List {
-            Section {
-                Picker(tr("言語"), selection: Binding(get: { model.language }, set: { model.setLanguage($0) })) {
-                    Text(tr("端末の設定に合わせる")).tag(String?.none)
-                    ForEach(AppLanguage.choices, id: \.code) { Text($0.name).tag(String?.some($0.code)) }
-                }
-                .pickerStyle(.menu)
-                Link(tr("お問い合わせ"), destination: URL(string: "https://demolog.jp")!)
-            } footer: {
-                // 問い合わせのときに確かめるためのもの。項目にはせず、下に薄く小さく出す
-                Text("\(tr("バージョン")) \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
-                    .font(.caption2)
-                    .foregroundColor(Theme.muted)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 24)
-            }
+    final class Probe: UIView {
+        var onChange: (Bool) -> Void = { _ in }
+
+        override func tintColorDidChange() {
+            super.tintColorDidChange()
+            onChange(tintAdjustmentMode == .dimmed)
         }
-        .themedList()
-        .navigationTitle(tr("アプリについて"))
-        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    func makeUIView(context: Context) -> Probe { Probe() }
+
+    func updateUIView(_ view: Probe, context: Context) {
+        view.onChange = { value in
+            dimmed = value
+        }
     }
 }

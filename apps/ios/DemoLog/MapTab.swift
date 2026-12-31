@@ -22,6 +22,8 @@ struct MapTab: View {
     @State private var region: MapRegion?
     private var settings = MapSettings()
     @AppStorage("showHeatmap") private var showHeatmap = true
+    /// 地図の表示の切り替えを開いているか
+    @State private var showingLayers = false
 
     // Xcode 26 は、非公開の値があると、自動で作る初期化も非公開にする
     init(active: Bool) {
@@ -40,9 +42,17 @@ struct MapTab: View {
                 map
                     .overlay(alignment: .top) { statusBarShade }
                     .ignoresSafeArea(.container, edges: .top)
+                // 切り替えの外を押したら閉じる
+                if showingLayers {
+                    Color.black.opacity(0.001)
+                        .ignoresSafeArea(.container, edges: .top)
+                        .onTapGesture { showingLayers = false }
+                        .accessibilityHidden(true)
+                }
                 VStack(spacing: 0) {
-                    if let current = model.current { header(current) }
-                    HStack {
+                    // 1 つにまとめた部品は、親で隠しても読み上げの対象に残るので、ほかのタブでは作らない
+                    if active, let current = model.current { header(current) }
+                    HStack(alignment: .top) {
                         Spacer()
                         layers
                     }
@@ -73,6 +83,7 @@ struct MapTab: View {
         .sheet(isPresented: $composing) { ComposeView().sheetContent() }
         .sheet(item: $openedDemo) { DemoDetail(demo: $0).sheetContent() }
         .sheet(item: $openedMessage) { MessageDetail(message: $0).sheetContent() }
+        .onValueChange(of: active) { _ in showingLayers = false }
         .task(id: active) {
             guard active else { return }
             // 位置の送信は 5 分ごとの更新に任せる。地図の最初の表示には、今の位置を使う
@@ -138,18 +149,26 @@ struct MapTab: View {
             .compactMap { $0 }.joined(separator: "、"))
     }
 
-    /// 地図に重ねる表示の切り替え
+    /// 地図に重ねる表示の切り替え。標準のメニューは選ぶと閉じるので、自分で描く
     private var layers: some View {
-        Menu {
-            Picker(tr("地図"), selection: settings.$preset) {
-                ForEach(MapAppearance.Preset.allCases, id: \.self) { Text($0.label) }
+        VStack(alignment: .trailing, spacing: 8) {
+            Button { showingLayers.toggle() } label: {
+                RoundIcon(symbol: "square.3.stack.3d")
             }
-            Toggle(tr("ヒートマップ"), isOn: $showHeatmap)
-            Toggle(tr("施設名"), isOn: settings.$shops)
-        } label: {
-            RoundIcon(symbol: "square.3.stack.3d")
+            .accessibilityLabel(tr("地図の表示"))
+            if showingLayers {
+                VStack(spacing: 0) {
+                    Toggle(tr("ヒートマップ"), isOn: $showHeatmap).frame(minHeight: 48)
+                    Rule()
+                    Toggle(tr("施設名"), isOn: settings.$shops).frame(minHeight: 48)
+                }
+                .toggleStyle(SwitchToggleStyle(tint: Theme.green))
+                .foregroundColor(Theme.ink)
+                .padding(.horizontal, 16)
+                .frame(width: 230)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Color.white).shadow(color: .black.opacity(0.2), radius: 6, y: 2))
+            }
         }
-        .accessibilityLabel(tr("地図の表示"))
     }
 
     @ViewBuilder private var problemBanner: some View {

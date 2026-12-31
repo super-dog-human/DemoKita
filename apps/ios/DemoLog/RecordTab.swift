@@ -4,6 +4,15 @@ import SwiftUI
 /// 参加履歴を見るだけの画面。参加は地図のピンから行う
 struct RecordTab: View {
     @EnvironmentObject private var model: AppModel
+    /// 詳細を開いている行
+    @State private var opened: Opened?
+    @State private var opening = false
+
+    private struct Opened: Identifiable {
+        let demo: Demo
+        let record: Participation
+        var id: String { demo.id }
+    }
 
     private struct Month: Identifiable {
         let id: String
@@ -44,7 +53,9 @@ struct RecordTab: View {
                         .accessibilityAddTraits(.isHeader)
                         .modifier(Row(separator: false))
                     ForEach(month.items) { item in
-                        row(item).modifier(Row())
+                        Button { open(item) } label: { row(item).contentShape(Rectangle()) }
+                            .buttonStyle(.plain)
+                            .modifier(Row())
                     }
                 }
             }
@@ -58,6 +69,16 @@ struct RecordTab: View {
         }
         .refreshable { await model.refresh() }
         .resetsRefreshOnReturn()
+        .sheet(item: $opened) { DemoDetail(demo: $0.demo, record: $0.record).sheetContent() }
+    }
+
+    private func open(_ item: Participation) {
+        guard !opening else { return }
+        opening = true
+        Task {
+            if let demo = await model.demo(of: item) { opened = Opened(demo: demo, record: item) }
+            opening = false
+        }
     }
 
     private func row(_ item: Participation) -> some View {

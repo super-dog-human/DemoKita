@@ -73,7 +73,6 @@
 "ライト" = "Light";
 "ダーク" = "Dark";
 "ライトグレー" = "Light gray";
-"ナイトビジョン" = "Night vision";
 "言語" = "Language";
 "端末の設定に合わせる" = "Use device setting";
 "お問い合わせ" = "Contact us";
@@ -119,8 +118,10 @@
 "今の参加者数" = "Participants now";
 "回の参加" = "participations";
 "%@さんが参加しました" = "%@ joined";
-"プライバシー" = "Privacy";
-"アプリについて" = "About";
 "地図の表示" = "Map display";
 "現在地" = "Current location";
 "集計中" = "Counting";
+"メッセージのみ" = "Messages only";
+"参加者数" = "Participants";
+"このデモの情報は見つかりませんでした。" = "Information about this demonstration was not found.";
+"デモろぐ" = "DemoKita";
