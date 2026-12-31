@@ -68,10 +68,9 @@ struct GoogleMap: UIViewRepresentable {
         return map
     }
 
-    /// 投稿のピンを、本来の位置からずらして描く量（画面上の点）。大きなデモのピンの 50m 以内のときだけ。
-    /// 参加中のデモは小さな点なので、ずらさない
-    static func shift(for message: Message, demos: [Demo], joined: Set<String>) -> CGPoint {
-        demos.contains { !joined.contains($0.id) && $0.distance(to: message.position) <= 50 }
+    /// 投稿のピンを、本来の位置からずらして描く量（画面上の点）。デモのピンの 50m 以内のときだけ
+    static func shift(for message: Message, demos: [Demo]) -> CGPoint {
+        demos.contains { $0.distance(to: message.position) <= 50 }
             ? CGPoint(x: -30, y: -8) : .zero
     }
 
@@ -117,7 +116,7 @@ struct GoogleMap: UIViewRepresentable {
             marker.title = "\(message.category.label): \(message.text)"
             marker.userData = message.id
             // デモのピンの下に隠れる投稿（開始地点の近く）は、ピンの左上の角にずらして手前に描く
-            let shift = Self.shift(for: message, demos: demos, joined: joinedIDs)
+            let shift = Self.shift(for: message, demos: demos)
             marker.groundAnchor = CGPoint(
                 x: PinImage.messageAnchor.x - shift.x / marker.icon!.size.width,
                 y: PinImage.messageAnchor.y - shift.y / marker.icon!.size.height
@@ -130,8 +129,8 @@ struct GoogleMap: UIViewRepresentable {
             let marker = GMSMarker(position: demo.startPoint.coordinate)
             marker.title = tr(joinedIDs.contains(demo.id) ? "参加中のデモ: %@" : "デモ: %@", demo.title)
             marker.userData = demo.id
-            // デモのピンは、重ならないメッセージより手前に置く。参加中の小さな点は一番下
-            marker.zIndex = joinedIDs.contains(demo.id) ? 1 : 3
+            // デモのピンは、重ならないメッセージより手前に置く
+            marker.zIndex = 3
             marker.map = map
             return marker
         }
@@ -252,7 +251,7 @@ struct GoogleMap: UIViewRepresentable {
         /// 吹き出しの中ほどの、画面上の位置
         private func bubble(_ message: Message, on map: GMSMapView) -> CGPoint {
             let p = map.projection.point(for: message.position.coordinate)
-            let shift = GoogleMap.shift(for: message, demos: parent.demos, joined: parent.joinedIDs)
+            let shift = GoogleMap.shift(for: message, demos: parent.demos)
             return CGPoint(x: p.x + PinImage.messageCenter.x + shift.x, y: p.y + PinImage.messageCenter.y + shift.y)
         }
 
@@ -300,7 +299,7 @@ enum PinImage {
     /// デモの位置を合わせる、丸の中心の高さ
     static let demoCenter: CGFloat = 28
 
-    /// デモは緑の丸で、名前があれば下に添える。参加中のデモは、小さな点にする（詳細は画面の上の見出しからも開ける）
+    /// デモは緑の丸で、名前があれば下に添える。参加中は緑と白を反転して右上にチェックの印を付ける（印があるので、色に頼らず見分けられる）
     static func demo(title: String?, joined: Bool, pressed: Bool = false) -> UIImage {
         // 押している間は、丸だけを半透明にする。名前は変えない
         func circle(_ context: UIGraphicsImageRendererContext, draw: () -> Void) {
@@ -310,15 +309,6 @@ enum PinImage {
             draw()
             context.cgContext.endTransparencyLayer()
             context.cgContext.restoreGState()
-        }
-        if joined {
-            // 小さな点でも押しやすいように、周りに余白を付ける
-            let size = CGSize(width: 44, height: demoCenter * 2)
-            return UIGraphicsImageRenderer(size: size).image { context in
-                circle(context) {
-                    disc(in: CGRect(x: 13, y: demoCenter - 9, width: 18, height: 18), color: Theme.uiGreen, ring: 3)
-                }
-            }
         }
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = .byTruncatingTail
@@ -331,8 +321,17 @@ enum PinImage {
         return UIGraphicsImageRenderer(size: size).image { context in
             let area = CGRect(x: size.width / 2 - 23, y: demoCenter - 23, width: 46, height: 46)
             circle(context) {
-                disc(in: area, color: Theme.uiGreen, ring: 2.5)
-                draw("megaphone", size: 18, weight: .regular, at: area)
+                if joined {
+                    // 参加前の白い縁まで含めた大きさを、緑の縁の白い丸にする
+                    disc(in: area.insetBy(dx: 1.5, dy: 1.5), color: .white, ring: 4, ringColor: Theme.uiGreen)
+                    draw("megaphone", size: 18, weight: .regular, at: area, color: Theme.uiGreen)
+                    let badge = CGRect(x: area.midX + 7, y: area.midY - 25, width: 18, height: 18)
+                    disc(in: badge, color: Theme.uiGreen, ring: 2)
+                    draw("checkmark", size: 9, weight: .bold, at: badge)
+                } else {
+                    disc(in: area, color: Theme.uiGreen, ring: 2.5)
+                    draw("megaphone", size: 18, weight: .regular, at: area)
+                }
             }
             guard let title else { return }
             let label = CGRect(x: (size.width - textWidth - 16) / 2, y: demoCenter * 2, width: textWidth + 16, height: labelHeight)
@@ -371,17 +370,17 @@ enum PinImage {
         }
     }
 
-    private static func disc(in area: CGRect, color: UIColor, ring: CGFloat) {
-        UIColor.white.setFill()
+    private static func disc(in area: CGRect, color: UIColor, ring: CGFloat, ringColor: UIColor = .white) {
+        ringColor.setFill()
         UIBezierPath(ovalIn: area.insetBy(dx: -ring, dy: -ring)).fill()
         color.setFill()
         UIBezierPath(ovalIn: area).fill()
     }
 
-    private static func draw(_ name: String, size: CGFloat, weight: UIImage.SymbolWeight, at area: CGRect) {
+    private static func draw(_ name: String, size: CGFloat, weight: UIImage.SymbolWeight, at area: CGRect, color: UIColor = .white) {
         let configuration = UIImage.SymbolConfiguration(pointSize: size, weight: weight)
         guard let symbol = UIImage(systemName: name, withConfiguration: configuration)?
-            .withTintColor(.white, renderingMode: .alwaysOriginal) else { return }
+            .withTintColor(color, renderingMode: .alwaysOriginal) else { return }
         symbol.draw(at: CGPoint(x: area.midX - symbol.size.width / 2, y: area.midY - symbol.size.height / 2))
     }
 }
