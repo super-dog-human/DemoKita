@@ -29,8 +29,8 @@ struct SettingsView: View {
                 // 「表示」は、地図のボタンの状態にも使っているので、見出しは別のキーにする
                 Section(tr("表示（見出し）")) {
                     // 値を 1 つ選ぶ項目は、左に名前、右に今の値を置き、押して出すメニューで選ぶ
-                    row(tr("地図")) {
-                        Picker(tr("地図"), selection: map.$preset) {
+                    row(tr("マップのテーマ")) {
+                        Picker(tr("マップのテーマ"), selection: map.$preset) {
                             ForEach(MapAppearance.Preset.allCases, id: \.self) { Text($0.label) }
                         }
                     }

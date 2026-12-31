@@ -111,7 +111,7 @@
 "この投稿者のメッセージを表示しないようにしますか？" = "Hide messages from this poster?";
 "非表示にした投稿者を元に戻す" = "Show hidden posters again";
 "元に戻しました" = "Restored";
-"地図" = "Map";
+"マップのテーマ" = "Map theme";
 "表示（見出し）" = "Display";
 "削除を実行する" = "Delete now";
 "マップには1時間、タイムラインには終日表示されます。" = "It is shown on the map for 1 hour and in the timeline all day.";

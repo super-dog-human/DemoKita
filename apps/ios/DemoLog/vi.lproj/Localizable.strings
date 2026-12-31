@@ -111,7 +111,7 @@
 "この投稿者のメッセージを表示しないようにしますか？" = "Ẩn tin nhắn của người đăng này?";
 "非表示にした投稿者を元に戻す" = "Hiện lại người đăng đã ẩn";
 "元に戻しました" = "Đã hiện lại";
-"地図" = "Bản đồ";
+"マップのテーマ" = "Giao diện bản đồ";
 "表示（見出し）" = "Hiển thị";
 "削除を実行する" = "Thực hiện xóa";
 "マップには1時間、タイムラインには終日表示されます。" = "Hiển thị trên bản đồ trong 1 giờ và trên dòng thời gian cả ngày.";

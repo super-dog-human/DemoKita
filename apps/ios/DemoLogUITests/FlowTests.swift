@@ -212,7 +212,7 @@ final class FlowTests: XCTestCase {
     /// 設定で地図の見た目を選ぶ
     @MainActor
     private func chooseMap(_ app: XCUIApplication, _ name: String) {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "地図、")).firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "マップのテーマ、")).firstMatch.tap()
         let item = app.buttons[name]
         XCTAssertTrue(item.waitForExistence(timeout: 5), "\(name)がない")
         item.tap()
