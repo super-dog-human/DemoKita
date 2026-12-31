@@ -21,7 +21,7 @@ struct MapAppearance: Equatable {
     var shops = false
 
     @MainActor func apply(to map: GMSMapView) {
-        // ダークは Google Maps の暗い見た目に重ねて、陸の色だけを変える。
+        // ダークは Google Maps の暗い見た目に重ねる。
         // ほかは明るい地図を元にした指定なので、明るい地図に重ねる
         map.overrideUserInterfaceStyle = dark ? .dark : .light
         var json = dark ? MapPresets.dark : MapPresets.standard
