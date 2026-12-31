@@ -22,10 +22,21 @@ struct RootView: View {
             case .settings: "gearshape"
             }
         }
+        /// 選んでいるタブは塗りつぶす。リストには塗りつぶしの絵がない
+        var selectedSymbol: String {
+            switch self {
+            case .map: "globe.asia.australia.fill"
+            case .timeline: "list.bullet"
+            case .record: "checkmark.seal.fill"
+            case .settings: "gearshape.fill"
+            }
+        }
     }
 
     @EnvironmentObject private var model: AppModel
     @State private var page = Page.map
+    /// タブの下に空ける幅。ホームバーのある端末だけ、バーに重ならない分を空ける
+    @State private var bottomSpace: CGFloat = 0
 
     private var joined: Bool { model.current != nil }
 
@@ -47,6 +58,13 @@ struct RootView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             tabBar
         }
+        // タブは下の端まで寄せる（既定の余白より詰める）。キーボードの分は避けたままにする
+        .ignoresSafeArea(.container, edges: .bottom)
+        // 画面を組み立てている最中に端末の余白を読むと、表示が更新されなくなる
+        .onAppear {
+            let window = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.windows.first
+            bottomSpace = min(window?.safeAreaInsets.bottom ?? 0, 14)
+        }
         .background(Theme.background.ignoresSafeArea())
         // 参加していない状態になったら、使えないタブから移る
         .onValueChange(of: joined) { joined in
@@ -63,10 +81,10 @@ struct RootView: View {
                 ForEach(Page.allCases, id: \.self) { item in
                     let disabled = item == .timeline && !joined
                     Button { page = item } label: {
-                        Image(systemName: item.symbol)
+                        Image(systemName: page == item ? item.selectedSymbol : item.symbol)
                             .font(.system(size: 21, weight: page == item ? .semibold : .regular))
                             .foregroundColor(page == item ? Theme.green : Theme.muted.opacity(disabled ? 0.35 : 0.85))
-                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .frame(maxWidth: .infinity, minHeight: 48)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -76,7 +94,8 @@ struct RootView: View {
                 }
             }
         }
-        .background(Theme.background.ignoresSafeArea(edges: .bottom))
+        .padding(.bottom, bottomSpace)
+        .background(Theme.background)
     }
 }
 
