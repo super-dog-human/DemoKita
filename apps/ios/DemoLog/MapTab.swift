@@ -234,6 +234,8 @@ struct MapTab: View {
 
     /// デモの詳細を開き、地図をそのデモへ動かす
     private func show(_ demo: Demo) {
+        // 閉じている途中のシートがあるうちは開かない(iOS 15 は開閉を繰り返し続ける)
+        guard openedDemo == nil, openedMessage == nil else { return }
         showingLayers = false
         focus = MapFocus(point: demo.startPoint)
         openedDemo = demo
@@ -241,6 +243,8 @@ struct MapTab: View {
 
     /// 押した場所のメッセージを開く。重なっていれば選んでもらう
     private func open(_ messages: [Message]) {
+        // 閉じている途中のシートがあるうちは開かない(iOS 15 は開閉を繰り返し続ける)
+        guard openedDemo == nil, openedMessage == nil else { return }
         if messages.count == 1 {
             openedMessage = messages[0]
         } else {

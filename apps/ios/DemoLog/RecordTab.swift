@@ -73,7 +73,8 @@ struct RecordTab: View {
     }
 
     private func open(_ item: Participation) {
-        guard !opening else { return }
+        // 閉じている途中のシートが残る間に差し替えると、iOS 15 は開閉を繰り返し続ける
+        guard !opening, opened == nil else { return }
         opening = true
         Task {
             if let demo = await model.demo(of: item) { opened = Opened(demo: demo, record: item) }

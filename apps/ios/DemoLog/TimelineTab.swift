@@ -61,7 +61,7 @@ struct TimelineTab: View {
                 }
                 ForEach(model.timeline) { entry in
                     switch entry.content {
-                    case .message(let message): MessageRow(message: message) { opened = message }
+                    case .message(let message): MessageRow(message: message) { if opened == nil { opened = message } }
                     case .join(let name): joinRow(name, at: entry.time)
                     }
                 }
