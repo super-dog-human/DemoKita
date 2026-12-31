@@ -58,7 +58,7 @@ struct DemoDetail: View {
                 Rule()
                 if let headcount {
                     VStack(spacing: 8) {
-                        Text(tr("今の参加者数")).font(.headline).foregroundColor(Theme.muted)
+                        Text(tr("ただいまの参加者数")).font(.headline).foregroundColor(Theme.muted)
                         HStack(spacing: 14) {
                             Image(systemName: "person.fill").font(.title2).foregroundColor(Theme.green)
                             RollingNumber(value: headcount)
@@ -244,9 +244,9 @@ struct OpenSettingsButton: View {
 }
 
 extension Demo {
-    /// 「12月31日」。日をまたぐときは、終了日も付ける
+    /// 「2026年12月31日」。日をまたぐときは、終了日も付ける
     var day: String {
-        let format = Date.FormatStyle.dateTime.month().day().locale(AppLanguage.locale)
+        let format = Date.FormatStyle.dateTime.year().month().day().locale(AppLanguage.locale)
         return Calendar.current.isDate(startAt, inSameDayAs: endAt)
             ? startAt.formatted(format) : "\(startAt.formatted(format)) – \(endAt.formatted(format))"
     }

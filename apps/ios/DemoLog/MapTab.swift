@@ -64,8 +64,8 @@ struct MapTab: View {
                 .frame(maxHeight: .infinity, alignment: .top)
             }
             .overlay(alignment: .bottomTrailing) { corner }
-            // 参加中は、今日のデモの一覧の代わりに、地図を広く見せる
-            if model.current == nil { listBar }
+            // 参加中は、今日のデモの一覧のボタンを出さず、地図を広く見せる
+            .overlay(alignment: .bottom) { if model.current == nil { listButton } }
         }
         .sheet(isPresented: $listing, onDismiss: {
             if let picked { show(picked) }
@@ -203,23 +203,20 @@ struct MapTab: View {
         .padding(14)
     }
 
-    private var listBar: some View {
-        VStack(spacing: 0) {
-            Rule()
-            Button { listing = true } label: {
-                HStack {
-                    Text(tr("今日のデモ（%@件）", model.today.count.formatted())).font(.subheadline.bold())
-                    Spacer()
-                    Image(systemName: "chevron.up").font(.footnote.bold())
-                }
+    /// 今日のデモの一覧を開くボタン。一覧はシートで出るので、下の帯につなげず、地図に浮かべる
+    private var listButton: some View {
+        Button { listing = true } label: {
+            Text(tr("今日のデモ（%@件）", model.today.count.formatted()))
+                .font(.subheadline.bold())
                 .foregroundColor(Theme.ink)
-                .padding(.horizontal, 20)
-                .frame(minHeight: 52)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityInputLabels([tr("今日のデモ")])
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+                .background(Capsule().fill(Theme.card).shadow(color: .black.opacity(0.2), radius: 4, y: 2))
         }
+        .buttonStyle(.plain)
+        .accessibilityInputLabels([tr("今日のデモ")])
+        // 右下の現在地のボタンと、高さの中心をそろえる
+        .padding(.bottom, 16)
     }
 
     /// デモの詳細を開き、地図をそのデモへ動かす
