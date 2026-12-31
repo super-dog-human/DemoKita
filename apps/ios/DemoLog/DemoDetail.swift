@@ -124,6 +124,8 @@ struct DemoDetail: View {
                 Image(systemName: symbol).foregroundColor(Theme.green).frame(width: 24).accessibilityHidden(true)
                 Text(value).foregroundColor(Theme.ink)
             }
+            // 幅の狭い端末でも、開催日時が 1 行に収まるようにする
+            .font(compact ? .subheadline : .body)
         }
     }
 
