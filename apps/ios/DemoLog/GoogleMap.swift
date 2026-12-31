@@ -58,6 +58,13 @@ struct GoogleMap: UIViewRepresentable {
         map.isBuildingsEnabled = false
         map.settings.tiltGestures = false
         map.accessibilityElementsHidden = false
+        // Google Maps のピンには押している間の見た目がないので、指が触れたことを自分で調べる。地図の操作は妨げない
+        let press = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.press(_:)))
+        press.minimumPressDuration = 0
+        press.cancelsTouchesInView = false
+        press.delaysTouchesEnded = false
+        press.delegate = context.coordinator
+        map.addGestureRecognizer(press)
         return map
     }
 
@@ -138,7 +145,7 @@ struct GoogleMap: UIViewRepresentable {
         var language: String
     }
 
-    @MainActor final class Coordinator: NSObject, @preconcurrency GMSMapViewDelegate {
+    @MainActor final class Coordinator: NSObject, @preconcurrency GMSMapViewDelegate, UIGestureRecognizerDelegate {
         var parent: GoogleMap
         var drawn: Drawn?
         var appearance: MapAppearance?
@@ -161,6 +168,55 @@ struct GoogleMap: UIViewRepresentable {
         }
 
         init(_ parent: GoogleMap) { self.parent = parent }
+
+        /// 指が触れているピンと、元の位置
+        private var pressed: (marker: GMSMarker, anchor: CGPoint, start: CGPoint)?
+
+        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+
+        /// 押している間は、ピンを少し薄くして下に沈ませる
+        @objc func press(_ gesture: UILongPressGestureRecognizer) {
+            guard let map = gesture.view as? GMSMapView else { return }
+            let point = gesture.location(in: map)
+            switch gesture.state {
+            case .began:
+                release(after: 0)
+                guard let marker = marker(at: point, on: map), let icon = marker.icon else { return }
+                pressed = (marker, marker.groundAnchor, point)
+                marker.opacity = 0.6
+                marker.groundAnchor.y -= 3 / icon.size.height
+            case .changed:
+                // 指を動かしたら、地図を動かす操作なので戻す
+                if let pressed, hypot(point.x - pressed.start.x, point.y - pressed.start.y) > 10 { release(after: 0) }
+            default:
+                // すぐに指を離しても、変化が見えるようにする
+                release(after: 0.15)
+            }
+        }
+
+        private func release(after delay: TimeInterval) {
+            guard let (marker, anchor, _) = pressed else { return }
+            pressed = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                marker.opacity = 1
+                marker.groundAnchor = anchor
+            }
+        }
+
+        private func marker(at point: CGPoint, on map: GMSMapView) -> GMSMarker? {
+            let hits = (demoMarkers + messageMarkers).filter { marker in
+                if let message = parent.messages.first(where: { $0.id == marker.userData as? String }) {
+                    let p = bubble(message, on: map)
+                    return hypot(p.x - point.x, p.y - point.y) < 22
+                }
+                guard let size = marker.icon?.size else { return false }
+                let p = map.projection.point(for: marker.position)
+                let origin = CGPoint(x: p.x - size.width * marker.groundAnchor.x, y: p.y - size.height * marker.groundAnchor.y)
+                return CGRect(origin: origin, size: size).contains(point)
+            }
+            // 重なっていれば、手前のもの
+            return hits.max { $0.zIndex < $1.zIndex }
+        }
 
         func mapView(_ mapView: GMSMapView, idleAt position: GMSCameraPosition) {
             styleDemos(on: mapView)
