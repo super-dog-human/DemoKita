@@ -85,26 +85,21 @@ struct MapTab: View {
     /// 参加中のデモと、今の参加人数。押すとデモの詳細を開く
     private func header(_ demo: Demo) -> some View {
         Button { show(demo) } label: {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Circle().fill(Theme.green.opacity(0.8)).frame(width: 7, height: 7)
-                        Text(tr("参加中")).font(.caption.bold()).foregroundColor(Theme.green)
-                    }
-                    Text(demo.title).font(.headline).foregroundColor(Theme.ink).lineLimit(1)
-                }
+            HStack(spacing: 8) {
+                Circle().fill(Theme.green).frame(width: 8, height: 8)
+                Text(demo.title).font(.headline).foregroundColor(Theme.ink).lineLimit(1)
                 Spacer()
                 // 最初の集計の前と、数える人がいない間（登録し直した端末だけのときなど）は出さない
                 if let headcount = model.currentCount {
-                    Image(systemName: "person").foregroundColor(Theme.ink)
+                    Image(systemName: "person.fill").foregroundColor(Theme.green)
                     Text(headcount.formatted())
-                        .font(.system(.title, design: .default).weight(.bold))
+                        .font(.title2.weight(.bold))
                         .monospacedDigit()
                         .foregroundColor(Theme.ink)
                 }
             }
             .padding(.horizontal, 20)
-            .padding(.vertical, 10)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

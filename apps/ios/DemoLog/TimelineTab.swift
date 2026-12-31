@@ -36,7 +36,7 @@ struct TimelineTab: View {
         return Button {
             Task { await model.filterTimeline(shown ? .messages : nil) }
         } label: {
-            Image(systemName: shown ? "person.fill" : "person")
+            Image(systemName: "person.fill")
                 .foregroundColor(shown ? Theme.green : Theme.muted)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
@@ -87,7 +87,7 @@ struct TimelineTab: View {
 
     private func joinRow(_ name: String, at time: Date) -> some View {
         HStack(spacing: 14) {
-            Image(systemName: "person").foregroundColor(Theme.muted).frame(width: 34).accessibilityHidden(true)
+            Image(systemName: "person.fill").foregroundColor(Theme.green).frame(width: 34).accessibilityHidden(true)
             Text(tr("%@さんが参加しました", name)).foregroundColor(Theme.muted)
             Spacer(minLength: 8)
             Text(time, style: .time).font(.caption).monospacedDigit().foregroundColor(Theme.muted)

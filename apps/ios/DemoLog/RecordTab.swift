@@ -77,8 +77,12 @@ struct RecordTab: View {
                 HStack(spacing: 8) {
                     Text(item.joinedAt, format: .dateTime.hour().minute().locale(AppLanguage.locale)).monospacedDigit()
                     if let total = item.total {
-                        Label(total.formatted(), systemImage: "person.fill")
-                            .accessibilityLabel(tr("参加人数：%@人", total.formatted()))
+                        HStack(spacing: 4) {
+                            Image(systemName: "person.fill").foregroundColor(Theme.green)
+                            Text(total.formatted())
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(tr("参加人数：%@人", total.formatted()))
                     } else {
                         Text(tr("集計中"))
                     }

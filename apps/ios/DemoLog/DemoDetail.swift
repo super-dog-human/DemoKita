@@ -45,7 +45,7 @@ struct DemoDetail: View {
                 row("calendar", demo.day)
                 row("clock", demo.hours)
                 row("mappin", demo.venue)
-                row("person.2", demo.organizer)
+                row("person.2.fill", demo.organizer)
                 // Link はアプリ内ではなく、普段使っているブラウザで開く
                 Link(destination: demo.sourceUrl.flatMap(URL.init) ?? URL(string: "https://democalendar.jp/")!) {
                     Label(tr("デモカレンダーで見る"), systemImage: "arrow.up.right.square")
@@ -58,7 +58,7 @@ struct DemoDetail: View {
                     VStack(spacing: 8) {
                         Text(tr("今の参加者数")).font(.headline).foregroundColor(Theme.muted)
                         HStack(spacing: 14) {
-                            Image(systemName: "person").font(.title2)
+                            Image(systemName: "person.fill").font(.title2).foregroundColor(Theme.green)
                             RollingNumber(value: headcount)
                                 .font(.system(size: compact ? 56 : 80, weight: .bold))
                         }
