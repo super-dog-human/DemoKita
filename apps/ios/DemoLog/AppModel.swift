@@ -143,7 +143,14 @@ final class AppModel: ObservableObject {
         language = code
     }
 
-    /// 画面を開いている間、5 分ごとに更新する
+    /// 開催日は日本時間で数える
+    private var japan: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        return calendar
+    }
+
+    /// 画面を開いている間、5 分ごとと、日付が変わった直後に更新する
     func run() async {
         // 現在地を待たずに、一覧を読み始める
         async let located: Void = firstLocation()
@@ -157,7 +164,12 @@ final class AppModel: ObservableObject {
                 await loadHeatmap()
             }
             if timelineVisible { await updateTimeline() }
-            try? await Task.sleep(nanoseconds: 300_000_000_000)
+            let started = Date.now
+            let midnight = japan.date(byAdding: .day, value: 1, to: japan.startOfDay(for: started))!
+            let wait = min(300, midnight.timeIntervalSince(started) + 1)
+            try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+            // 通信できなくても、「今日のデモ」の表示は切り替える
+            if !japan.isDate(started, inSameDayAs: .now) { objectWillChange.send() }
         }
     }
 
@@ -170,12 +182,12 @@ final class AppModel: ObservableObject {
 
     /// 一覧と履歴はめったに変わらないので、1 時間ごとと日付が変わったときだけ読む
     private func refreshIfStale() async {
-        if refreshed.map({ -$0.timeIntervalSinceNow > 3600 || !Calendar.current.isDateInToday($0) }) ?? true { await refresh() }
+        if refreshed.map({ -$0.timeIntervalSinceNow > 3600 || !japan.isDate($0, inSameDayAs: .now) }) ?? true { await refresh() }
     }
 
     func refresh() async {
         // 続けて引っ張っても、30 秒以内は通信しない。日付が変わった直後は読み直す
-        if let refreshed, -refreshed.timeIntervalSinceNow < 30, Calendar.current.isDateInToday(refreshed) { return }
+        if let refreshed, -refreshed.timeIntervalSinceNow < 30, japan.isDate(refreshed, inSameDayAs: .now) { return }
         await perform {
             let calendar = Calendar.current
             let format = Date.ISO8601FormatStyle(timeZone: TimeZone(identifier: "Asia/Tokyo")!).year().month().day()

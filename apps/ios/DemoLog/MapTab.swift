@@ -91,6 +91,8 @@ struct MapTab: View {
         .onValueChange(of: active) { _ in showingLayers = false }
         .onValueChange(of: reselected) { _ in showingLayers = false }
         .onValueChange(of: model.mapRequest?.id) { _ in focus = model.mapRequest }
+        // 日付が変わるなどで今日のデモが入れ替わったら、地図を動かさなくても対象を選び直す
+        .onValueChange(of: model.today.map(\.id)) { _ in if let region { showMessages(in: region) } }
         .task(id: active) {
             model.mapVisible = active
             guard active else { return }
