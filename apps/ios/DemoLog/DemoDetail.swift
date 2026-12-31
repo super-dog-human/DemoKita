@@ -113,8 +113,8 @@ struct DemoDetail: View {
             var fetched = Date.distantPast
             while !Task.isCancelled {
                 await model.updateLocation()
-                // 人数は 5 分ごとの集計なので、読み直すのは 1 分に 1 回まで
-                if -fetched.timeIntervalSinceNow >= 60 {
+                // 人数は 5 分ごとの集計なので、開いたときと、その後は 5 分ごとに読む
+                if -fetched.timeIntervalSinceNow >= 300 {
                     let latest = await model.headcount(of: demo)
                     fetched = .now
                     // 増えた数字を、参加前の集計で戻さない
@@ -196,7 +196,7 @@ struct DemoDetail: View {
                 }
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity, minHeight: compact ? 72 : 108)
-                .background(RoundedRectangle(cornerRadius: 10).fill(enabled ? Theme.green : Theme.muted.opacity(0.45)))
+                .background(RoundedRectangle(cornerRadius: 10).fill(enabled ? Theme.greenFill : Color.gray.opacity(0.45)))
             }
             .buttonStyle(.plain)
             .disabled(!enabled || joining)

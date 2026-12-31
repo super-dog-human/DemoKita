@@ -314,6 +314,16 @@ final class AppModel: ObservableObject {
     }
 
     /// unlessRecent は画面を開き直したとき用で、同じデモを 30 秒以内に読んでいれば読まない
+    private var mapReloaded = Date.distantPast
+
+    /// ほかのタブから地図に戻ったときに、分布と人数を読み直す。行き来を繰り返しても、30 秒以内は通信しない
+    func reloadMap() async {
+        guard -mapReloaded.timeIntervalSinceNow >= 30 else { return }
+        mapReloaded = .now
+        await sendPing()
+        await loadHeatmap()
+    }
+
     func loadMessages(unlessRecent: Bool = false) async {
         // メッセージは参加したデモの分だけ読める
         var ids = visibleDemoIDs.intersection(history.map(\.demoId))

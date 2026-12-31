@@ -93,6 +93,7 @@ struct MapTab: View {
             // 位置の送信は 5 分ごとの更新に任せる。地図の最初の表示には、今の位置を使う
             await model.updateLocation()
             await model.loadMessages(unlessRecent: true)
+            await model.reloadMap()
         }
     }
 
@@ -153,11 +154,11 @@ struct MapTab: View {
                     Rule()
                     Toggle(tr("施設名"), isOn: settings.$shops).frame(minHeight: 48)
                 }
-                .toggleStyle(SwitchToggleStyle(tint: Theme.green))
+                .toggleStyle(SwitchToggleStyle(tint: Theme.greenFill))
                 .foregroundColor(Theme.ink)
                 .padding(.horizontal, 16)
                 .frame(width: 230)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color.white).shadow(color: .black.opacity(0.2), radius: 6, y: 2))
+                .background(RoundedRectangle(cornerRadius: 12).fill(Theme.card).shadow(color: .black.opacity(0.2), radius: 6, y: 2))
             }
         }
     }
@@ -195,7 +196,7 @@ struct MapTab: View {
                         .foregroundColor(.white)
                         .padding(.horizontal, 22)
                         .frame(minHeight: 54)
-                        .background(Capsule().fill(Theme.green).shadow(color: .black.opacity(0.2), radius: 4, y: 2))
+                        .background(Capsule().fill(Theme.greenFill).shadow(color: .black.opacity(0.2), radius: 4, y: 2))
                 }
             }
         }

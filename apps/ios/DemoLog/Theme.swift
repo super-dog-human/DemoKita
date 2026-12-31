@@ -1,21 +1,35 @@
 import SwiftUI
 import UIKit
 
-/// 画面の色。明るい配色だけを使う
+/// 画面の色。端末のダークモードに合わせて切り替わる
 enum Theme {
-    static let background = Color(uiBackground)
-    static let green = Color(uiGreen)
-    static let red = Color(uiRed)
-    static let ink = Color(uiInk)
-    static let muted = Color(uiMuted)
-    static let line = Color(red: 0.86, green: 0.88, blue: 0.87)
-    static let soft = Color(red: 0.90, green: 0.92, blue: 0.91)
+    static let background = dynamic(uiBackground, rgb(0.071, 0.090, 0.082))
+    /// 地の色より手前に置く面
+    static let card = dynamic(.white, rgb(0.122, 0.149, 0.137))
+    /// 文字と絵の緑と赤。暗い地の上では明るくする
+    static let green = dynamic(uiGreen, rgb(0.33, 0.70, 0.57))
+    static let red = dynamic(uiRed, rgb(0.90, 0.46, 0.42))
+    /// 白い文字を載せる塗りの緑と赤。暗くしても変えない
+    static let greenFill = Color(uiGreen)
+    static let redFill = Color(uiRed)
+    static let ink = dynamic(uiInk, rgb(0.910, 0.933, 0.922))
+    static let muted = dynamic(rgb(0.392, 0.431, 0.408), rgb(0.620, 0.670, 0.645))
+    static let line = dynamic(rgb(0.86, 0.88, 0.87), rgb(0.200, 0.240, 0.222))
+    static let soft = dynamic(rgb(0.90, 0.92, 0.91), rgb(0.165, 0.196, 0.182))
 
-    static let uiBackground = UIColor(red: 0.953, green: 0.961, blue: 0.957, alpha: 1)
-    static let uiGreen = UIColor(red: 0.180, green: 0.439, blue: 0.353, alpha: 1)
-    static let uiRed = UIColor(red: 0.667, green: 0.275, blue: 0.247, alpha: 1)
-    static let uiInk = UIColor(red: 0.161, green: 0.227, blue: 0.212, alpha: 1)
-    static let uiMuted = UIColor(red: 0.392, green: 0.431, blue: 0.408, alpha: 1)
+    /// 地図のピンは画像にするので、切り替わらない色を使う
+    static let uiBackground = rgb(0.953, 0.961, 0.957)
+    static let uiGreen = rgb(0.180, 0.439, 0.353)
+    static let uiRed = rgb(0.667, 0.275, 0.247)
+    static let uiInk = rgb(0.161, 0.227, 0.212)
+
+    private static func rgb(_ red: CGFloat, _ green: CGFloat, _ blue: CGFloat) -> UIColor {
+        UIColor(red: red, green: green, blue: blue, alpha: 1)
+    }
+
+    private static func dynamic(_ light: UIColor, _ dark: UIColor) -> Color {
+        Color(UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    }
 }
 
 /// 区切りの線

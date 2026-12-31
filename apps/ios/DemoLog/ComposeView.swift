@@ -19,7 +19,7 @@ struct ComposeView: View {
                 field
                     .frame(minHeight: 44, maxHeight: .infinity)
                     .padding(compact ? 8 : 12)
-                    .background(Color.white, in: RoundedRectangle(cornerRadius: 12))
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
                     .focused($typing)
                     .accessibilityIdentifier("messageField")
                     .onValueChange(of: text) { new in
@@ -110,7 +110,7 @@ struct ComposeView: View {
                 .foregroundColor(.white)
                 .padding(.horizontal, 18)
                 .frame(minHeight: 36)
-                .background(Capsule().fill(enabled ? Theme.green : Theme.muted.opacity(0.45)))
+                .background(Capsule().fill(enabled ? Theme.greenFill : Color.gray.opacity(0.45)))
                 // 押せる範囲は 44pt にする
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())

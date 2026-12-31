@@ -40,9 +40,9 @@ struct RootView: View {
     /// 画面の配色を固定していると切り替わりの通知が来ないので、ときどき読む
     private let appearanceCheck = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
-    /// 暗い地図を出している間は、ステータスバーの文字を白くする
+    /// ステータスバーの文字を白くするか。地図の画面では地図の明るさに、ほかでは端末の設定に合わせる
     private var lightStatusBar: Bool {
-        page == .map && !model.sheetOpen && mapSettings.isDark(systemDark: systemDark)
+        page == .map && !model.sheetOpen ? mapSettings.isDark(systemDark: systemDark) : systemDark
     }
 
     private var joined: Bool { model.current != nil }
@@ -72,8 +72,8 @@ struct RootView: View {
         }
         .errorAlert(enabled: !model.sheetOpen)
         .onReceive(appearanceCheck) { _ in systemDark = MapSettings.systemDark }
-        // ステータスバーの文字の色は画面の配色で決まるので、配色は切り替えつつ、中身は明るい配色のままにする
-        .environment(\.colorScheme, .light)
+        // ステータスバーの文字の色は画面の配色で決まるので、そちらは切り替えつつ、中身は端末の設定に合わせる
+        .environment(\.colorScheme, systemDark ? .dark : .light)
         .preferredColorScheme(lightStatusBar ? .dark : .light)
     }
 
@@ -138,7 +138,8 @@ private struct SheetContent: ViewModifier {
     func body(content: Content) -> some View {
         content
             .accentColor(Theme.green)
-            .environment(\.colorScheme, .light)
+            // 開いた元の画面の配色が残ることがあるので、端末の設定を渡し直す
+            .environment(\.colorScheme, MapSettings.systemDark ? .dark : .light)
             .errorAlert(enabled: depth == model.sheetDepth)
             .onAppear {
                 model.sheetDepth += 1
