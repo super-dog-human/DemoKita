@@ -131,6 +131,8 @@ struct GoogleMap: UIViewRepresentable {
             marker.userData = demo.id
             // デモのピンは、重ならないメッセージより手前に置く
             marker.zIndex = 3
+            // 標準の当たり判定は画像の四角全体で、デモ名の幅だけ円の左右まで押せてしまうので、自分で判定する
+            marker.isTappable = false
             marker.map = map
             return marker
         }
@@ -229,10 +231,9 @@ struct GoogleMap: UIViewRepresentable {
                     let p = bubble(message, on: map)
                     return hypot(p.x - point.x, p.y - point.y) < 22
                 }
-                guard let size = marker.icon?.size else { return false }
+                guard let demo = parent.demos.first(where: { $0.id == marker.userData as? String }) else { return false }
                 let p = map.projection.point(for: marker.position)
-                let origin = CGPoint(x: p.x - size.width * marker.groundAnchor.x, y: p.y - size.height * marker.groundAnchor.y)
-                return CGRect(origin: origin, size: size).contains(point)
+                return PinImage.demoContains(CGPoint(x: point.x - p.x, y: point.y - p.y), title: map.camera.zoom >= 14 ? demo.title : nil)
             }
             // 重なっていれば、手前のもの
             return hits.reversed().max { $0.zIndex < $1.zIndex }
@@ -264,27 +265,28 @@ struct GoogleMap: UIViewRepresentable {
             if !messages.isEmpty { parent.onMessages(messages) }
         }
 
-        func mapView(_ mapView: GMSMapView, didTapMyLocation location: CLLocationCoordinate2D) {
-            let point = mapView.projection.point(for: location)
-            // 開始地点に立っていると、現在地の点がデモのピンに重なって、ピンより先に反応する
-            if let demo = parent.demos.first(where: {
-                let pin = mapView.projection.point(for: $0.startPoint.coordinate)
-                return hypot(pin.x - point.x, pin.y - point.y) < 23
-            }) {
+        /// 地図や現在地の点を押したとき。手前にあるのがデモのピンなら詳細を開き、そうでなければメッセージを探す
+        private func tap(_ point: CGPoint, on map: GMSMapView) {
+            let front = marker(at: point, on: map)
+            if let demo = parent.demos.first(where: { $0.id == front?.userData as? String }) {
                 parent.onDemo(demo)
             } else {
-                tapped(point, on: mapView)
+                tapped(point, on: map)
             }
         }
 
-        func mapView(_ mapView: GMSMapView, didTapAt coordinate: CLLocationCoordinate2D) {
-            tapped(mapView.projection.point(for: coordinate), on: mapView)
+        func mapView(_ mapView: GMSMapView, didTapMyLocation location: CLLocationCoordinate2D) {
+            // 開始地点に立っていると、現在地の点がデモのピンに重なって、先に反応する
+            tap(mapView.projection.point(for: location), on: mapView)
         }
 
+        func mapView(_ mapView: GMSMapView, didTapAt coordinate: CLLocationCoordinate2D) {
+            tap(mapView.projection.point(for: coordinate), on: mapView)
+        }
+
+        /// デモのピンは押せない扱いにしているので、ここに来るのはメッセージのピンだけ
         func mapView(_ mapView: GMSMapView, didTap marker: GMSMarker) -> Bool {
-            if let demo = parent.demos.first(where: { $0.id == marker.userData as? String }) {
-                parent.onDemo(demo)
-            } else if let message = parent.messages.first(where: { $0.id == marker.userData as? String }) {
+            if let message = parent.messages.first(where: { $0.id == marker.userData as? String }) {
                 // ピンが押されたときは、その吹き出しの位置で集める（ずらしたピンは、投稿の位置と離れている）
                 tapped(bubble(message, on: mapView), on: mapView)
             }
@@ -299,6 +301,27 @@ enum PinImage {
     /// デモの位置を合わせる、丸の中心の高さ
     static let demoCenter: CGFloat = 28
 
+    private static var demoTitleAttributes: [NSAttributedString.Key: Any] {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byTruncatingTail
+        let font = UIFont.systemFont(ofSize: UIFont.preferredFont(forTextStyle: .caption1).pointSize, weight: .bold)
+        return [.font: font, .foregroundColor: Theme.uiInk, .paragraphStyle: paragraph]
+    }
+
+    /// デモ名の札の大きさ
+    private static func demoLabelSize(_ title: String) -> CGSize {
+        let size = (title as NSString).size(withAttributes: demoTitleAttributes)
+        return CGSize(width: min(ceil(size.width), 172) + 16, height: ceil(size.height) + 8)
+    }
+
+    /// デモのピンの、丸かデモ名を押したか。offset は丸の中心から見た位置
+    static func demoContains(_ offset: CGPoint, title: String?) -> Bool {
+        if hypot(offset.x, offset.y) <= 26 { return true }
+        guard let title else { return false }
+        let label = demoLabelSize(title)
+        return CGRect(x: -label.width / 2, y: demoCenter, width: label.width, height: label.height).contains(offset)
+    }
+
     /// デモは緑の丸で、名前があれば下に添える。参加中は緑と白を反転して右上にチェックの印を付ける（印があるので、色に頼らず見分けられる）
     static func demo(title: String?, joined: Bool, pressed: Bool = false) -> UIImage {
         // 押している間は、丸だけを半透明にする。名前は変えない
@@ -310,14 +333,9 @@ enum PinImage {
             context.cgContext.endTransparencyLayer()
             context.cgContext.restoreGState()
         }
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.lineBreakMode = .byTruncatingTail
-        let font = UIFont.systemFont(ofSize: UIFont.preferredFont(forTextStyle: .caption1).pointSize, weight: .bold)
-        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: Theme.uiInk, .paragraphStyle: paragraph]
-        let textWidth = title.map { min(ceil(($0 as NSString).size(withAttributes: attributes).width), 172) } ?? 0
-        let labelHeight = ceil(font.lineHeight) + 8
-        let height = title == nil ? demoCenter * 2 : demoCenter * 2 + labelHeight
-        let size = CGSize(width: max(demoCenter * 2, textWidth + 16), height: height)
+        let attributes = demoTitleAttributes
+        let labelSize = title.map(demoLabelSize) ?? .zero
+        let size = CGSize(width: max(demoCenter * 2, labelSize.width), height: demoCenter * 2 + labelSize.height)
         return UIGraphicsImageRenderer(size: size).image { context in
             let area = CGRect(x: size.width / 2 - 23, y: demoCenter - 23, width: 46, height: 46)
             circle(context) {
@@ -334,7 +352,7 @@ enum PinImage {
                 }
             }
             guard let title else { return }
-            let label = CGRect(x: (size.width - textWidth - 16) / 2, y: demoCenter * 2, width: textWidth + 16, height: labelHeight)
+            let label = CGRect(x: (size.width - labelSize.width) / 2, y: demoCenter * 2, width: labelSize.width, height: labelSize.height)
             Theme.uiBackground.setFill()
             UIBezierPath(roundedRect: label, cornerRadius: 5).fill()
             (title as NSString).draw(in: label.insetBy(dx: 8, dy: 4), withAttributes: attributes)
