@@ -110,11 +110,16 @@ struct DemoDetail: View {
         .background(Theme.background.ignoresSafeArea())
         // 開いている間は、近づいたら押せるようになる
         .task {
+            var fetched = Date.distantPast
             while !Task.isCancelled {
                 await model.updateLocation()
-                let latest = await model.headcount(of: demo)
-                // 増えた数字を、参加前の集計で戻さない
-                if !counted { headcount = latest }
+                // 人数は 5 分ごとの集計なので、読み直すのは 1 分に 1 回まで
+                if -fetched.timeIntervalSinceNow >= 60 {
+                    let latest = await model.headcount(of: demo)
+                    fetched = .now
+                    // 増えた数字を、参加前の集計で戻さない
+                    if !counted { headcount = latest ?? headcount }
+                }
                 try? await Task.sleep(nanoseconds: 5_000_000_000)
             }
         }

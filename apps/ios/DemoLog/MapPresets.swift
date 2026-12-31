@@ -15,7 +15,6 @@ enum MapPresets {
     {"featureType":"road.highway","elementType":"geometry.stroke","stylers":[{"visibility":"on"},{"color":"#b6bcb9"}]},
     {"featureType":"road","elementType":"labels.icon","stylers":[{"visibility":"off"}]},
     {"featureType":"transit.line","elementType":"geometry","stylers":[{"color":"#ced3d1"}]},
-    {"featureType":"poi","elementType":"labels.icon","stylers":[{"visibility":"off"}]},
     {"featureType":"administrative.land_parcel","elementType":"labels","stylers":[{"visibility":"off"}]},
     {"featureType":"administrative","elementType":"geometry","stylers":[{"color":"#bcc3c0"}]}
     ]

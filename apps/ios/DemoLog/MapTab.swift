@@ -24,6 +24,9 @@ struct MapTab: View {
     @AppStorage("showHeatmap") private var showHeatmap = true
     /// 地図の表示の切り替えを開いているか
     @State private var showingLayers = false
+    @State private var systemDark = MapSettings.systemDark
+    /// 画面の配色を固定していると切り替わりの通知が来ないので、ときどき読む
+    private let appearanceCheck = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
     // Xcode 26 は、非公開の値があると、自動で作る初期化も非公開にする
     init(active: Bool) {
@@ -83,7 +86,11 @@ struct MapTab: View {
         .sheet(isPresented: $composing) { ComposeView().sheetContent() }
         .sheet(item: $openedDemo) { DemoDetail(demo: $0).sheetContent() }
         .sheet(item: $openedMessage) { MessageDetail(message: $0).sheetContent() }
-        .onValueChange(of: active) { _ in showingLayers = false }
+        .onValueChange(of: active) { _ in
+            showingLayers = false
+            systemDark = MapSettings.systemDark
+        }
+        .onReceive(appearanceCheck) { _ in systemDark = MapSettings.systemDark }
         .task(id: active) {
             guard active else { return }
             // 位置の送信は 5 分ごとの更新に任せる。地図の最初の表示には、今の位置を使う
@@ -94,7 +101,7 @@ struct MapTab: View {
 
     /// 暗い地図では、ステータスバーの黒い文字が読めないので、後ろを薄く明るくする
     @ViewBuilder private var statusBarShade: some View {
-        if settings.preset != .light {
+        if settings.isDark(systemDark: systemDark) {
             LinearGradient(stops: [
                 .init(color: Theme.background.opacity(0.95), location: 0),
                 .init(color: Theme.background.opacity(0.9), location: 0.7),
@@ -109,7 +116,7 @@ struct MapTab: View {
         if GoogleMap.available {
             GoogleMap(
                 cells: model.mapCells, showHeatmap: showHeatmap, messages: pins, demos: model.today,
-                joinedIDs: model.activeIDs, here: model.here, focus: focus, appearance: settings.appearance,
+                joinedIDs: model.activeIDs, here: model.here, focus: focus, appearance: settings.appearance(systemDark: systemDark),
                 topInset: model.current == nil ? 64 : 116,
                 onRegion: showMessages, onDemo: { show($0) }, onMessages: open
             )
