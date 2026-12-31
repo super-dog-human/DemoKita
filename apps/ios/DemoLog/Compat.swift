@@ -80,6 +80,15 @@ extension View {
         background(RefreshResetter())
     }
 
+    /// シートの上端につまみを出す。iOS 15 は出せない
+    @ViewBuilder func dragIndicator() -> some View {
+        if #available(iOS 16, *) {
+            presentationDragIndicator(.visible)
+        } else {
+            self
+        }
+    }
+
     /// 半分の高さで開くシート。iOS 15 では全体で開く
     @ViewBuilder func halfSheet() -> some View {
         if #available(iOS 16, *) {

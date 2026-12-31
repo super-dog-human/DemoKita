@@ -30,20 +30,11 @@ struct DemoDetail: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: compact ? 12 : 22) {
-                HStack(alignment: .top) {
-                    Text(demo.title)
-                        .font((compact ? Font.title2 : .largeTitle).weight(.bold))
-                        .foregroundColor(Theme.ink)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark")
-                            .foregroundColor(Theme.ink)
-                            .frame(width: 44, height: 44)
-                            .background(Circle().fill(Theme.soft))
-                    }
-                    .accessibilityLabel(tr("閉じる"))
-                }
+                Text(demo.title)
+                    .font((compact ? Font.title2 : .largeTitle).weight(.bold))
+                    .foregroundColor(Theme.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
                 row("calendar", demo.day)
                 row("clock", demo.hours)
                 row("mappin", demo.venue)
@@ -93,6 +84,8 @@ struct DemoDetail: View {
             }
             .padding(compact ? 16 : 24)
         }
+        // ほかのシートと同じく、下に引いて閉じる
+        .dragIndicator()
         // 主な操作は、親指が届く下の端に置く
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 8) {
