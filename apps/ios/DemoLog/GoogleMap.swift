@@ -169,8 +169,9 @@ struct GoogleMap: UIViewRepresentable {
 
         init(_ parent: GoogleMap) { self.parent = parent }
 
-        /// 指が触れているピンと、元の位置
-        private var pressed: (marker: GMSMarker, anchor: CGPoint, start: CGPoint)?
+        /// 指が触れている間の見た目を、元に戻す処理。触れているピンがなければ nil
+        private var restore: (() -> Void)?
+        private var pressStart = CGPoint.zero
 
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 
@@ -181,26 +182,52 @@ struct GoogleMap: UIViewRepresentable {
             switch gesture.state {
             case .began:
                 release(after: 0)
-                guard let marker = marker(at: point, on: map), let icon = marker.icon else { return }
-                pressed = (marker, marker.groundAnchor, point)
-                marker.opacity = 0.6
-                marker.groundAnchor.y -= 3 / icon.size.height
+                guard let marker = marker(at: point, on: map) else { return }
+                pressStart = point
+                restore = sink(marker, on: map)
             case .changed:
                 // 指を動かしたら、地図を動かす操作なので戻す
-                if let pressed, hypot(point.x - pressed.start.x, point.y - pressed.start.y) > 10 { release(after: 0) }
+                if hypot(point.x - pressStart.x, point.y - pressStart.y) > 10 { release(after: 0) }
             default:
                 // すぐに指を離しても、変化が見えるようにする
                 release(after: 0.15)
             }
         }
 
-        private func release(after delay: TimeInterval) {
-            guard let (marker, anchor, _) = pressed else { return }
-            pressed = nil
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                marker.opacity = 1
-                marker.groundAnchor = anchor
+        /// ピンを沈ませて、元に戻す処理を返す
+        private func sink(_ marker: GMSMarker, on map: GMSMapView) -> () -> Void {
+            // デモは、名前を動かさず、丸だけを沈ませた絵に差し替える
+            if let demo = parent.demos.first(where: { $0.id == marker.userData as? String }) {
+                let icon = marker.icon
+                let title = map.camera.zoom >= 14 ? demo.title : nil
+                marker.icon = PinImage.demo(title: title, joined: parent.joinedIDs.contains(demo.id), pressed: true)
+                return { marker.icon = icon }
             }
+            // 重なったメッセージは、押すとまとめて開くので、まとめて沈ませる
+            guard let top = parent.messages.first(where: { $0.id == marker.userData as? String }) else { return {} }
+            let center = bubble(top, on: map)
+            let restores = messageMarkers.compactMap { other -> (() -> Void)? in
+                guard let message = parent.messages.first(where: { $0.id == other.userData as? String }),
+                      let height = other.icon?.size.height else { return nil }
+                let p = bubble(message, on: map)
+                let distance = hypot(p.x - center.x, p.y - center.y)
+                guard distance < 22 else { return nil }
+                let anchor = other.groundAnchor
+                // ほぼ同じ位置のピンは、薄くすると透けて重なって見えるので、手前の 1 つだけを残す
+                other.opacity = other === marker ? 0.6 : distance < 6 ? 0 : 0.6
+                other.groundAnchor.y -= 3 / height
+                return {
+                    other.opacity = 1
+                    other.groundAnchor = anchor
+                }
+            }
+            return { restores.forEach { $0() } }
+        }
+
+        private func release(after delay: TimeInterval) {
+            guard let restore else { return }
+            self.restore = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: restore)
         }
 
         private func marker(at point: CGPoint, on map: GMSMapView) -> GMSMarker? {
@@ -215,7 +242,7 @@ struct GoogleMap: UIViewRepresentable {
                 return CGRect(origin: origin, size: size).contains(point)
             }
             // 重なっていれば、手前のもの
-            return hits.max { $0.zIndex < $1.zIndex }
+            return hits.reversed().max { $0.zIndex < $1.zIndex }
         }
 
         func mapView(_ mapView: GMSMapView, idleAt position: GMSCameraPosition) {
@@ -280,12 +307,26 @@ enum PinImage {
     static let demoCenter: CGFloat = 28
 
     /// デモは緑の丸で、名前があれば下に添える。参加中のデモは、小さな点にする（詳細は画面の上の見出しからも開ける）
-    static func demo(title: String?, joined: Bool) -> UIImage {
+    static func demo(title: String?, joined: Bool, pressed: Bool = false) -> UIImage {
+        // 押している間は、丸だけを少し下げて薄くする。絵の大きさと名前の位置は変えない
+        let sink: CGFloat = pressed ? 2.5 : 0
+        func fade(_ context: UIGraphicsImageRendererContext) {
+            guard pressed else { return }
+            context.cgContext.setAlpha(0.6)
+            context.cgContext.beginTransparencyLayer(auxiliaryInfo: nil)
+        }
+        func unfade(_ context: UIGraphicsImageRendererContext) {
+            guard pressed else { return }
+            context.cgContext.endTransparencyLayer()
+            context.cgContext.setAlpha(1)
+        }
         if joined {
             // 小さな点でも押しやすいように、周りに余白を付ける
             let size = CGSize(width: 44, height: demoCenter * 2)
-            return UIGraphicsImageRenderer(size: size).image { _ in
-                disc(in: CGRect(x: 13, y: demoCenter - 9, width: 18, height: 18), color: Theme.uiGreen, ring: 3)
+            return UIGraphicsImageRenderer(size: size).image { context in
+                fade(context)
+                disc(in: CGRect(x: 13, y: demoCenter - 9 + sink, width: 18, height: 18), color: Theme.uiGreen, ring: 3)
+                unfade(context)
             }
         }
         let paragraph = NSMutableParagraphStyle()
@@ -296,10 +337,12 @@ enum PinImage {
         let labelHeight = ceil(font.lineHeight) + 8
         let height = title == nil ? demoCenter * 2 : demoCenter * 2 + labelHeight
         let size = CGSize(width: max(demoCenter * 2, textWidth + 16), height: height)
-        return UIGraphicsImageRenderer(size: size).image { _ in
-            let circle = CGRect(x: size.width / 2 - 23, y: demoCenter - 23, width: 46, height: 46)
+        return UIGraphicsImageRenderer(size: size).image { context in
+            let circle = CGRect(x: size.width / 2 - 23, y: demoCenter - 23 + sink, width: 46, height: 46)
+            fade(context)
             disc(in: circle, color: Theme.uiGreen, ring: 2.5)
             draw("megaphone", size: 18, weight: .regular, at: circle)
+            unfade(context)
             guard let title else { return }
             let label = CGRect(x: (size.width - textWidth - 16) / 2, y: demoCenter * 2, width: textWidth + 16, height: labelHeight)
             Theme.uiBackground.setFill()
