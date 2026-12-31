@@ -35,6 +35,8 @@ struct RootView: View {
 
     @EnvironmentObject private var model: AppModel
     @State private var page = Page.map
+    /// 地図の画面で、地図のタブがもう一度押された回数
+    @State private var mapReselected = 0
     @State private var systemDark = MapSettings.systemDark
     private var mapSettings = MapSettings()
     /// 画面の配色を固定していると切り替わりの通知が来ないので、ときどき読む
@@ -51,7 +53,7 @@ struct RootView: View {
         VStack(spacing: 0) {
             ZStack {
                 // 地図は作り直すと表示していた場所を失うので、隠すだけにする
-                MapTab(active: page == .map, systemDark: systemDark)
+                MapTab(active: page == .map, systemDark: systemDark, reselected: mapReselected)
                     .opacity(page == .map ? 1 : 0)
                     .allowsHitTesting(page == .map)
                     .accessibilityHidden(page != .map)
@@ -84,7 +86,10 @@ struct RootView: View {
             HStack(spacing: 0) {
                 ForEach(Page.allCases, id: \.self) { item in
                     let disabled = item == .timeline && !joined
-                    Button { page = item } label: {
+                    Button {
+                        if item == .map, page == .map { mapReselected += 1 }
+                        page = item
+                    } label: {
                         Image(systemName: page == item ? item.selectedSymbol : item.symbol)
                             .font(.system(size: 21, weight: page == item ? .semibold : .regular))
                             .foregroundColor(page == item ? Theme.green : Theme.muted.opacity(disabled ? 0.35 : 0.85))

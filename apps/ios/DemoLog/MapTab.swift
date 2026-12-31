@@ -8,6 +8,8 @@ struct MapTab: View {
     let active: Bool
     /// 端末がダークモードか
     let systemDark: Bool
+    /// 表示中に、地図のタブがもう一度押された回数
+    let reselected: Int
     @State private var openedDemo: Demo?
     /// 選んだデモへ地図を動かす指示
     @State private var focus: MapFocus?
@@ -28,9 +30,10 @@ struct MapTab: View {
     @State private var showingLayers = false
 
     // Xcode 26 は、非公開の値があると、自動で作る初期化も非公開にする
-    init(active: Bool, systemDark: Bool) {
+    init(active: Bool, systemDark: Bool, reselected: Int) {
         self.active = active
         self.systemDark = systemDark
+        self.reselected = reselected
     }
 
     /// ピンは投稿から 60 分で消す
@@ -85,9 +88,9 @@ struct MapTab: View {
         .sheet(isPresented: $composing) { ComposeView().sheetContent() }
         .sheet(item: $openedDemo) { DemoDetail(demo: $0).sheetContent() }
         .sheet(item: $openedMessage) { MessageDetail(message: $0).sheetContent() }
-        .onValueChange(of: active) { _ in
-            showingLayers = false
-        }
+        // ほかの部品を押したら、切り替えは閉じる
+        .onValueChange(of: active) { _ in showingLayers = false }
+        .onValueChange(of: reselected) { _ in showingLayers = false }
         .task(id: active) {
             guard active else { return }
             // 位置の送信は 5 分ごとの更新に任せる。地図の最初の表示には、今の位置を使う
@@ -170,6 +173,7 @@ struct MapTab: View {
             HStack(spacing: 12) {
                 Label(problem.title, systemImage: "location.slash.fill")
                 OpenSettingsButton()
+                    .simultaneousGesture(TapGesture().onEnded { showingLayers = false })
             }
             .font(.subheadline)
             .padding(.horizontal, 12)
@@ -184,6 +188,7 @@ struct MapTab: View {
     private var corner: some View {
         VStack(alignment: .trailing, spacing: 16) {
             Button {
+                showingLayers = false
                 Task {
                     await model.updateLocation()
                     if let here = model.here { focus = MapFocus(point: here) }
@@ -192,7 +197,10 @@ struct MapTab: View {
             .accessibilityLabel(tr("現在地"))
             // 投稿できるのは参加中だけ
             if let current = model.current, current.isReview || model.locationProblem == nil {
-                Button { composing = true } label: {
+                Button {
+                    showingLayers = false
+                    composing = true
+                } label: {
                     Label(tr("投稿"), systemImage: "plus.bubble")
                         .font(.headline)
                         .foregroundColor(.white)
@@ -207,7 +215,10 @@ struct MapTab: View {
 
     /// 今日のデモの一覧を開くボタン。一覧はシートで出るので、下の帯につなげず、地図に浮かべる
     private var listButton: some View {
-        Button { listing = true } label: {
+        Button {
+            showingLayers = false
+            listing = true
+        } label: {
             Text(tr("今日のデモ（%@件）", model.today.count.formatted()))
                 .font(.subheadline.bold())
                 .foregroundColor(Theme.ink)
@@ -223,6 +234,7 @@ struct MapTab: View {
 
     /// デモの詳細を開き、地図をそのデモへ動かす
     private func show(_ demo: Demo) {
+        showingLayers = false
         focus = MapFocus(point: demo.startPoint)
         openedDemo = demo
     }
