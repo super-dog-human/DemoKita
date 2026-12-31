@@ -72,6 +72,7 @@ struct RootView: View {
         .onValueChange(of: joined) { joined in
             if !joined, page == .timeline { page = .map }
         }
+        .onValueChange(of: model.mapRequest?.id) { _ in page = .map }
         .errorAlert(enabled: !model.sheetOpen)
         .onReceive(appearanceCheck) { _ in systemDark = MapSettings.systemDark }
         // ステータスバーの文字の色は画面の配色で決まるので、そちらは切り替えつつ、中身は端末の設定に合わせる

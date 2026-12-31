@@ -36,9 +36,8 @@ struct MapTab: View {
         self.reselected = reselected
     }
 
-    /// ピンは投稿から 60 分で消す
     private var pins: [Message] {
-        zoomedIn ? model.messages.filter { $0.postedAt > Date.now.addingTimeInterval(-3600) } : []
+        zoomedIn ? model.messages.filter(\.isOnMap) : []
     }
 
     var body: some View {
@@ -91,6 +90,7 @@ struct MapTab: View {
         // ほかの部品を押したら、切り替えは閉じる
         .onValueChange(of: active) { _ in showingLayers = false }
         .onValueChange(of: reselected) { _ in showingLayers = false }
+        .onValueChange(of: model.mapRequest?.id) { _ in focus = model.mapRequest }
         .task(id: active) {
             guard active else { return }
             // 位置の送信は 5 分ごとの更新に任せる。地図の最初の表示には、今の位置を使う
@@ -277,4 +277,9 @@ struct MapTab: View {
 
 extension Point {
     var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
+}
+
+extension Message {
+    /// 地図のピンは、投稿から 60 分で消す
+    var isOnMap: Bool { postedAt > Date.now.addingTimeInterval(-3600) }
 }

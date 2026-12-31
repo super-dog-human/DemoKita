@@ -101,6 +101,7 @@ struct TimelineTab: View {
 
 /// 一覧の 1 件のメッセージ
 struct MessageRow: View {
+    @EnvironmentObject private var model: AppModel
     let message: Message
     let open: () -> Void
 
@@ -120,7 +121,7 @@ struct MessageRow: View {
                         Text(message.text).foregroundColor(Theme.ink).lineLimit(5)
                         Text(message.author).font(.caption.bold()).foregroundColor(Theme.muted)
                             // いいねと重ならないようにする
-                            .padding(.trailing, 56)
+                            .padding(.trailing, 100)
                     }
                     Spacer(minLength: 8)
                     Text(message.postedAt, style: .time).font(.caption).monospacedDigit().foregroundColor(Theme.muted)
@@ -129,9 +130,26 @@ struct MessageRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            LikeButton(message: message)
-                .padding(.bottom, -12)
-                .padding(.trailing, -8)
+            HStack(spacing: 0) {
+                // 地図にピンがある間は、その場所へ移れる
+                TimelineView(.periodic(from: .now, by: 60)) { _ in
+                    if message.isOnMap {
+                        Button { model.showOnMap(message) } label: {
+                            Image(systemName: "mappin.and.ellipse")
+                                .font(.subheadline)
+                                .foregroundColor(Theme.green)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(tr("マップで見る"))
+                    }
+                }
+                .fixedSize()
+                LikeButton(message: message)
+            }
+            .padding(.bottom, -12)
+            .padding(.trailing, -8)
         }
     }
 }

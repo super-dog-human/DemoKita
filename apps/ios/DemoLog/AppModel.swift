@@ -30,6 +30,15 @@ final class AppModel: ObservableObject {
     private var heatmapDemoIDs: Set<String> = []
     /// 地図に出すメッセージ。参加中のデモと、地図に表示しているデモの分
     @Published var messages: [Message] = []
+    /// ほかのタブから、地図で見たい場所
+    @Published private(set) var mapRequest: MapFocus?
+
+    /// 地図に移って、そのメッセージのピンを見せる
+    func showOnMap(_ message: Message) {
+        if !messages.contains(where: { $0.id == message.id }) { messages.append(message) }
+        mapRequest = MapFocus(point: message.position)
+    }
+
     /// 地図を十分に拡大して表示しているデモ
     @Published var visibleDemoIDs: Set<String> = []
     /// 参加中のデモのタイムライン。新しいものから読んだ分
