@@ -150,11 +150,11 @@ struct MapTab: View {
             .accessibilityLabel(tr("地図の表示"))
             if showingLayers {
                 VStack(spacing: 0) {
-                    Toggle(tr("ヒートマップ"), isOn: $showHeatmap).frame(minHeight: 48)
-                    Rule()
                     Toggle(tr("施設名"), isOn: settings.$shops).frame(minHeight: 48)
+                    Rule()
+                    Toggle(tr("ヒートマップ"), isOn: $showHeatmap).frame(minHeight: 48)
                 }
-                .toggleStyle(SwitchToggleStyle(tint: Theme.greenFill))
+                .toggleStyle(FlatToggleStyle())
                 .foregroundColor(Theme.ink)
                 .padding(.horizontal, 16)
                 .frame(width: 230)

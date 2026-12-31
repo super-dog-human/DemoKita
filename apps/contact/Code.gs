@@ -29,7 +29,7 @@ function receive(params) {
   const to = PropertiesService.getScriptProperties().getProperty("NOTIFY_TO") || Session.getEffectiveUser().getEmail();
   const mail = {
     to: to,
-    subject: "【デモろぐ】お問い合わせ（" + kind + "）",
+    subject: "【デモきた】お問い合わせ（" + kind + "）",
     body: message + "\n\n返信先: " + (email || "なし"),
   };
   if (email) mail.replyTo = email;

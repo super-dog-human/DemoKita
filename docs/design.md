@@ -1,4 +1,4 @@
-# デモろぐ（DemoLog） Design Doc
+# デモきた（DemoKita） Design Doc
 
 2026-12-25（2026-12-28 更新）
 

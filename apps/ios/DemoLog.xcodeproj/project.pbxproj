@@ -71,7 +71,7 @@
 				TARGETED_DEVICE_FAMILY = 1;
 				CODE_SIGN_STYLE = Automatic;
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "デモの開始地点の近くにいることを確かめ、参加者の分布を表示するために使います。";
-				INFOPLIST_KEY_CFBundleDisplayName = "デモろぐ";
+				INFOPLIST_KEY_CFBundleDisplayName = "デモきた";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 			};
@@ -91,7 +91,7 @@
 				TARGETED_DEVICE_FAMILY = 1;
 				CODE_SIGN_STYLE = Automatic;
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "デモの開始地点の近くにいることを確かめ、参加者の分布を表示するために使います。";
-				INFOPLIST_KEY_CFBundleDisplayName = "デモろぐ";
+				INFOPLIST_KEY_CFBundleDisplayName = "デモきた";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 			};

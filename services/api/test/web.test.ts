@@ -5,7 +5,7 @@ import { compress, staticFile } from "../src/web.ts";
 
 test("決まったファイルだけを配信し、開発環境では合言葉が要ると伝える", async () => {
   const get = (path: string, env: NodeJS.ProcessEnv = {}) => staticFile({ method: "GET", path }, env);
-  assert.match(String((await get("/"))!.body), /<title>デモろぐWeb<\/title>/);
+  assert.match(String((await get("/"))!.body), /<title>デモきたWeb<\/title>/);
   assert.ok(await get("/app.js"));
   for (const path of ["/v1/demos", "/../package.json", "/constructor", "/web/index.html"]) assert.equal(await get(path), undefined);
   assert.equal(await staticFile({ method: "POST", path: "/" }, {}), undefined);

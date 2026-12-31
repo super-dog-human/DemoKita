@@ -37,6 +37,29 @@ struct Rule: View {
     var body: some View { Theme.line.frame(height: 1) }
 }
 
+/// 平らな切り替え。標準のものは iOS 26 でガラス風になり、ほかの部品と合わないので、自分で描く
+struct FlatToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            HStack {
+                configuration.label
+                Spacer()
+                Capsule()
+                    .fill(configuration.isOn ? Theme.greenFill : Color.gray.opacity(0.35))
+                    .frame(width: 46, height: 28)
+                    .overlay(Circle().fill(Color.white).padding(3), alignment: configuration.isOn ? .trailing : .leading)
+                    .animation(.easeInOut(duration: 0.15), value: configuration.isOn)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        // 読み上げには、標準の切り替えとして伝える
+        .accessibilityRepresentation {
+            Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(SwitchToggleStyle())
+        }
+    }
+}
+
 /// 地図の上の丸いボタンの絵
 struct RoundIcon: View {
     let symbol: String
