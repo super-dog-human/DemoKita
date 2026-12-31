@@ -82,6 +82,8 @@ public struct Participation: Codable, Identifiable, Hashable, Sendable {
     public var leftAt: Date?
     /// このデモの参加人数。開催日が終わって確定するまではない
     public var total: Int?
+    /// 参加の応答だけにある。この操作で参加人数が増えるか
+    public var counted: Bool?
 }
 
 public struct Cell: Codable, Hashable, Sendable {

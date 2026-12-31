@@ -186,13 +186,13 @@ final class AppModel: ObservableObject {
 
     /// 参加が記録できたら true。画面をすぐ閉じられるよう、続きの読み込みは待たない
     @discardableResult
-    func join(_ demo: Demo) async -> Bool {
-        var joined = false
+    func join(_ demo: Demo) async -> Bool? {
+        var counted: Bool?
         await perform {
             busy = true
             defer { busy = false }
-            _ = try await api.checkIn(demo: demo, location: try await sample(for: demo))
-            joined = true
+            let result = try await api.checkIn(demo: demo, location: try await sample(for: demo))
+            counted = result.counted ?? false
             history = try await api.history()
         }
         Task {
@@ -200,7 +200,7 @@ final class AppModel: ObservableObject {
             await loadMessages()
             await loadHeatmap()
         }
-        return joined
+        return counted
     }
 
     func sendPing() async {

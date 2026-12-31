@@ -162,7 +162,9 @@ test("参加認証して、履歴と 5 分刻みの時刻が残る", async () =>
   const res = await a.checkIn();
   assert.equal(res.status, 200);
   assert.equal(res.body.joinedAt, "2027-03-07T03:05:00Z");
-  assert.deepEqual((await a.request("GET", "/me/history")).body.items, [res.body]);
+  const { counted, ...record } = res.body;
+  assert.equal(counted, true);
+  assert.deepEqual((await a.request("GET", "/me/history")).body.items, [record]);
 });
 
 test("同じアカウントの 2 回目は、最初の記録を返すだけ", async () => {
@@ -171,7 +173,7 @@ test("同じアカウントの 2 回目は、最初の記録を返すだけ", as
   const a = await member(s);
   const first = await a.checkIn();
   s.clock.now += 10 * 60_000;
-  assert.deepEqual((await a.checkIn()).body, first.body);
+  assert.deepEqual((await a.checkIn()).body, { ...first.body, counted: false });
   assert.equal((await s.ctx.store.query("DEMO#demo1", { prefix: "CHECKIN#" })).length, 1);
 });
 
@@ -259,7 +261,10 @@ test("再登録した端末は、主な人数から除いて別に数える", as
     const d = new Device(s);
     await d.register({ deviceToken: token });
     await d.login();
-    await d.checkIn();
+    const joined = await d.checkIn();
+    // 同じ端末で登録し直した当日の参加は、数えないことを返す
+    assert.equal(joined.body.counted, devices.length !== 1);
+    assert.equal((await d.checkIn()).body.counted, false, "参加済みなら増えない");
     devices.push(d);
   }
   s.clock.now = Date.parse("2027-03-08T00:10:00+09:00");

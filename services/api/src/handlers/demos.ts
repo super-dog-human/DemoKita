@@ -37,6 +37,9 @@ function rejection(call: Call, demo: Demo, at: Location): ErrorCode | undefined 
 
 const participation = (h: History) => ({ demoId: h.demoId, title: h.title, joinedAt: h.joinedAt, ...(h.leftAt && { leftAt: h.leftAt }) });
 
+/** 参加の応答。counted は、この操作で参加人数が増えるか（参加済み、参加し直し、当日の再登録は増えない） */
+const checkedIn = (h: History, counted: boolean) => ok({ ...participation(h), counted });
+
 /** 参加を終えた、または再び参加した記録。同じ 5 分枠で繰り返した場合は、最後の状態が残る */
 function statusItem(demo: Demo, type: "leave" | "rejoin", participantId: string, at: string) {
   return {
@@ -71,7 +74,7 @@ export async function checkIn(call: Call) {
 
   const { store } = call.ctx;
   const existing = await store.get<History>(keys.device(account), `HISTORY#${demo.id}`);
-  if (existing && !existing.leftAt) return ok(participation(existing));
+  if (existing && !existing.leftAt) return checkedIn(existing, false);
 
   const reason = rejection(call, demo, at);
   if (reason) {
@@ -88,7 +91,7 @@ export async function checkIn(call: Call) {
       { item: statusItem(demo, "rejoin", existing.participantId, slotOf(now)) },
     ]);
     await endOthers(call, account, demo.id, now);
-    return ok(participation(history as History));
+    return checkedIn(history as History, false);
   }
   const joinedAt = slotOf(now);
   const reRegistered = profile.reRegisteredOn === jstDate(now);
@@ -141,11 +144,11 @@ export async function checkIn(call: Call) {
   ]);
   if (written) {
     await endOthers(call, account, demo.id, now);
-    return ok(participation(history));
+    return checkedIn(history, !reRegistered);
   }
   const first = await store.get<History>(keys.device(account), `HISTORY#${demo.id}`);
   if (!first) throw new Error("check-in transaction failed");
-  return ok(participation(first));
+  return checkedIn(first, false);
 }
 
 export async function joined(call: Call, account: string, demoId: string): Promise<History> {

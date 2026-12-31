@@ -10,7 +10,7 @@ struct DemoDetail: View {
     @State private var headcount: Int?
     /// 参加の操作をしてから閉じるまで。この間は、ボタンを差し替えない
     @State private var joining = false
-    /// 数字が増えた後。「参加しました」を見せてから、画面を閉じる
+    /// 参加できた後。「参加しました」を見せてから、画面を閉じる
     @State private var counted = false
 
     private var distance: Double? { model.position(for: demo).map { demo.distance(to: $0) } }
@@ -136,18 +136,17 @@ struct DemoDetail: View {
 
     private func join() async {
         joining = true
-        // 参加し直しは、すでに数えられている
-        let first = !model.hasLeft(demo)
         // 人数を読み終える前に押されても増やせるように、ここで読んでおく
         var before = headcount
         if before == nil { before = await model.headcount(of: demo) }
         headcount = before
-        guard await model.join(demo) else {
+        guard let increased = await model.join(demo) else {
             joining = false
             return
         }
         announce(tr("参加しました"))
-        if first, let before {
+        // 数字を回すのは、サーバーが人数に数えたときだけ。参加済みや当日の再登録では回さない
+        if increased, let before {
             model.countMyself(in: demo, total: before + 1)
             try? await Task.sleep(nanoseconds: 200_000_000)
             withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .spring(response: 0.6, dampingFraction: 0.75)) {
@@ -155,9 +154,9 @@ struct DemoDetail: View {
             }
             // 数字が回り終わってから、ボタンの表示を変える
             try? await Task.sleep(nanoseconds: 800_000_000)
-            counted = true
-            try? await Task.sleep(nanoseconds: 1_000_000_000)
         }
+        counted = true
+        try? await Task.sleep(nanoseconds: 1_000_000_000)
         dismiss()
     }
 
