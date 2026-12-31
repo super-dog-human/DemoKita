@@ -91,7 +91,7 @@ struct RecordTab: View {
                 .foregroundColor(Theme.muted)
             }
             Spacer(minLength: 8)
-            Image(systemName: "checkmark.seal").foregroundColor(Theme.green).accessibilityHidden(true)
+            Image(systemName: "checkmark.seal.fill").foregroundColor(Theme.green).accessibilityHidden(true)
         }
         .padding(.vertical, 8)
         .accessibilityElement(children: .combine)
