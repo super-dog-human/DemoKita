@@ -39,8 +39,6 @@ struct RootView: View {
     @State private var mapReselected = 0
     @State private var systemDark = MapSettings.systemDark
     private var mapSettings = MapSettings()
-    /// 画面の配色を固定していると切り替わりの通知が来ないので、ときどき読む
-    private let appearanceCheck = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
     /// ステータスバーの文字を白くするか。地図の画面では地図の明るさに、ほかでは端末の設定に合わせる
     private var lightStatusBar: Bool {
@@ -74,7 +72,14 @@ struct RootView: View {
         }
         .onValueChange(of: model.mapRequest?.id) { _ in page = .map }
         .errorAlert(enabled: !model.sheetOpen)
-        .onReceive(appearanceCheck) { _ in systemDark = MapSettings.systemDark }
+        // 画面の配色を固定していると切り替わりの通知が来ないので、ときどき読む。
+        // この画面は位置が変わるたびに作り直されるので、作り直しで止まらない task を使う
+        .task {
+            while !Task.isCancelled {
+                systemDark = MapSettings.systemDark
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+            }
+        }
         // ステータスバーの文字の色は画面の配色で決まるので、そちらは切り替えつつ、中身は端末の設定に合わせる
         .environment(\.colorScheme, systemDark ? .dark : .light)
         .preferredColorScheme(lightStatusBar ? .dark : .light)

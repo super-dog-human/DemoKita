@@ -117,7 +117,7 @@ struct MessageRow: View {
             Button(action: open) {
                 HStack(alignment: .top, spacing: 14) {
                     Image(systemName: message.category.symbol)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(size: message.category == .urgent ? 14 : 18, weight: .bold))
                         .foregroundColor(.white)
                         .frame(width: 34, height: 34)
                         .background(Circle().fill(message.category.color))
