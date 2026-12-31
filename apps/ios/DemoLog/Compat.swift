@@ -98,16 +98,6 @@ extension View {
         }
     }
 
-    /// iOS 15 の一覧は、大きな見出しを隠すとステータスバーのすぐ下から始まるので、間を空ける
-    @ViewBuilder func topSpaceOnOldSystems() -> some View {
-        if #available(iOS 16, *) {
-            self
-        } else {
-            // 空けた所も、一覧と同じ色にする
-            padding(.top, 1).background(Color(UIColor.systemGroupedBackground).ignoresSafeArea())
-        }
-    }
-
     @ViewBuilder func dismissesKeyboardOnScroll() -> some View {
         if #available(iOS 16, *) {
             scrollDismissesKeyboard(.immediately)

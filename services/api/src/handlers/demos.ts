@@ -1,7 +1,7 @@
 import { ApiError, type ErrorCode } from "../errors.ts";
 import { cellCenter, distanceMeters } from "../geo.ts";
 import { accountId, type Call, newId, ok } from "../http.ts";
-import { id, invalid, type Location, location, parseJson } from "../input.ts";
+import { invalid, type Location, location, parseJson } from "../input.ts";
 import { type Demo, demosBetween, findDemo, type History, isEventDay, keys, type Profile, visibleTo } from "../model.ts";
 import { DAY_MS, epochSeconds, jstDate, jstDayEnd, slotOf } from "../time.ts";
 import { verifyProof } from "./auth.ts";

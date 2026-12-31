@@ -15,7 +15,6 @@ enum Theme {
     static let ink = dynamic(uiInk, rgb(0.910, 0.933, 0.922))
     static let muted = dynamic(rgb(0.392, 0.431, 0.408), rgb(0.620, 0.670, 0.645))
     static let line = dynamic(rgb(0.86, 0.88, 0.87), rgb(0.200, 0.240, 0.222))
-    static let soft = dynamic(rgb(0.90, 0.92, 0.91), rgb(0.165, 0.196, 0.182))
 
     /// 地図のピンは画像にするので、切り替わらない色を使う
     static let uiBackground = rgb(0.953, 0.961, 0.957)

@@ -1,6 +1,5 @@
 // 画面の言葉。キーは日本語の文
 "今いる場所にメッセージを投稿できます。" = "You can post a message at your current location.";
-"種類" = "Type";
 "Xに投稿" = "Post on X";
 "メッセージ" = "Message";
 "送信" = "Send";
@@ -35,8 +34,6 @@
 "参加しました" = "You participated";
 "確認しています…" = "Checking…";
 "参加する" = "Join";
-"主催" = "Organizer";
-"開催地" = "Venue";
 "デモカレンダーで見る" = "View on Demo Calendar";
 "参加中のデモ: %@" = "Joined demonstration: %@";
 "デモ: %@" = "Demonstration: %@";
@@ -49,10 +46,7 @@
 "施設名" = "Place names";
 "投稿" = "Post";
 "参加人数：%@人" = "Participants: %@";
-"参加人数：集計中" = "Participants: counting";
 "どれを開きますか？" = "Which one do you want to open?";
-"表示" = "Shown";
-"非表示" = "Hidden";
 "自分" = "You";
 "連絡しました" = "Reported";
 "管理者に連絡" = "Contact the administrator";
@@ -72,16 +66,13 @@
 "閉じる" = "Close";
 "ライト" = "Light";
 "ダーク" = "Dark";
-"ライトグレー" = "Light gray";
 "言語" = "Language";
 "端末の設定に合わせる" = "Use device setting";
 "お問い合わせ" = "Contact us";
 "バージョン" = "Version";
 "データを削除する" = "Delete my data";
 "参加履歴と投稿が削除されます。人数の記録は匿名で残ります。" = "Your participation history and posts will be deleted. The attendance count is kept anonymously.";
-"参加のお知らせ" = "Join notices";
 "まだありません" = "Nothing yet";
-"%@さんがデモに参加しました" = "%@ joined the demonstration";
 "位置情報の利用が許可されていません。設定アプリで許可してください" = "Location access is not allowed. Please allow it in the Settings app.";
 "位置を取得できませんでした" = "Could not get your location";
 "このデモの開催日ではありません" = "Today is not the day of this demonstration";

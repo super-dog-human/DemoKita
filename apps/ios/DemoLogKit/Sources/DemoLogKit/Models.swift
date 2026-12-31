@@ -105,6 +105,12 @@ public struct Participant: Codable, Identifiable, Hashable, Sendable {
     public var joinedAt: Date
 }
 
+public struct DemoSummary: Decodable, Sendable {
+    public var cells: [Cell]
+    /// 集計の前はない
+    public var total: Int?
+}
+
 public struct Snapshot: Codable, Sendable {
     public var generatedAt: Date
     public var cells: [Cell]

@@ -368,7 +368,6 @@ test("メッセージの投稿、削除、通報", async () => {
   await seed(s);
   const a = await member(s);
   const b = await member(s);
-  const outsider = await member(s);
   await a.checkIn();
   await b.checkIn();
 

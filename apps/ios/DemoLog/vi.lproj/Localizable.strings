@@ -1,6 +1,5 @@
 // 画面の言葉。キーは日本語の文
 "今いる場所にメッセージを投稿できます。" = "Bạn có thể đăng tin nhắn tại vị trí hiện tại.";
-"種類" = "Loại";
 "Xに投稿" = "Đăng lên X";
 "メッセージ" = "Tin nhắn";
 "送信" = "Gửi";
@@ -35,8 +34,6 @@
 "参加しました" = "Đã tham gia";
 "確認しています…" = "Đang kiểm tra…";
 "参加する" = "Tham gia";
-"主催" = "Ban tổ chức";
-"開催地" = "Địa điểm";
 "デモカレンダーで見る" = "Xem trên Demo Calendar";
 "参加中のデモ: %@" = "Cuộc biểu tình đang tham gia: %@";
 "デモ: %@" = "Biểu tình: %@";
@@ -49,10 +46,7 @@
 "施設名" = "Tên địa điểm";
 "投稿" = "Đăng tin";
 "参加人数：%@人" = "Số người tham gia: %@";
-"参加人数：集計中" = "Số người tham gia: đang tổng hợp";
 "どれを開きますか？" = "Bạn muốn mở mục nào?";
-"表示" = "Đang hiện";
-"非表示" = "Đang ẩn";
 "自分" = "Bạn";
 "連絡しました" = "Đã báo cáo";
 "管理者に連絡" = "Liên hệ quản trị viên";
@@ -72,16 +66,13 @@
 "閉じる" = "Đóng";
 "ライト" = "Sáng";
 "ダーク" = "Tối";
-"ライトグレー" = "Xám nhạt";
 "言語" = "Ngôn ngữ";
 "端末の設定に合わせる" = "Theo cài đặt thiết bị";
 "お問い合わせ" = "Liên hệ";
 "バージョン" = "Phiên bản";
 "データを削除する" = "Xóa dữ liệu";
 "参加履歴と投稿が削除されます。人数の記録は匿名で残ります。" = "Lịch sử tham gia và bài đăng sẽ bị xóa. Số liệu người tham gia vẫn được lưu ở dạng ẩn danh.";
-"参加のお知らせ" = "Thông báo tham gia";
 "まだありません" = "Chưa có gì";
-"%@さんがデモに参加しました" = "%@ đã tham gia biểu tình";
 "位置情報の利用が許可されていません。設定アプリで許可してください" = "Chưa được phép sử dụng vị trí. Vui lòng cho phép trong ứng dụng Cài đặt.";
 "位置を取得できませんでした" = "Không lấy được vị trí";
 "このデモの開催日ではありません" = "Hôm nay không phải ngày tổ chức cuộc biểu tình này";

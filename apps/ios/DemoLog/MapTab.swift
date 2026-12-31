@@ -92,6 +92,7 @@ struct MapTab: View {
         .onValueChange(of: reselected) { _ in showingLayers = false }
         .onValueChange(of: model.mapRequest?.id) { _ in focus = model.mapRequest }
         .task(id: active) {
+            model.mapVisible = active
             guard active else { return }
             // 位置の送信は 5 分ごとの更新に任せる。地図の最初の表示には、今の位置を使う
             await model.updateLocation()

@@ -1,6 +1,5 @@
 // 画面の言葉。キーは日本語の文
 "今いる場所にメッセージを投稿できます。" = "Anda dapat mengirim pesan di lokasi Anda saat ini.";
-"種類" = "Jenis";
 "Xに投稿" = "Posting ke X";
 "メッセージ" = "Pesan";
 "送信" = "Kirim";
@@ -35,8 +34,6 @@
 "参加しました" = "Sudah ikut";
 "確認しています…" = "Memeriksa…";
 "参加する" = "Ikut";
-"主催" = "Penyelenggara";
-"開催地" = "Tempat";
 "デモカレンダーで見る" = "Lihat di Demo Calendar";
 "参加中のデモ: %@" = "Demonstrasi yang diikuti: %@";
 "デモ: %@" = "Demonstrasi: %@";
@@ -49,10 +46,7 @@
 "施設名" = "Nama tempat";
 "投稿" = "Posting";
 "参加人数：%@人" = "Jumlah peserta: %@";
-"参加人数：集計中" = "Jumlah peserta: sedang dihitung";
 "どれを開きますか？" = "Mana yang ingin dibuka?";
-"表示" = "Ditampilkan";
-"非表示" = "Disembunyikan";
 "自分" = "Anda";
 "連絡しました" = "Sudah dilaporkan";
 "管理者に連絡" = "Hubungi admin";
@@ -72,16 +66,13 @@
 "閉じる" = "Tutup";
 "ライト" = "Terang";
 "ダーク" = "Gelap";
-"ライトグレー" = "Abu-abu muda";
 "言語" = "Bahasa";
 "端末の設定に合わせる" = "Ikuti pengaturan perangkat";
 "お問い合わせ" = "Hubungi kami";
 "バージョン" = "Versi";
 "データを削除する" = "Hapus data saya";
 "参加履歴と投稿が削除されます。人数の記録は匿名で残ります。" = "Riwayat partisipasi dan postingan Anda akan dihapus. Catatan jumlah peserta tetap disimpan secara anonim.";
-"参加のお知らせ" = "Pemberitahuan keikutsertaan";
 "まだありません" = "Belum ada apa-apa";
-"%@さんがデモに参加しました" = "%@ ikut demonstrasi";
 "位置情報の利用が許可されていません。設定アプリで許可してください" = "Akses lokasi belum diizinkan. Izinkan di aplikasi Pengaturan.";
 "位置を取得できませんでした" = "Lokasi tidak dapat diperoleh";
 "このデモの開催日ではありません" = "Hari ini bukan hari demonstrasi ini";

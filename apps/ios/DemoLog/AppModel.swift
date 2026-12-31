@@ -54,6 +54,8 @@ final class AppModel: ObservableObject {
     /// 投稿画面の書きかけ。アプリを終了するまで持つ（端末には保存しない）
     var draft: MessageDraft?
     var timelineVisible = false
+    /// 地図が見えていないうちは、定期の更新で地図の分を読まない
+    var mapVisible = true
     /// この時間内に読んでいれば、画面や絞り込みの切り替えでは読み直さない
     private let timelineFreshness: TimeInterval = 30
     private var loadingOlder = false
@@ -150,8 +152,10 @@ final class AppModel: ObservableObject {
         while !Task.isCancelled {
             await refreshIfStale()
             await sendPing()
-            await loadMessages()
-            await loadHeatmap()
+            if mapVisible {
+                await loadMessages()
+                await loadHeatmap()
+            }
             if timelineVisible { await updateTimeline() }
             try? await Task.sleep(nanoseconds: 300_000_000_000)
         }
@@ -193,6 +197,7 @@ final class AppModel: ObservableObject {
             defer { busy = false }
             let result = try await api.checkIn(demo: demo, location: try await sample(for: demo))
             counted = result.counted ?? false
+            summaries = [:]
             history = try await api.history()
         }
         Task {
@@ -322,7 +327,6 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// unlessRecent は画面を開き直したとき用で、同じデモを 30 秒以内に読んでいれば読まない
     private var mapReloaded = Date.distantPast
 
     /// ほかのタブから地図に戻ったときに、分布と人数を読み直す。行き来を繰り返しても、30 秒以内は通信しない
@@ -333,6 +337,7 @@ final class AppModel: ObservableObject {
         await loadHeatmap()
     }
 
+    /// unlessRecent は画面を開き直したとき用で、同じデモを 30 秒以内に読んでいれば読まない
     func loadMessages(unlessRecent: Bool = false) async {
         // メッセージは参加したデモの分だけ読める
         var ids = visibleDemoIDs.intersection(history.map(\.demoId))
@@ -368,12 +373,22 @@ final class AppModel: ObservableObject {
         guard demo.isEventDay() else { return nil }
         if let snapshot, snapshotDemoID == demo.id { return shown(snapshot.total, of: demo.id) }
         // 補足の情報なので、失敗しても知らせない
-        return (try? await api.headcount(demoId: demo.id)).map { shown($0, of: demo.id) }
+        return (try? await summary(of: demo.id)).map { shown($0.total ?? 0, of: demo.id) }
     }
 
     /// 参加で自分の分が増えた
     func countMyself(in demo: Demo, total: Int) {
         countedMyself = (demo.id, total, .now.addingTimeInterval(600))
+    }
+
+    /// デモごとの分布と人数。集計は 5 分ごとなので、60 秒以内は読み直さない(地図を動かすたびに読まない)
+    private var summaries: [String: (value: DemoSummary, fetched: Date)] = [:]
+
+    private func summary(of demoID: String) async throws -> DemoSummary {
+        if let cached = summaries[demoID], -cached.fetched.timeIntervalSinceNow < 60 { return cached.value }
+        let value = try await api.heatmap(demoId: demoID)
+        summaries[demoID] = (value, .now)
+        return value
     }
 
     func showHeatmap(of ids: Set<String>) async {
@@ -396,7 +411,7 @@ final class AppModel: ObservableObject {
         await perform {
             var loaded = own
             for id in ids.sorted() {
-                loaded += try await api.heatmap(demoId: id)
+                loaded += try await summary(of: id).cells
             }
             heatmap = loaded
         }
@@ -417,6 +432,7 @@ final class AppModel: ObservableObject {
             busy = true
             defer { busy = false }
             try await api.leave(demoId: demo.id)
+            summaries = [:]
             history = try await api.history()
         }
         clearTimeline()
@@ -543,6 +559,7 @@ final class AppModel: ObservableObject {
             visibleDemoIDs = []
             heatmap = []
             heatmapDemoIDs = []
+            summaries = [:]
         }
     }
 
