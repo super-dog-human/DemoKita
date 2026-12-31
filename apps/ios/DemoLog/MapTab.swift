@@ -69,6 +69,14 @@ struct MapTab: View {
             // 参加中は、今日のデモの一覧のボタンを出さず、地図を広く見せる
             .overlay(alignment: .bottom) { if model.current == nil { listButton } }
         }
+        .overlay {
+            if choosing {
+                MessageChooser(messages: choices ?? []) { message in
+                    choosing = false
+                    openedMessage = message
+                }
+            }
+        }
         .sheet(isPresented: $listing, onDismiss: {
             if let picked { show(picked) }
             picked = nil
@@ -79,16 +87,14 @@ struct MapTab: View {
             }
             .sheetContent()
         }
-        .confirmationDialog(tr("どれを開きますか？"), isPresented: $choosing, titleVisibility: .visible, presenting: choices) { choices in
-            ForEach(choices) { message in
-                Button(message.text.replacingOccurrences(of: "\n", with: " ")) { openedMessage = message }
-            }
-        }
         .sheet(isPresented: $composing) { ComposeView().sheetContent() }
         .sheet(item: $openedDemo) { DemoDetail(demo: $0).sheetContent() }
         .sheet(item: $openedMessage) { MessageDetail(message: $0).sheetContent() }
         // ほかの部品を押したら、切り替えは閉じる
-        .onValueChange(of: active) { _ in showingLayers = false }
+        .onValueChange(of: active) { _ in
+            showingLayers = false
+            choosing = false
+        }
         .onValueChange(of: reselected) { _ in showingLayers = false }
         .onValueChange(of: model.mapRequest?.id) { _ in focus = model.mapRequest }
         // 日付が変わるなどで今日のデモが入れ替わったら、地図を動かさなくても対象を選び直す
@@ -289,4 +295,62 @@ extension Point {
 extension Message {
     /// 地図のピンは、投稿から 60 分で消す
     var isOnMap: Bool { postedAt > Date.now.addingTimeInterval(-3600) }
+}
+
+/// 重なったピンの中から選ぶ一覧。標準のダイアログは、長い本文の途中を省くので、自分で描く
+private struct MessageChooser: View {
+    let messages: [Message]
+    /// 選ばずに閉じるときは nil
+    let choose: (Message?) -> Void
+
+    private let rowHeight: CGFloat = 52
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Color.black.opacity(0.3)
+                .onTapGesture { choose(nil) }
+                .accessibilityHidden(true)
+            VStack(spacing: 8) {
+                VStack(spacing: 0) {
+                    Text(tr("どれを開きますか？"))
+                        .font(.footnote)
+                        .foregroundColor(Theme.muted)
+                        .padding(.vertical, 12)
+                        .accessibilityAddTraits(.isHeader)
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            ForEach(messages) { message in
+                                Rule()
+                                Button { choose(message) } label: {
+                                    Text(message.text.replacingOccurrences(of: "\n", with: " "))
+                                        .lineLimit(1)
+                                        .truncationMode(.tail)
+                                        .foregroundColor(message.category == .urgent ? Theme.red : Theme.ink)
+                                        .frame(maxWidth: .infinity, minHeight: rowHeight - 1, alignment: .leading)
+                                        .padding(.horizontal, 16)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    // 多いときは、6 件分の高さでスクロールする
+                    .frame(height: CGFloat(min(messages.count, 6)) * rowHeight)
+                }
+                .background(RoundedRectangle(cornerRadius: 14).fill(Theme.card))
+                Button { choose(nil) } label: {
+                    Text(tr("キャンセル"))
+                        .font(.body.weight(.semibold))
+                        .foregroundColor(Theme.ink)
+                        .frame(maxWidth: .infinity, minHeight: rowHeight)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.card))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(8)
+        }
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape) { choose(nil) }
+    }
 }
