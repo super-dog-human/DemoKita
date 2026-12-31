@@ -33,11 +33,6 @@ struct MapTab: View {
         zoomedIn ? model.messages.filter { $0.postedAt > Date.now.addingTimeInterval(-3600) } : []
     }
 
-    private var headcount: Int? {
-        guard model.atVenue, let total = model.snapshot?.total, total > 0 else { return nil }
-        return total
-    }
-
     var body: some View {
         VStack(spacing: 0) {
             if let current = model.current { header(current) }
@@ -100,7 +95,7 @@ struct MapTab: View {
                 }
                 Spacer()
                 // 最初の集計の前と、数える人がいない間（登録し直した端末だけのときなど）は出さない
-                if let headcount {
+                if let headcount = model.currentCount {
                     Image(systemName: "person").foregroundColor(Theme.ink)
                     Text(headcount.formatted())
                         .font(.system(.title, design: .default).weight(.bold))
@@ -116,7 +111,7 @@ struct MapTab: View {
         .overlay(alignment: .bottom) { Rule() }
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel([tr("参加中"), demo.title, headcount.map { tr("参加人数：%@人", $0.formatted()) }]
+        .accessibilityLabel([tr("参加中"), demo.title, model.currentCount.map { tr("参加人数：%@人", $0.formatted()) }]
             .compactMap { $0 }.joined(separator: "、"))
     }
 

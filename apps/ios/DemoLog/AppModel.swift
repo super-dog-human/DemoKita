@@ -315,13 +315,32 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// 参加した直後の人数。集計は 5 分ごとなので、自分が数えられるまで、この人数より少なくは出さない
+    @Published private var countedMyself: (demoID: String, total: Int, until: Date)?
+
+    private func shown(_ total: Int, of demoID: String) -> Int {
+        guard let mine = countedMyself, mine.demoID == demoID, mine.until > .now else { return total }
+        return max(total, mine.total)
+    }
+
+    /// 参加中のデモの見出しに出す人数。会場の外にいる間と、0 人の間は nil
+    var currentCount: Int? {
+        guard atVenue, let current else { return nil }
+        let total = shown(snapshotDemoID == current.id ? snapshot?.total ?? 0 : 0, of: current.id)
+        return total > 0 ? total : nil
+    }
+
     /// デモの詳細に出す、今の参加人数。分からないときは nil
     func headcount(of demo: Demo) async -> Int? {
         guard demo.isEventDay() else { return nil }
-        if let snapshot, snapshotDemoID == demo.id, snapshot.total > 0 { return snapshot.total }
+        if let snapshot, snapshotDemoID == demo.id { return shown(snapshot.total, of: demo.id) }
         // 補足の情報なので、失敗しても知らせない
-        let total = try? await api.headcount(demoId: demo.id)
-        return total.flatMap { $0 > 0 ? $0 : nil }
+        return (try? await api.headcount(demoId: demo.id)).map { shown($0, of: demo.id) }
+    }
+
+    /// 参加で自分の分が増えた
+    func countMyself(in demo: Demo, total: Int) {
+        countedMyself = (demo.id, total, .now.addingTimeInterval(600))
     }
 
     func showHeatmap(of ids: Set<String>) async {
@@ -481,6 +500,7 @@ final class AppModel: ObservableObject {
             try await api.deleteAccount()
             UserDefaults.standard.removeObject(forKey: "hasBlocks")
             draft = nil
+            countedMyself = nil
             history = []
             refreshed = nil
             messagesLoaded = nil

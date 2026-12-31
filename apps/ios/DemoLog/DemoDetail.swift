@@ -6,6 +6,8 @@ struct DemoDetail: View {
     @Environment(\.dismiss) private var dismiss
     let demo: Demo
     @State private var headcount: Int?
+    /// 参加できた直後。数字が増えるのを見せてから、画面を閉じる
+    @State private var counted = false
 
     private var distance: Double? { model.position(for: demo).map { demo.distance(to: $0) } }
     private var inRange: Bool { distance.map { $0 <= demo.radiusMeters } ?? false }
@@ -55,17 +57,15 @@ struct DemoDetail: View {
                         Text(tr("今の参加者数")).font(.headline).foregroundColor(Theme.muted)
                         HStack(spacing: 14) {
                             Image(systemName: "person").font(.title2)
-                            Text(headcount.formatted())
+                            RollingNumber(value: headcount)
                                 .font(.system(size: compact ? 56 : 80, weight: .bold))
-                                .monospacedDigit()
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.5)
                         }
                         .foregroundColor(Theme.ink)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.top, compact ? 4 : 48)
-                    .accessibilityElement(children: .combine)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(tr("参加人数：%@人", headcount.formatted()))
                 }
             }
             .padding(compact ? 16 : 24)
@@ -73,7 +73,7 @@ struct DemoDetail: View {
         // 主な操作は、親指が届く下の端に置く
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 8) {
-                if !model.isActive(demo), !model.hasLeft(demo) || demo.isEventDay(), let note {
+                if !counted, !model.isActive(demo), !model.hasLeft(demo) || demo.isEventDay(), let note {
                     Text(note).font(.footnote).foregroundColor(Theme.muted)
                 }
                 if !demo.isReview, model.locationProblem != nil, demo.isEventDay() { OpenSettingsButton() }
@@ -89,7 +89,9 @@ struct DemoDetail: View {
         .task {
             while !Task.isCancelled {
                 await model.updateLocation()
-                headcount = await model.headcount(of: demo)
+                let latest = await model.headcount(of: demo)
+                // 増えた数字を、参加前の集計で戻さない
+                if !counted { headcount = latest }
                 try? await Task.sleep(nanoseconds: 5_000_000_000)
             }
         }
@@ -104,8 +106,34 @@ struct DemoDetail: View {
         }
     }
 
+    private func join() async {
+        // 参加し直しは、すでに数えられている
+        let first = !model.hasLeft(demo)
+        // 人数を読み終える前に押されても増やせるように、ここで読んでおく
+        var before = headcount
+        if before == nil { before = await model.headcount(of: demo) }
+        headcount = before
+        guard await model.join(demo) else { return }
+        announce(tr("参加しました"))
+        if first, let before {
+            counted = true
+            model.countMyself(in: demo, total: before + 1)
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .spring(response: 0.6, dampingFraction: 0.75)) {
+                headcount = before + 1
+            }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+        }
+        dismiss()
+    }
+
     @ViewBuilder private var action: some View {
-        if model.isActive(demo) || (model.hasLeft(demo) && !demo.isEventDay()) {
+        if counted {
+            Label(tr("参加しました"), systemImage: "checkmark.seal")
+                .font(.title3.bold())
+                .foregroundColor(Theme.green)
+                .frame(maxWidth: .infinity, minHeight: compact ? 72 : 108)
+        } else if model.isActive(demo) || (model.hasLeft(demo) && !demo.isEventDay()) {
             if demo.isEventDay() {
                 Button { Task { if await model.leave(demo) {
                     announce(tr("参加を終わりました"))
@@ -126,12 +154,7 @@ struct DemoDetail: View {
         } else {
             let enabled = !model.busy && demo.isEventDay() && inRange
             Button {
-                Task {
-                    if await model.join(demo) {
-                        announce(tr("参加しました"))
-                        dismiss()
-                    }
-                }
+                Task { await join() }
             } label: {
                 VStack(spacing: 0) {
                     Text("+1").font(.system(size: compact ? 28 : 44, weight: .bold)).accessibilityHidden(true)
@@ -145,6 +168,31 @@ struct DemoDetail: View {
             .disabled(!enabled)
             .accessibilityIdentifier("join")
         }
+    }
+}
+
+/// 数字が変わると、変わった桁が下から回って入れ替わる。iOS 15 でも同じ動きにする
+private struct RollingNumber: View {
+    let value: Int
+
+    var body: some View {
+        let digits = Array(value.formatted())
+        HStack(spacing: 0) {
+            // 右の桁から数えて、同じ位の字を見分ける
+            ForEach(Array(digits.enumerated()), id: \.offset) { index, digit in
+                ZStack {
+                    Text(String(digit))
+                        .monospacedDigit()
+                        .id(digit)
+                        .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity),
+                                                removal: .move(edge: .top).combined(with: .opacity)))
+                }
+                .clipped()
+                .id(digits.count - index)
+            }
+        }
+        .lineLimit(1)
+        .fixedSize()
     }
 }
 
