@@ -12,13 +12,14 @@ struct ComposeView: View {
     @FocusState private var typing: Bool
 
     var body: some View {
-        Stack {
+        VStack(spacing: 0) {
+            header
             VStack(spacing: compact ? 8 : 12) {
                 // キーボードの出ていないときは下まで、出ているときはその上まで伸びる
                 field
                     .frame(minHeight: 44, maxHeight: .infinity)
                     .padding(compact ? 8 : 12)
-                    .background(.background, in: RoundedRectangle(cornerRadius: 12))
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: 12))
                     .focused($typing)
                     .accessibilityIdentifier("messageField")
                     .onValueChange(of: text) { new in
@@ -45,38 +46,9 @@ struct ComposeView: View {
                     postOnX
                 }
             }
-            .padding()
+            .padding([.horizontal, .bottom])
             // 入力欄と部品以外を押したら、キーボードを閉じる
             .background(Color.clear.contentShape(Rectangle()).onTapGesture { typing = false })
-            .navigationTitle(tr("メッセージ"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                // 見出しの行を押しても、キーボードを閉じる
-                ToolbarItem(placement: .principal) {
-                    Text(tr("メッセージ"))
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
-                        .onTapGesture { typing = false }
-                        .accessibilityAddTraits(.isHeader)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(tr("送信")) {
-                        Task {
-                            sending = true
-                            defer { sending = false }
-                            if await model.post(text: text, category: category) {
-                                // 送れたら、下書きは残さない
-                                text = ""
-                                category = .info
-                                announce(tr("投稿しました"))
-                                dismiss()
-                            }
-                        }
-                    }
-                    .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-            }
             // 閉じて開き直しても、書きかけが残るようにする
             .onAppear {
                 guard let draft = model.draft, draft.demoId == model.current?.id else { return }
@@ -95,6 +67,56 @@ struct ComposeView: View {
                 typing = true
             }
         }
+        .background(Theme.background.ignoresSafeArea())
+    }
+
+    /// 標準の見出しは、ボタンがガラス風になり、題も中央からずれることがあるので、自分で描く
+    private var header: some View {
+        ZStack {
+            // 見出しの行を押しても、キーボードを閉じる
+            Text(tr("メッセージ"))
+                .font(.headline)
+                .foregroundColor(Theme.ink)
+                .frame(maxWidth: .infinity, minHeight: 60)
+                .contentShape(Rectangle())
+                .onTapGesture { typing = false }
+                .accessibilityAddTraits(.isHeader)
+            HStack {
+                Spacer()
+                sendButton
+            }
+            .padding(.horizontal, 16)
+        }
+        .padding(.top, 4)
+    }
+
+    private var sendButton: some View {
+        let enabled = !sending && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return Button {
+            Task {
+                sending = true
+                defer { sending = false }
+                if await model.post(text: text, category: category) {
+                    // 送れたら、下書きは残さない
+                    text = ""
+                    category = .info
+                    announce(tr("投稿しました"))
+                    dismiss()
+                }
+            }
+        } label: {
+            Text(tr("送信"))
+                .font(.subheadline.bold())
+                .foregroundColor(.white)
+                .padding(.horizontal, 18)
+                .frame(minHeight: 36)
+                .background(Capsule().fill(enabled ? Theme.green : Theme.muted.opacity(0.45)))
+                // 押せる範囲は 44pt にする
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
     }
 
     /// iPod touch などの小さい画面では、キーボードの上に収まるように詰めて並べる
