@@ -29,13 +29,6 @@ struct MessageDetail: View {
                         Text(message.text)
                     }
                     .font(.title3)
-                    HStack {
-                        Text([message.author, message.mine ? tr("自分") : nil, message.postedAt.formatted(.dateTime.hour().minute().locale(AppLanguage.locale))].compactMap { $0 }.joined(separator: "・"))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        LikeButton(message: message, prominent: true)
-                    }
                     // 地図にピンがある間は、その場所へ移れる
                     if let showOnMap, message.isOnMap {
                         Button {
@@ -51,6 +44,13 @@ struct MessageDetail: View {
                                 .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
+                    }
+                    HStack {
+                        Text([message.author, message.mine ? tr("自分") : nil, message.postedAt.formatted(.dateTime.hour().minute().locale(AppLanguage.locale))].compactMap { $0 }.joined(separator: "・"))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        LikeButton(message: message, prominent: true)
                     }
                     // 通報や削除はめったに使わないので、小さな印だけにする
                     if message.mine {
