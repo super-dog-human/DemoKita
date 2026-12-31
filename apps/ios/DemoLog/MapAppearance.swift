@@ -21,15 +21,15 @@ struct MapAppearance: Equatable {
     var shops = false
 
     @MainActor func apply(to map: GMSMapView) {
-        // ダークは、Google Maps の見た目をそのまま使う。
+        // ダークは Google Maps の暗い見た目に重ねて、陸の色だけを変える。
         // ほかは明るい地図を元にした指定なので、明るい地図に重ねる
         map.overrideUserInterfaceStyle = dark ? .dark : .light
-        var json: String? = dark ? nil : MapPresets.standard
+        var json = dark ? MapPresets.dark : MapPresets.standard
         if !shops {
             let rule = #"{"featureType":"poi","elementType":"labels","stylers":[{"visibility":"off"}]}"#
-            json = json.map { $0.prefix(upTo: $0.lastIndex(of: "]")!) + ",\(rule)]" } ?? "[\(rule)]"
+            json = json.prefix(upTo: json.lastIndex(of: "]")!) + ",\(rule)]"
         }
-        map.mapStyle = json.flatMap { try? GMSMapStyle(jsonString: $0) }
+        map.mapStyle = try? GMSMapStyle(jsonString: json)
     }
 }
 

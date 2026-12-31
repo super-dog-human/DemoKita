@@ -19,4 +19,13 @@ enum MapPresets {
     {"featureType":"administrative","elementType":"geometry","stylers":[{"color":"#bcc3c0"}]}
     ]
     """
+
+    /// 暗い地図。山や公園の緑も、明るい地図と同じように、緑がかった灰色にそろえる
+    static let dark = """
+    [
+    {"featureType":"landscape","elementType":"geometry.fill","stylers":[{"color":"#232826"}]},
+    {"featureType":"poi","elementType":"geometry.fill","stylers":[{"color":"#272d2b"}]},
+    {"featureType":"poi.park","elementType":"geometry.fill","stylers":[{"color":"#2a332f"}]}
+    ]
+    """
 }
