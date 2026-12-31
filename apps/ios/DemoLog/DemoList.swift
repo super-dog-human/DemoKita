@@ -23,7 +23,7 @@ struct DemoList: View {
             .overlay {
                 if demos.isEmpty { Text(tr("今日のデモはありません")).foregroundStyle(.secondary) }
             }
-            .navigationTitle(tr("今日のデモ"))
+            .navigationTitle(tr("今日のデモ（%@件）", model.today.count.formatted()))
             .navigationBarTitleDisplayMode(.inline)
         }
         .halfSheet()

@@ -47,7 +47,7 @@ final class FlowTests: XCTestCase {
         // 地図の下のボタンから、今日のデモの一覧を開いて詳細へ
         let list = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "今日のデモ（")).firstMatch
         list.tap()
-        XCTAssertTrue(app.navigationBars["今日のデモ"].waitForExistence(timeout: 10), "一覧が出ない")
+        XCTAssertTrue(app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH %@", "今日のデモ（")).firstMatch.waitForExistence(timeout: 10), "一覧が出ない")
         shot(app, "1-list")
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "今日のテストデモ、")).firstMatch.tap()
         let join = app.buttons["join"]
