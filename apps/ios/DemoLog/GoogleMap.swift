@@ -175,7 +175,7 @@ struct GoogleMap: UIViewRepresentable {
 
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 
-        /// 押している間は、ピンをわずかに大きくする
+        /// 押している間は、ピンを半透明にする
         @objc func press(_ gesture: UILongPressGestureRecognizer) {
             guard let map = gesture.view as? GMSMapView else { return }
             let point = gesture.location(in: map)
@@ -184,7 +184,7 @@ struct GoogleMap: UIViewRepresentable {
                 release(after: 0)
                 guard let marker = marker(at: point, on: map) else { return }
                 pressStart = point
-                restore = enlarge(marker, on: map)
+                restore = dim(marker, on: map)
             case .changed:
                 // 指を動かしたら、地図を動かす操作なので戻す
                 if hypot(point.x - pressStart.x, point.y - pressStart.y) > 10 { release(after: 0) }
@@ -194,35 +194,26 @@ struct GoogleMap: UIViewRepresentable {
             }
         }
 
-        /// ピンを大きくして、元に戻す処理を返す
-        private func enlarge(_ marker: GMSMarker, on map: GMSMapView) -> () -> Void {
-            // デモは、名前を変えず、丸だけを大きくした絵に差し替える
+        /// ピンを半透明にして、元に戻す処理を返す
+        private func dim(_ marker: GMSMarker, on map: GMSMapView) -> () -> Void {
+            // デモは、名前を変えず、丸だけを半透明にした絵に差し替える
             if let demo = parent.demos.first(where: { $0.id == marker.userData as? String }) {
                 let icon = marker.icon
                 let title = map.camera.zoom >= 14 ? demo.title : nil
                 marker.icon = PinImage.demo(title: title, joined: parent.joinedIDs.contains(demo.id), pressed: true)
                 return { marker.icon = icon }
             }
-            // 重なったメッセージは、押すとまとめて開くので、まとめて大きくする
+            // 重なったメッセージは、押すとまとめて開くので、まとめて半透明にする
             guard let top = parent.messages.first(where: { $0.id == marker.userData as? String }) else { return {} }
             let center = bubble(top, on: map)
             let restores = messageMarkers.compactMap { other -> (() -> Void)? in
-                guard let message = parent.messages.first(where: { $0.id == other.userData as? String }),
-                      let icon = other.icon else { return nil }
+                guard let message = parent.messages.first(where: { $0.id == other.userData as? String }) else { return nil }
                 let p = bubble(message, on: map)
-                guard hypot(p.x - center.x, p.y - center.y) < 22 else { return nil }
-                let anchor = other.groundAnchor
-                let large = PinImage.message(message.category, pressed: true)
-                // しっぽの先と、ずらした量は変えずに大きくする
-                other.icon = large
-                other.groundAnchor = CGPoint(
-                    x: PinImage.messageAnchor.x + (anchor.x - PinImage.messageAnchor.x) * icon.size.width / large.size.width,
-                    y: PinImage.messageAnchor.y + (anchor.y - PinImage.messageAnchor.y) * icon.size.height / large.size.height
-                )
-                return {
-                    other.icon = icon
-                    other.groundAnchor = anchor
-                }
+                let distance = hypot(p.x - center.x, p.y - center.y)
+                guard distance < 22 else { return nil }
+                // ほぼ同じ位置のピンは、半透明だと透けて重なって見えるので、手前の 1 つだけを残す
+                other.opacity = other === marker ? 0.6 : distance < 6 ? 0 : 0.6
+                return { other.opacity = 1 }
             }
             return { restores.forEach { $0() } }
         }
@@ -311,21 +302,20 @@ enum PinImage {
 
     /// デモは緑の丸で、名前があれば下に添える。参加中のデモは、小さな点にする（詳細は画面の上の見出しからも開ける）
     static func demo(title: String?, joined: Bool, pressed: Bool = false) -> UIImage {
-        // 押している間は、丸だけを大きくする。絵の大きさと名前の位置は変えない
-        let scale: CGFloat = pressed ? 1.08 : 1
-        func circle(_ context: UIGraphicsImageRendererContext, x: CGFloat, draw: () -> Void) {
+        // 押している間は、丸だけを半透明にする。名前は変えない
+        func circle(_ context: UIGraphicsImageRendererContext, draw: () -> Void) {
             context.cgContext.saveGState()
-            context.cgContext.translateBy(x: x, y: demoCenter)
-            context.cgContext.scaleBy(x: scale, y: scale)
-            context.cgContext.translateBy(x: -x, y: -demoCenter)
+            context.cgContext.setAlpha(pressed ? 0.6 : 1)
+            context.cgContext.beginTransparencyLayer(auxiliaryInfo: nil)
             draw()
+            context.cgContext.endTransparencyLayer()
             context.cgContext.restoreGState()
         }
         if joined {
             // 小さな点でも押しやすいように、周りに余白を付ける
             let size = CGSize(width: 44, height: demoCenter * 2)
             return UIGraphicsImageRenderer(size: size).image { context in
-                circle(context, x: size.width / 2) {
+                circle(context) {
                     disc(in: CGRect(x: 13, y: demoCenter - 9, width: 18, height: 18), color: Theme.uiGreen, ring: 3)
                 }
             }
@@ -340,7 +330,7 @@ enum PinImage {
         let size = CGSize(width: max(demoCenter * 2, textWidth + 16), height: height)
         return UIGraphicsImageRenderer(size: size).image { context in
             let area = CGRect(x: size.width / 2 - 23, y: demoCenter - 23, width: 46, height: 46)
-            circle(context, x: size.width / 2) {
+            circle(context) {
                 disc(in: area, color: Theme.uiGreen, ring: 2.5)
                 draw("megaphone", size: 18, weight: .regular, at: area)
             }
@@ -359,12 +349,9 @@ enum PinImage {
     static let messageCenter = CGPoint(x: 0, y: -24)
 
     /// メッセージは丸に短いしっぽを付けて、白で縁取る。区分は色と絵の両方で分ける
-    static func message(_ category: MessageCategory, pressed: Bool = false) -> UIImage {
+    static func message(_ category: MessageCategory) -> UIImage {
         let color = category == .urgent ? Theme.uiRed : Theme.uiGreen
-        let scale: CGFloat = pressed ? 1.1 : 1
-        let size = CGSize(width: messageSize.width * scale, height: messageSize.height * scale)
-        return UIGraphicsImageRenderer(size: size).image { context in
-            context.cgContext.scaleBy(x: scale, y: scale)
+        return UIGraphicsImageRenderer(size: messageSize).image { _ in
             let circle = CGRect(x: 3, y: 3, width: 30, height: 30)
             let tail = UIBezierPath()
             tail.move(to: CGPoint(x: 11, y: 29))
