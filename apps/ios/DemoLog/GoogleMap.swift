@@ -367,7 +367,7 @@ enum PinImage {
             tail.fill()
             UIBezierPath(ovalIn: circle).fill()
             // ピンは小さいので、一覧の絵から囲みを外した形にする
-            draw(category == .urgent ? "exclamationmark" : "ellipsis", size: 18, weight: .bold, at: circle)
+            draw(category == .urgent ? "exclamationmark" : "ellipsis", size: category == .urgent ? 16 : 18, weight: .bold, at: circle)
         }
     }
 
