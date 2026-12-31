@@ -163,7 +163,7 @@ struct MapTab: View {
                 .foregroundColor(Theme.ink)
                 .padding(.horizontal, 16)
                 .frame(width: 230)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Theme.card).shadow(color: .black.opacity(0.2), radius: 6, y: 2))
+                .background(RoundedRectangle(cornerRadius: 12).fill(Theme.background).shadow(color: .black.opacity(0.2), radius: 6, y: 2))
             }
         }
     }
@@ -224,7 +224,7 @@ struct MapTab: View {
                 .foregroundColor(Theme.ink)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 44)
-                .background(Capsule().fill(Theme.card).shadow(color: .black.opacity(0.2), radius: 4, y: 2))
+                .background(Capsule().fill(Theme.background).shadow(color: .black.opacity(0.2), radius: 4, y: 2))
         }
         .buttonStyle(.plain)
         .accessibilityInputLabels([tr("今日のデモ")])
