@@ -6,7 +6,9 @@ struct DemoDetail: View {
     @Environment(\.dismiss) private var dismiss
     let demo: Demo
     @State private var headcount: Int?
-    /// 参加できた直後。数字が増えるのを見せてから、画面を閉じる
+    /// 参加の操作をしてから閉じるまで。この間は、ボタンを差し替えない
+    @State private var joining = false
+    /// 数字が増えた後。「参加しました」を見せてから、画面を閉じる
     @State private var counted = false
 
     private var distance: Double? { model.position(for: demo).map { demo.distance(to: $0) } }
@@ -107,22 +109,28 @@ struct DemoDetail: View {
     }
 
     private func join() async {
+        joining = true
         // 参加し直しは、すでに数えられている
         let first = !model.hasLeft(demo)
         // 人数を読み終える前に押されても増やせるように、ここで読んでおく
         var before = headcount
         if before == nil { before = await model.headcount(of: demo) }
         headcount = before
-        guard await model.join(demo) else { return }
+        guard await model.join(demo) else {
+            joining = false
+            return
+        }
         announce(tr("参加しました"))
         if first, let before {
-            counted = true
             model.countMyself(in: demo, total: before + 1)
-            try? await Task.sleep(nanoseconds: 300_000_000)
+            try? await Task.sleep(nanoseconds: 200_000_000)
             withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .spring(response: 0.6, dampingFraction: 0.75)) {
                 headcount = before + 1
             }
-            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            // 数字が回り終わってから、ボタンの表示を変える
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            counted = true
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
         }
         dismiss()
     }
@@ -133,7 +141,7 @@ struct DemoDetail: View {
                 .font(.title3.bold())
                 .foregroundColor(Theme.green)
                 .frame(maxWidth: .infinity, minHeight: compact ? 72 : 108)
-        } else if model.isActive(demo) || (model.hasLeft(demo) && !demo.isEventDay()) {
+        } else if !joining, model.isActive(demo) || (model.hasLeft(demo) && !demo.isEventDay()) {
             if demo.isEventDay() {
                 Button { Task { if await model.leave(demo) {
                     announce(tr("参加を終わりました"))
@@ -152,7 +160,7 @@ struct DemoDetail: View {
                 Label(tr("参加しました"), systemImage: "checkmark.seal").foregroundColor(Theme.green)
             }
         } else {
-            let enabled = !model.busy && demo.isEventDay() && inRange
+            let enabled = !model.busy && (joining || (demo.isEventDay() && inRange))
             Button {
                 Task { await join() }
             } label: {
@@ -165,7 +173,7 @@ struct DemoDetail: View {
                 .background(RoundedRectangle(cornerRadius: 10).fill(enabled ? Theme.green : Theme.muted.opacity(0.45)))
             }
             .buttonStyle(.plain)
-            .disabled(!enabled)
+            .disabled(!enabled || joining)
             .accessibilityIdentifier("join")
         }
     }

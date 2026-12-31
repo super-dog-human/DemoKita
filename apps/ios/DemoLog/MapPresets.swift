@@ -3,21 +3,21 @@ enum MapPresets {
     /// 画面の配色に合わせた、緑がかった灰色の地図。道路を白、公園と水面を薄い色にする
     static let standard = """
     [
-    {"featureType":"all","elementType":"labels.text.fill","stylers":[{"color":"#6b746e"}]},
+    {"featureType":"all","elementType":"labels.text.fill","stylers":[{"color":"#6b7470"}]},
     {"featureType":"all","elementType":"labels.text.stroke","stylers":[{"color":"#f3f5f4"},{"weight":2}]},
-    {"featureType":"landscape","elementType":"geometry.fill","stylers":[{"color":"#e3e6e4"}]},
-    {"featureType":"poi","elementType":"geometry.fill","stylers":[{"color":"#dde2df"}]},
-    {"featureType":"poi.park","elementType":"geometry.fill","stylers":[{"color":"#d5dfd8"}]},
+    {"featureType":"landscape","elementType":"geometry.fill","stylers":[{"color":"#e3e6e5"}]},
+    {"featureType":"poi","elementType":"geometry.fill","stylers":[{"color":"#dde2e0"}]},
+    {"featureType":"poi.park","elementType":"geometry.fill","stylers":[{"color":"#d5dfda"}]},
     {"featureType":"water","elementType":"geometry.fill","stylers":[{"color":"#cfdbde"}]},
     {"featureType":"road","elementType":"geometry.fill","stylers":[{"color":"#f9faf9"}]},
     {"featureType":"road","elementType":"geometry.stroke","stylers":[{"visibility":"off"}]},
-    {"featureType":"road.arterial","elementType":"geometry.stroke","stylers":[{"visibility":"on"},{"color":"#c3c8c5"}]},
-    {"featureType":"road.highway","elementType":"geometry.stroke","stylers":[{"visibility":"on"},{"color":"#b6bcb8"}]},
+    {"featureType":"road.arterial","elementType":"geometry.stroke","stylers":[{"visibility":"on"},{"color":"#c3c8c6"}]},
+    {"featureType":"road.highway","elementType":"geometry.stroke","stylers":[{"visibility":"on"},{"color":"#b6bcb9"}]},
     {"featureType":"road","elementType":"labels.icon","stylers":[{"visibility":"off"}]},
-    {"featureType":"transit.line","elementType":"geometry","stylers":[{"color":"#ced3d0"}]},
+    {"featureType":"transit.line","elementType":"geometry","stylers":[{"color":"#ced3d1"}]},
     {"featureType":"poi","elementType":"labels.icon","stylers":[{"visibility":"off"}]},
     {"featureType":"administrative.land_parcel","elementType":"labels","stylers":[{"visibility":"off"}]},
-    {"featureType":"administrative","elementType":"geometry","stylers":[{"color":"#bcc3bf"}]}
+    {"featureType":"administrative","elementType":"geometry","stylers":[{"color":"#bcc3c0"}]}
     ]
     """
 

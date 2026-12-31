@@ -12,9 +12,9 @@ enum Theme {
     static let soft = Color(red: 0.90, green: 0.92, blue: 0.91)
 
     static let uiBackground = UIColor(red: 0.953, green: 0.961, blue: 0.957, alpha: 1)
-    static let uiGreen = UIColor(red: 0.239, green: 0.349, blue: 0.282, alpha: 1)
+    static let uiGreen = UIColor(red: 0.231, green: 0.349, blue: 0.306, alpha: 1)
     static let uiRed = UIColor(red: 0.667, green: 0.275, blue: 0.247, alpha: 1)
-    static let uiInk = UIColor(red: 0.165, green: 0.227, blue: 0.200, alpha: 1)
+    static let uiInk = UIColor(red: 0.161, green: 0.227, blue: 0.212, alpha: 1)
     static let uiMuted = UIColor(red: 0.392, green: 0.431, blue: 0.408, alpha: 1)
 }
 
