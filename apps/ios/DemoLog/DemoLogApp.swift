@@ -7,6 +7,7 @@ struct DemoLogApp: App {
         // iOS 15 の一覧と入力欄は、地の色を画面ごとに指定できない
         if #unavailable(iOS 16) {
             UITableView.appearance().backgroundColor = .clear
+            UITextView.appearance().backgroundColor = .clear
         }
     }
 

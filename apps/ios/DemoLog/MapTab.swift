@@ -125,6 +125,8 @@ struct MapTab: View {
                         .font(.title2.weight(.bold))
                         .monospacedDigit()
                         .foregroundColor(Theme.ink)
+                        // 桁が増えても人数は省略せず、デモ名の方を縮める
+                        .fixedSize()
                 }
             }
             .padding(.horizontal, 16)

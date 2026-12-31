@@ -47,7 +47,7 @@ struct FlatToggleStyle: ToggleStyle {
                 Capsule()
                     .fill(configuration.isOn ? Theme.greenFill : Color.gray.opacity(0.35))
                     .frame(width: 46, height: 28)
-                    .overlay(Circle().fill(Color.white).padding(3), alignment: configuration.isOn ? .trailing : .leading)
+                    .overlay(Circle().fill(Color.white).frame(width: 22, height: 22).padding(3), alignment: configuration.isOn ? .trailing : .leading)
                     .animation(.easeInOut(duration: 0.15), value: configuration.isOn)
             }
             .contentShape(Rectangle())
