@@ -166,7 +166,7 @@ struct DemoDetail: View {
             } label: {
                 VStack(spacing: 0) {
                     Text("+1").font(.system(size: compact ? 28 : 44, weight: .bold)).accessibilityHidden(true)
-                    Text(model.busy ? tr("確認しています…") : tr("参加する")).font(.title3.bold())
+                    Text(model.busy ? tr("確認しています…") : tr("参加する")).font(.subheadline.bold())
                 }
                 .foregroundColor(.white)
                 .frame(maxWidth: .infinity, minHeight: compact ? 72 : 108)
