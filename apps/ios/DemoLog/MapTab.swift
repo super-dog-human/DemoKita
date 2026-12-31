@@ -6,6 +6,8 @@ struct MapTab: View {
     @EnvironmentObject private var model: AppModel
     /// 地図のタブを表示している
     let active: Bool
+    /// 端末がダークモードか
+    let systemDark: Bool
     @State private var openedDemo: Demo?
     /// 選んだデモへ地図を動かす指示
     @State private var focus: MapFocus?
@@ -24,13 +26,11 @@ struct MapTab: View {
     @AppStorage("showHeatmap") private var showHeatmap = true
     /// 地図の表示の切り替えを開いているか
     @State private var showingLayers = false
-    @State private var systemDark = MapSettings.systemDark
-    /// 画面の配色を固定していると切り替わりの通知が来ないので、ときどき読む
-    private let appearanceCheck = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
     // Xcode 26 は、非公開の値があると、自動で作る初期化も非公開にする
-    init(active: Bool) {
+    init(active: Bool, systemDark: Bool) {
         self.active = active
+        self.systemDark = systemDark
     }
 
     /// ピンは投稿から 60 分で消す
@@ -43,7 +43,6 @@ struct MapTab: View {
             ZStack {
                 // 地図はステータスバーの後ろまで広げる。上に重ねる部品は、ステータスバーを避けたままにする
                 map
-                    .overlay(alignment: .top) { statusBarShade }
                     .ignoresSafeArea(.container, edges: .top)
                 // 切り替えの外を押したら閉じる
                 if showingLayers {
@@ -88,27 +87,12 @@ struct MapTab: View {
         .sheet(item: $openedMessage) { MessageDetail(message: $0).sheetContent() }
         .onValueChange(of: active) { _ in
             showingLayers = false
-            systemDark = MapSettings.systemDark
         }
-        .onReceive(appearanceCheck) { _ in systemDark = MapSettings.systemDark }
         .task(id: active) {
             guard active else { return }
             // 位置の送信は 5 分ごとの更新に任せる。地図の最初の表示には、今の位置を使う
             await model.updateLocation()
             await model.loadMessages(unlessRecent: true)
-        }
-    }
-
-    /// 暗い地図では、ステータスバーの黒い文字が読めないので、後ろを薄く明るくする
-    @ViewBuilder private var statusBarShade: some View {
-        if settings.isDark(systemDark: systemDark) {
-            LinearGradient(stops: [
-                .init(color: Theme.background.opacity(0.95), location: 0),
-                .init(color: Theme.background.opacity(0.9), location: 0.7),
-                .init(color: Theme.background.opacity(0), location: 1),
-            ], startPoint: .top, endPoint: .bottom)
-                .frame(height: 72)
-                .allowsHitTesting(false)
         }
     }
 

@@ -35,8 +35,6 @@ private struct AppContent: View {
     var body: some View {
         screen
             .accentColor(Theme.green)
-            // 配色は明るいものだけ。地図の暗い見た目は、地図の設定で選ぶ
-            .preferredColorScheme(.light)
     }
 
     @ViewBuilder private var screen: some View {
@@ -54,6 +52,8 @@ private struct AppContent: View {
                 // 空欄なら変えない。iCloud で引き継いだ名前を消さないため
                 if !name.isEmpty { Task { await model.setDisplayName(name) } }
             }
+            // 配色は明るいものだけ。地図の画面のステータスバーは RootView で切り替える
+            .preferredColorScheme(.light)
         }
     }
 }

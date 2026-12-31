@@ -35,6 +35,15 @@ struct RootView: View {
 
     @EnvironmentObject private var model: AppModel
     @State private var page = Page.map
+    @State private var systemDark = MapSettings.systemDark
+    private var mapSettings = MapSettings()
+    /// 画面の配色を固定していると切り替わりの通知が来ないので、ときどき読む
+    private let appearanceCheck = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
+
+    /// 暗い地図を出している間は、ステータスバーの文字を白くする
+    private var lightStatusBar: Bool {
+        page == .map && !model.sheetOpen && mapSettings.isDark(systemDark: systemDark)
+    }
 
     private var joined: Bool { model.current != nil }
 
@@ -42,7 +51,7 @@ struct RootView: View {
         VStack(spacing: 0) {
             ZStack {
                 // 地図は作り直すと表示していた場所を失うので、隠すだけにする
-                MapTab(active: page == .map)
+                MapTab(active: page == .map, systemDark: systemDark)
                     .opacity(page == .map ? 1 : 0)
                     .allowsHitTesting(page == .map)
                     .accessibilityHidden(page != .map)
@@ -62,6 +71,10 @@ struct RootView: View {
             if !joined, page == .timeline { page = .map }
         }
         .errorAlert(enabled: !model.sheetOpen)
+        .onReceive(appearanceCheck) { _ in systemDark = MapSettings.systemDark }
+        // ステータスバーの文字の色は画面の配色で決まるので、配色は切り替えつつ、中身は明るい配色のままにする
+        .environment(\.colorScheme, .light)
+        .preferredColorScheme(lightStatusBar ? .dark : .light)
     }
 
     /// タイムラインは、参加していない間は選べない
@@ -125,6 +138,7 @@ private struct SheetContent: ViewModifier {
     func body(content: Content) -> some View {
         content
             .accentColor(Theme.green)
+            .environment(\.colorScheme, .light)
             .errorAlert(enabled: depth == model.sheetDepth)
             .onAppear {
                 model.sheetDepth += 1
