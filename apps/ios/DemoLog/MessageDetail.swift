@@ -10,6 +10,8 @@ struct MessageDetail: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let message: Message
+    /// 地図へ移る操作。地図から開いたときは渡さない
+    var showOnMap: (() -> Void)? = nil
     @State private var reporting = false
     @State private var reported = false
     @State private var deleting = false
@@ -33,6 +35,22 @@ struct MessageDetail: View {
                             .foregroundStyle(.secondary)
                         Spacer()
                         LikeButton(message: message, prominent: true)
+                    }
+                    // 地図にピンがある間は、その場所へ移れる
+                    if let showOnMap, message.isOnMap {
+                        Button {
+                            dismiss()
+                            showOnMap()
+                        } label: {
+                            Label(tr("マップで見る"), systemImage: "mappin.and.ellipse")
+                                .font(.subheadline.bold())
+                                .foregroundColor(Theme.green)
+                                .padding(.horizontal, 16)
+                                .frame(minHeight: 44)
+                                .overlay(Capsule().stroke(Theme.line))
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
                     }
                     // 通報や削除はめったに使わないので、小さな印だけにする
                     if message.mine {

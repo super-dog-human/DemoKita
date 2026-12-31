@@ -4,6 +4,8 @@ import SwiftUI
 struct TimelineTab: View {
     @EnvironmentObject private var model: AppModel
     @State private var opened: Message?
+    /// 詳細で「マップで見る」を押したメッセージ。詳細を閉じてから移る
+    @State private var located: Message?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -84,7 +86,12 @@ struct TimelineTab: View {
         .task { await model.updateTimeline() }
         .onAppear { model.timelineVisible = true }
         .onDisappear { model.timelineVisible = false }
-        .sheet(item: $opened) { MessageDetail(message: $0).sheetContent() }
+        .sheet(item: $opened, onDismiss: {
+            if let located { model.showOnMap(located) }
+            located = nil
+        }) { message in
+            MessageDetail(message: message) { located = message }.sheetContent()
+        }
     }
 
     private func joinRow(_ name: String, at time: Date) -> some View {
@@ -101,7 +108,6 @@ struct TimelineTab: View {
 
 /// 一覧の 1 件のメッセージ
 struct MessageRow: View {
-    @EnvironmentObject private var model: AppModel
     let message: Message
     let open: () -> Void
 
@@ -121,7 +127,7 @@ struct MessageRow: View {
                         Text(message.text).foregroundColor(Theme.ink).lineLimit(5)
                         Text(message.author).font(.caption.bold()).foregroundColor(Theme.muted)
                             // いいねと重ならないようにする
-                            .padding(.trailing, 100)
+                            .padding(.trailing, 56)
                     }
                     Spacer(minLength: 8)
                     Text(message.postedAt, style: .time).font(.caption).monospacedDigit().foregroundColor(Theme.muted)
@@ -130,26 +136,9 @@ struct MessageRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            HStack(spacing: 0) {
-                // 地図にピンがある間は、その場所へ移れる
-                TimelineView(.periodic(from: .now, by: 60)) { _ in
-                    if message.isOnMap {
-                        Button { model.showOnMap(message) } label: {
-                            Image(systemName: "mappin.and.ellipse")
-                                .font(.subheadline)
-                                .foregroundColor(Theme.green)
-                                .frame(width: 44, height: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel(tr("マップで見る"))
-                    }
-                }
-                .fixedSize()
-                LikeButton(message: message)
-            }
-            .padding(.bottom, -12)
-            .padding(.trailing, -8)
+            LikeButton(message: message)
+                .padding(.bottom, -12)
+                .padding(.trailing, -8)
         }
     }
 }
