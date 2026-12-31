@@ -23,6 +23,11 @@ struct MapTab: View {
     private var settings = MapSettings()
     @AppStorage("showHeatmap") private var showHeatmap = true
 
+    // Xcode 26 は、非公開の値があると、自動で作る初期化も非公開にする
+    init(active: Bool) {
+        self.active = active
+    }
+
     /// ピンは投稿から 60 分で消す
     private var pins: [Message] {
         zoomedIn ? model.messages.filter { $0.postedAt > Date.now.addingTimeInterval(-3600) } : []
