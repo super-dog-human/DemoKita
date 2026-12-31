@@ -116,3 +116,11 @@
 "表示（見出し）" = "Hiển thị";
 "削除を実行する" = "Thực hiện xóa";
 "マップには1時間、タイムラインには終日表示されます。" = "Hiển thị trên bản đồ trong 1 giờ và trên dòng thời gian cả ngày.";
+"今の参加者数" = "Số người tham gia hiện tại";
+"回の参加" = "lần tham gia";
+"%@さんが参加しました" = "%@ đã tham gia";
+"プライバシー" = "Quyền riêng tư";
+"アプリについて" = "Giới thiệu";
+"地図の表示" = "Hiển thị bản đồ";
+"現在地" = "Vị trí hiện tại";
+"集計中" = "Đang đếm";

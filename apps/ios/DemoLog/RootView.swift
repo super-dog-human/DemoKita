@@ -2,97 +2,81 @@ import DemoLogKit
 import SwiftUI
 
 struct RootView: View {
-    private enum Page { case map, timeline, record, settings }
+    enum Page: CaseIterable {
+        case map, timeline, record, settings
+
+        var title: String {
+            switch self {
+            case .map: tr("マップ")
+            case .timeline: tr("タイムライン")
+            case .record: tr("参加履歴")
+            case .settings: tr("設定")
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .map: "globe"
+            case .timeline: "list.bullet"
+            case .record: "checkmark.seal"
+            case .settings: "gearshape"
+            }
+        }
+    }
 
     @EnvironmentObject private var model: AppModel
     @State private var page = Page.map
 
-    /// タブの見た目を描き直す必要がある
-    @State private var tabOutdated = false
-
     private var joined: Bool { model.current != nil }
 
     var body: some View {
-        tabs
-            // 参加していない状態になったら、使えないタブから移る
-            .onValueChange(of: joined) { joined in
-                if !joined, page == .timeline { page = .map }
-                tabOutdated = true
-                refreshTimelineTab()
+        VStack(spacing: 0) {
+            ZStack {
+                // 地図は作り直すと表示していた場所を失うので、隠すだけにする
+                MapTab(active: page == .map)
+                    .opacity(page == .map ? 1 : 0)
+                    .allowsHitTesting(page == .map)
+                    .accessibilityHidden(page != .map)
+                switch page {
+                case .map: EmptyView()
+                case .timeline: TimelineTab()
+                case .record: RecordTab()
+                case .settings: SettingsView()
+                }
             }
-            // 言語を変えたら、タブの文字も描き直す
-            .onValueChange(of: model.language) { _ in
-                tabOutdated = true
-                refreshTimelineTab()
-            }
-            // 参加はシートの中で行うので、閉じた後にもタブの見た目を合わせる
-            .onValueChange(of: model.sheetOpen) { _ in refreshTimelineTab() }
-            .onValueChange(of: page) { _ in refreshTimelineTab() }
-            .onAppear { refreshTimelineTab() }
-            .errorAlert(enabled: !model.sheetOpen)
-    }
-
-    /// iOS 27 では、無効の指定を変えてもタブの見た目が変わらないことがある
-    private func refreshTimelineTab() {
-        guard #available(iOS 18.4, *) else {
-            // 古い iOS は描き直しても動かないので、毎回合わせる
-            Task { setOldTimelineTab() }
-            return
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            tabBar
         }
-        // 描き直すとタブが一瞬動くので、参加の状態が変わったときだけにする
-        guard tabOutdated else { return }
-        if !model.sheetOpen { tabOutdated = false }
-        Task { setTimelineTab(enabled: model.current != nil) }
-    }
-
-    private var tabController: UITabBarController? {
-        func find(_ controller: UIViewController) -> UITabBarController? {
-            controller as? UITabBarController ?? controller.children.lazy.compactMap(find).first
+        .background(Theme.background.ignoresSafeArea())
+        // 参加していない状態になったら、使えないタブから移る
+        .onValueChange(of: joined) { joined in
+            if !joined, page == .timeline { page = .map }
         }
-        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
-        return windows.compactMap(\.rootViewController).lazy.compactMap(find).first
-    }
-
-    /// 古い iOS では、押してから打ち消すと画面が一瞬切り替わるので、タブの項目を押せなくする
-    private func setOldTimelineTab() {
-        guard let items = tabController?.tabBar.items, items.count > 1 else { return }
-        items[1].isEnabled = model.current != nil
-    }
-
-    private func setTimelineTab(enabled: Bool) {
-        guard #available(iOS 18.4, *) else { return }
-        guard let tabs = tabController?.tabs, tabs.count > 1 else { return }
-        let tab = tabs[1]
-        tab.isEnabled = enabled
-        // 有効・無効を変えただけでは描き直されないので、文字とアイコンを一瞬だけ差し替える
-        tab.title = tr("タイムライン") + " "
-        tab.image = UIImage(systemName: "list.dash")
-        Task {
-            try? await Task.sleep(nanoseconds: 100_000_000)
-            tab.title = tr("タイムライン")
-            tab.image = UIImage(systemName: "list.bullet")
-        }
+        .errorAlert(enabled: !model.sheetOpen)
     }
 
     /// タイムラインは、参加していない間は選べない
-    @ViewBuilder private var tabs: some View {
-        if #available(iOS 18.4, *) {
-            TabView(selection: $page) {
-                Tab(tr("マップ"), systemImage: "map", value: Page.map) { MapTab() }
-                Tab(tr("タイムライン"), systemImage: "list.bullet", value: Page.timeline) { TimelineTab() }
-                    .disabled(!joined)
-                Tab(tr("参加履歴"), systemImage: "megaphone", value: Page.record) { RecordTab() }
-                Tab(tr("設定"), systemImage: "gearshape", value: Page.settings) { SettingsView() }
-            }
-        } else {
-            // 無効の見た目は setOldTimelineTab で付ける。選べないようにするのは、ここでも行う
-            TabView(selection: Binding(get: { page }, set: { if $0 != .timeline || joined { page = $0 } })) {
-                MapTab().tabItem { Label(tr("マップ"), systemImage: "map") }.tag(Page.map)
-                TimelineTab().tabItem { Label(tr("タイムライン"), systemImage: "list.bullet") }.tag(Page.timeline)
-                RecordTab().tabItem { Label(tr("参加履歴"), systemImage: "megaphone") }.tag(Page.record)
-                SettingsView().tabItem { Label(tr("設定"), systemImage: "gearshape") }.tag(Page.settings)
+    private var tabBar: some View {
+        VStack(spacing: 0) {
+            Rule()
+            HStack(spacing: 0) {
+                ForEach(Page.allCases, id: \.self) { item in
+                    let disabled = item == .timeline && !joined
+                    Button { page = item } label: {
+                        Image(systemName: item.symbol)
+                            .font(.system(size: 21, weight: page == item ? .semibold : .regular))
+                            .foregroundColor(page == item ? Theme.green : Theme.muted.opacity(disabled ? 0.35 : 0.85))
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(disabled)
+                    .accessibilityLabel(item.title)
+                    .accessibilityAddTraits(page == item ? .isSelected : [])
+                }
             }
         }
+        .background(Theme.background.ignoresSafeArea(edges: .bottom))
     }
 }
 
@@ -131,6 +115,7 @@ private struct SheetContent: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .accentColor(Theme.green)
             .errorAlert(enabled: depth == model.sheetDepth)
             .onAppear {
                 model.sheetDepth += 1

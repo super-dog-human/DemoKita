@@ -35,13 +35,15 @@ final class FlowTests: XCTestCase {
                 break
             }
         }
-        let demoPin = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "デモ: ")).firstMatch
+        let demoPin = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "デモ: 今日のテストデモ")).firstMatch
         XCTAssertTrue(demoPin.waitForExistence(timeout: 15), "今日のデモのピンがない")
         sleep(4)
         shot(app, "1-map-before-join")
-        XCTAssertTrue(app.buttons["ヒートマップ"].exists, "参加前にもヒートマップを切り替えられる")
-        app.tabBars.buttons["タイムライン"].tap()
-        XCTAssertFalse(app.navigationBars["タイムライン"].waitForExistence(timeout: 2), "参加前はタイムラインを選べない")
+        app.buttons["地図の表示"].tap()
+        XCTAssertTrue(app.buttons["ヒートマップ"].waitForExistence(timeout: 5), "参加前にもヒートマップを切り替えられる")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.6)).tap()
+        sleep(1)
+        XCTAssertFalse(app.buttons["タイムライン"].isEnabled, "参加前はタイムラインを選べない")
         // 地図の下のボタンから、今日のデモの一覧を開いて詳細へ
         let list = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "今日のデモ（")).firstMatch
         list.tap()
@@ -58,7 +60,8 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(joinedPin.waitForExistence(timeout: 20), "参加認証できない")
         shot(app, "3-after-join")
         // 参加を終えて、もう一度参加する
-        joinedPin.tap()
+        // 開始地点では小さな点が現在地に隠れるので、詳細は上の見出しから開く
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "参加中、")).firstMatch.tap()
         XCTAssertTrue(leave.waitForExistence(timeout: 10))
         shot(app, "3-joined")
         app.buttons["参加を終わる"].tap()
@@ -90,7 +93,7 @@ final class FlowTests: XCTestCase {
         sleep(1)
         app.buttons["送信"].tap()
         XCTAssertTrue(field.waitForNonExistence(timeout: 10), "送信後に投稿の画面が閉じない")
-        app.tabBars.buttons["タイムライン"].tap()
+        app.buttons["タイムライン"].tap()
         XCTAssertFalse(app.descendants(matching: .any)["messageField"].exists, "タイムラインには投稿欄を出さない")
         let posted = app.buttons.containing(.staticText, identifier: "Hello\nWorld").firstMatch
         XCTAssertTrue(posted.waitForExistence(timeout: 10), "投稿が表示されない")
@@ -106,7 +109,7 @@ final class FlowTests: XCTestCase {
         waitForExpectations(timeout: 10)
         like.tap()
         // 参加のお知らせは隠せる。メッセージは残る
-        let notice = app.staticTexts["主権者（1）さんがデモに参加しました"].firstMatch
+        let notice = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "さんが参加しました")).firstMatch
         app.buttons["参加のお知らせ"].tap()
         XCTAssertTrue(notice.waitForNonExistence(timeout: 10), "参加のお知らせが消えない")
         XCTAssertTrue(posted.waitForExistence(timeout: 10))
@@ -127,29 +130,27 @@ final class FlowTests: XCTestCase {
         if !app.buttons["削除する"].waitForNonExistence(timeout: 3) { app.buttons["キャンセル"].tap() }
         dismissSheet(app)
 
-        app.tabBars.buttons["マップ"].tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "参加人数：")).firstMatch.waitForExistence(timeout: 10), "参加人数が出ない")
+        app.buttons["マップ"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "参加人数：")).firstMatch.waitForExistence(timeout: 10), "参加人数が出ない")
         sleep(8)
         shot(app, "6-map")
 
         // 起動し直して集計を受け取り、ヒートマップと方位磁針を確かめる
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "参加人数：")).firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "参加人数：")).firstMatch.waitForExistence(timeout: 20))
         sleep(8)
         app.windows.firstMatch.rotate(0.8, withVelocity: 1)
         sleep(3)
         shot(app, "6-map-rotated")
-        let heat = app.buttons["ヒートマップ"]
-        heat.tap()
+        chooseLayer(app, "ヒートマップ")
         sleep(2)
         shot(app, "6-map-noheat")
-        heat.tap()
-        app.buttons["施設名"].tap()
+        chooseLayer(app, "ヒートマップ")
+        chooseLayer(app, "施設名")
         sleep(3)
         shot(app, "6-map-noshops")
-        XCTAssertEqual(app.buttons["施設名"].value as? String, "非表示")
-        app.buttons["施設名"].tap()
+        chooseLayer(app, "施設名")
         // 自分の投稿のピンは、ずらさずに押せる
         let pin = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "情報: Hello")).firstMatch
         XCTAssertTrue(pin.waitForExistence(timeout: 10), "投稿のピンがない")
@@ -157,36 +158,43 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["削除"].waitForExistence(timeout: 5), "デモの近くのピンが押せない")
         dismissSheet(app)
 
-        app.tabBars.buttons["設定"].tap()
+        app.buttons["設定"].tap()
+        app.buttons["プライバシー"].tap()
         XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 5), "設定が開かない")
         // 名前は保存ボタンなしで、タブを切り替えると保存される
         let nameField = app.textFields.firstMatch
         nameField.tap()
         nameField.typeText("Taro\n")
         XCTAssertFalse(app.buttons["保存"].exists)
-        app.tabBars.buttons["参加履歴"].tap()
+        app.buttons["参加履歴"].tap()
         sleep(2)
         app.terminate()
         app.launch()
-        app.tabBars.buttons["設定"].tap()
+        app.buttons["設定"].tap()
+        app.buttons["プライバシー"].tap()
         expectation(for: NSPredicate(format: "value == %@", "Taro"), evaluatedWith: nameField)
         waitForExpectations(timeout: 10)
         shot(app, "8-settings")
-        // 見た目の変更は、地図に戻るとすぐ反映される
-        app.buttons["ライトグレー"].tap()
-        shot(app, "8-styles")
-        app.tabBars.buttons["マップ"].tap()
-        sleep(3)
-        shot(app, "9-map-lightgray")
-        app.tabBars.buttons["設定"].tap()
-        app.buttons["ナイトビジョン"].tap()
-        app.tabBars.buttons["マップ"].tap()
+        // 見た目の変更は、地図にすぐ反映される
+        app.buttons["マップ"].tap()
+        chooseLayer(app, "ナイトビジョン")
         sleep(3)
         shot(app, "9-map-night")
+        chooseLayer(app, "ライト")
 
-        app.tabBars.buttons["参加履歴"].tap()
-        XCTAssertTrue(app.staticTexts["今日のテストデモ"].waitForExistence(timeout: 5))
+        app.buttons["参加履歴"].tap()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "今日のテストデモ")).firstMatch.waitForExistence(timeout: 5))
         shot(app, "7-record")
+    }
+
+    /// 地図の右上の表示の切り替えから、1 つ選ぶ
+    @MainActor
+    private func chooseLayer(_ app: XCUIApplication, _ name: String) {
+        app.buttons["地図の表示"].tap()
+        let item = app.buttons[name]
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "\(name)がない")
+        item.tap()
+        sleep(1)
     }
 
     /// シートの上端を下へ引いて閉じる

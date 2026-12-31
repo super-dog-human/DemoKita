@@ -230,7 +230,7 @@ paths:
     get:
       tags: [demos]
       operationId: getHeatmap
-      summary: 開催日のデモの人数の分布。参加していなくても見られる
+      summary: 開催日のデモの人数の分布と参加人数。参加していなくても見られる
       responses:
         "200":
           description: 直近の集計。開催日でなければ空
@@ -238,8 +238,9 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [cells]
+                required: [cells, total]
                 properties:
+                total: { type: integer, description: 直近の集計の参加人数。集計の前と、開催日でなければ 0 }
                   cells:
                     type: array
                     items: { $ref: "#/components/schemas/Cell" }

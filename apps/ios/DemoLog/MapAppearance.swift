@@ -5,12 +5,11 @@ import SwiftUI
 /// 地図の見た目の設定。端末にだけ保存する
 struct MapAppearance: Equatable {
     enum Preset: String, CaseIterable {
-        case light, dark, lightGray, night
+        case light, dark, night
         var label: String {
             switch self {
             case .light: tr("ライト")
             case .dark: tr("ダーク")
-            case .lightGray: tr("ライトグレー")
             case .night: tr("ナイトビジョン")
             }
         }
@@ -21,12 +20,12 @@ struct MapAppearance: Equatable {
     var shops = true
 
     @MainActor func apply(to map: GMSMapView) {
-        // ライトとダークは、Google Maps の見た目をそのまま使う。
-        // ほかの 2 つは、明るい地図を元にした指定なので、端末がダークでも明るい地図に重ねる
+        // ダークは、Google Maps の見た目をそのまま使う。
+        // ほかは明るい地図を元にした指定なので、明るい地図に重ねる
         map.overrideUserInterfaceStyle = preset == .dark ? .dark : .light
         var json: String? = switch preset {
-        case .light, .dark: nil
-        case .lightGray: MapPresets.lightGray
+        case .light: MapPresets.standard
+        case .dark: nil
         case .night: MapPresets.night
         }
         if !shops {

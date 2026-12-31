@@ -727,6 +727,7 @@ test("審査用のデモは指定した版にだけ出し、見本を入れて�
   await aggregate(s.ctx);
   const heatmap = (await me.request("GET", "/demos/review/heatmap")).body;
   assert.ok(heatmap.cells.some((c: any) => c.count >= 2));
+  assert.equal(heatmap.total, 24);
   assert.equal((await me.request("GET", "/public/demos/review/heatmap")).status, 404);
   assert.deepEqual(await s.ctx.logs.list("logs/review/"), []);
   // 見本の投稿は、集計を重ねても増えない。重なるのは 1 か所の 2 件だけ

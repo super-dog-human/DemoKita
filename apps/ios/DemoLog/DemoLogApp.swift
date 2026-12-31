@@ -4,11 +4,9 @@ import SwiftUI
 @main
 struct DemoLogApp: App {
     init() {
-        // iOS 15 はタブの背景が透けて、地図の上で文字が読みにくくなる
+        // iOS 15 の一覧と入力欄は、地の色を画面ごとに指定できない
         if #unavailable(iOS 16) {
-            let appearance = UITabBarAppearance()
-            appearance.configureWithDefaultBackground()
-            UITabBar.appearance().scrollEdgeAppearance = appearance
+            UITableView.appearance().backgroundColor = .clear
         }
     }
 
@@ -35,6 +33,13 @@ private struct AppContent: View {
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
+        screen
+            .accentColor(Theme.green)
+            // 配色は明るいものだけ。地図の暗い見た目は、地図の設定で選ぶ
+            .preferredColorScheme(.light)
+    }
+
+    @ViewBuilder private var screen: some View {
         if consented {
             RootView()
                 .environment(\.locale, AppLanguage.locale)

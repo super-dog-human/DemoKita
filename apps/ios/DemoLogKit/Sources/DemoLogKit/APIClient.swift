@@ -140,6 +140,13 @@ public actor APIClient {
         return response.cells
     }
 
+    /// 開催日のデモの、今の参加人数。集計の前は 0
+    public func headcount(demoId: String) async throws -> Int {
+        struct Response: Decodable { var total: Int? }
+        let response: Response = try await authorized("GET", "demos/\(demoId)/heatmap")
+        return response.total ?? 0
+    }
+
     public func messages(demoId: String) async throws -> [Message] {
         struct Response: Decodable { var messages: [Message] }
         let response: Response = try await authorized("GET", "demos/\(demoId)/messages")

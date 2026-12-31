@@ -5,55 +5,105 @@ import SwiftUI
 struct RecordTab: View {
     @EnvironmentObject private var model: AppModel
 
+    private struct Month: Identifiable {
+        let id: String
+        var items: [Participation]
+    }
+
+    /// 新しい順の履歴を、月ごとに分ける
+    private var months: [Month] {
+        let format = Date.FormatStyle.dateTime.year().month(.wide).locale(AppLanguage.locale)
+        var result: [Month] = []
+        for item in model.history.sorted(by: { $0.joinedAt > $1.joinedAt }) {
+            let title = item.joinedAt.formatted(format)
+            if result.last?.id == title {
+                result[result.count - 1].items.append(item)
+            } else {
+                result.append(Month(id: title, items: [item]))
+            }
+        }
+        return result
+    }
+
     var body: some View {
-        Stack {
-            List(model.history) { item in
-                HStack(spacing: 12) {
-                    CommendationBadge()
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(item.title)
-                        Text(item.joinedAt, format: .dateTime.year().month().day().hour().minute())
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Text(item.total.map { tr("参加人数：%@人", $0.formatted()) } ?? tr("参加人数：集計中"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+        List {
+            if !model.history.isEmpty {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(model.history.count.formatted()).font(.system(size: 64, weight: .bold)).monospacedDigit()
+                    Text(tr("回の参加")).font(.subheadline.bold())
+                }
+                .foregroundColor(Theme.ink)
+                .padding(.top, 8)
+                .accessibilityElement(children: .combine)
+                .modifier(Row())
+                ForEach(months) { month in
+                    Text(month.id)
+                        .font(.subheadline.bold())
+                        .foregroundColor(Theme.green)
+                        .padding(.top, 8)
+                        .accessibilityAddTraits(.isHeader)
+                        .modifier(Row(separator: false))
+                    ForEach(month.items) { item in
+                        row(item).modifier(Row())
                     }
                 }
-                .accessibilityElement(children: .combine)
             }
-            .overlay {
-                if model.history.isEmpty {
-                    EmptyNotice(title: tr("参加履歴はまだありません"), symbol: "checkmark.circle", text: tr("地図のデモのピンから参加できます"))
-                }
-            }
-            .topSpaceOnOldSystems()
-            // 何の画面かは見れば分かるので、大きな見出しは出さない
-            .navigationBarHidden(true)
-            .refreshable { await model.refresh() }
-            .resetsRefreshOnReturn()
         }
+        .listStyle(.plain)
+        .themedList()
+        .overlay {
+            if model.history.isEmpty {
+                EmptyNotice(title: tr("参加履歴はまだありません"), symbol: "checkmark.seal", text: tr("地図のデモのピンから参加できます"))
+            }
+        }
+        .refreshable { await model.refresh() }
+        .resetsRefreshOnReturn()
     }
-}
 
-/// 参加をたたえる印。月桂樹とメガホン。月桂樹がない iOS 15 では、表彰のリボンにする
-private struct CommendationBadge: View {
-    var body: some View {
-        Group {
-            if #available(iOS 16, *) {
-                HStack(spacing: 0) {
-                    Image(systemName: "laurel.leading")
-                    Image(systemName: "megaphone.fill").font(.footnote)
-                    Image(systemName: "laurel.trailing")
-                }
-                .font(.title)
-                .frame(width: 56)
-            } else {
-                // リボンは細いので、月桂樹と同じ幅を取ると左右が空きすぎる
-                Image(systemName: "rosette").font(.title).frame(width: 28)
+    private func row(_ item: Participation) -> some View {
+        HStack(spacing: 14) {
+            VStack(spacing: 0) {
+                Text(item.joinedAt, format: .dateTime.month(.abbreviated).locale(AppLanguage.locale))
+                    .font(.caption)
+                    .foregroundColor(Theme.muted)
+                Text("\(Calendar.current.component(.day, from: item.joinedAt))")
+                    .font(.system(size: 32, weight: .bold))
+                    .foregroundColor(Theme.ink)
             }
+            .frame(width: 54)
+            Theme.line.frame(width: 1, height: 44)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(item.title).font(.headline).foregroundColor(Theme.ink)
+                HStack(spacing: 8) {
+                    Text(item.joinedAt, format: .dateTime.hour().minute().locale(AppLanguage.locale)).monospacedDigit()
+                    if let total = item.total {
+                        Label(total.formatted(), systemImage: "person.fill")
+                            .accessibilityLabel(tr("参加人数：%@人", total.formatted()))
+                    } else {
+                        Text(tr("集計中"))
+                    }
+                }
+                .font(.caption)
+                .foregroundColor(Theme.muted)
+            }
+            Spacer(minLength: 8)
+            Image(systemName: "checkmark.seal").foregroundColor(Theme.green).accessibilityHidden(true)
         }
-        .foregroundStyle(Color(red: 0.85, green: 0.65, blue: 0.13))
-        .accessibilityHidden(true)
+        .padding(.vertical, 8)
+        .accessibilityElement(children: .combine)
+    }
+
+    private struct Row: ViewModifier {
+        var separator = true
+
+        func body(content: Content) -> some View {
+            content
+                .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
+                .listRowBackground(Theme.background)
+                .listRowSeparator(.hidden, edges: .top)
+                .listRowSeparator(separator ? .visible : .hidden, edges: .bottom)
+                .listRowSeparatorTint(Theme.line)
+                .fullWidthSeparator()
+        }
     }
 }

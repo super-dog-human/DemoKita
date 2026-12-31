@@ -116,3 +116,11 @@
 "表示（見出し）" = "Display";
 "削除を実行する" = "Delete now";
 "マップには1時間、タイムラインには終日表示されます。" = "It is shown on the map for 1 hour and in the timeline all day.";
+"今の参加者数" = "Participants now";
+"回の参加" = "participations";
+"%@さんが参加しました" = "%@ joined";
+"プライバシー" = "Privacy";
+"アプリについて" = "About";
+"地図の表示" = "Map display";
+"現在地" = "Current location";
+"集計中" = "Counting";

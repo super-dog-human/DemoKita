@@ -315,6 +315,15 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// デモの詳細に出す、今の参加人数。分からないときは nil
+    func headcount(of demo: Demo) async -> Int? {
+        guard demo.isEventDay() else { return nil }
+        if let snapshot, snapshotDemoID == demo.id, snapshot.total > 0 { return snapshot.total }
+        // 補足の情報なので、失敗しても知らせない
+        let total = try? await api.headcount(demoId: demo.id)
+        return total.flatMap { $0 > 0 ? $0 : nil }
+    }
+
     func showHeatmap(of ids: Set<String>) async {
         guard ids != heatmapDemoIDs else { return }
         heatmapDemoIDs = ids

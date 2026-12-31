@@ -6,36 +6,28 @@ struct TimelineTab: View {
     @State private var opened: Message?
 
     var body: some View {
-        Stack {
-            content
-                .navigationBarTitleDisplayMode(.inline)
+        VStack(spacing: 0) {
+            header
+            list
         }
+        .background(Theme.background)
     }
 
-    /// iOS 26 からは、ツールバーのボタンにガラスの台が付く。小さな印には大げさなので外す
-    @ViewBuilder private var content: some View {
-        if #available(iOS 26, *) {
-            list.toolbar {
-                title
-                ToolbarItem(placement: .navigationBarTrailing) { joinFilter }
-                    .sharedBackgroundVisibility(.hidden)
-            }
-        } else {
-            list.toolbar {
-                title
-                ToolbarItem(placement: .navigationBarTrailing) { joinFilter }
-            }
-        }
-    }
-
-    private var title: ToolbarItem<Void, some View> {
-        ToolbarItem(placement: .principal) {
+    private var header: some View {
+        HStack(spacing: 8) {
+            Circle().fill(Theme.green.opacity(0.8)).frame(width: 7, height: 7).accessibilityHidden(true)
             Text(model.current?.title ?? "")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.headline)
+                .foregroundColor(Theme.ink)
                 .lineLimit(1)
-                .truncationMode(.tail)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            joinFilter
         }
+        .padding(.leading, 20)
+        .padding(.trailing, 8)
+        .padding(.vertical, 6)
+        .overlay(alignment: .bottom) { Rule().padding(.horizontal, 20) }
     }
 
     /// 参加のお知らせの表示を切り替える。メッセージは常に出す
@@ -45,9 +37,8 @@ struct TimelineTab: View {
             Task { await model.filterTimeline(shown ? .messages : nil) }
         } label: {
             Image(systemName: shown ? "person.fill" : "person")
-                .font(.footnote)
-                .foregroundStyle(shown ? Color.accentColor : .gray)
-                .frame(minWidth: 44, minHeight: 44)
+                .foregroundColor(shown ? Theme.green : Theme.muted)
+                .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(tr("参加のお知らせ"))
@@ -56,28 +47,36 @@ struct TimelineTab: View {
 
     private var list: some View {
         List {
-            if model.timeline.isEmpty {
-                if model.timelineFetched == nil {
-                    ProgressView().frame(maxWidth: .infinity)
-                } else {
-                    Text(tr("まだありません")).foregroundStyle(.secondary)
+            Group {
+                if model.timeline.isEmpty {
+                    if model.timelineFetched == nil {
+                        ProgressView().frame(maxWidth: .infinity)
+                    } else {
+                        Text(tr("まだありません")).foregroundColor(Theme.muted)
+                    }
+                }
+                ForEach(model.timeline) { entry in
+                    switch entry.content {
+                    case .message(let message): MessageRow(message: message) { opened = message }
+                    case .join(let name): joinRow(name, at: entry.time)
+                    }
+                }
+                if let next = model.timelineNext {
+                    // 末尾が見えたら続きを読む。読むたびに作り直して、続けて見えている場合も次を読む
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                        .id(next)
+                        .task { await model.loadOlderTimeline() }
                 }
             }
-            ForEach(model.timeline) { entry in
-                switch entry.content {
-                case .message(let message): MessageRow(message: message) { opened = message }
-                case .join(let name): joinRow(name, at: entry.time)
-                }
-            }
-            if let next = model.timelineNext {
-                // 末尾が見えたら続きを読む。読むたびに作り直して、続けて見えている場合も次を読む
-                ProgressView()
-                    .frame(maxWidth: .infinity)
-                    .id(next)
-                    .task { await model.loadOlderTimeline() }
-            }
+            .listRowInsets(EdgeInsets(top: 12, leading: 20, bottom: 12, trailing: 20))
+            .listRowBackground(Theme.background)
+            .listRowSeparator(.hidden, edges: .top)
+            .listRowSeparatorTint(Theme.line)
+            .fullWidthSeparator()
         }
         .listStyle(.plain)
+        .themedList()
         .refreshable { await model.updateTimeline(reset: true) }
         .resetsRefreshOnReturn()
         .task { await model.updateTimeline() }
@@ -87,13 +86,13 @@ struct TimelineTab: View {
     }
 
     private func joinRow(_ name: String, at time: Date) -> some View {
-        HStack(alignment: .top) {
-            Image(systemName: "person.fill").foregroundStyle(.secondary).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(tr("%@さんがデモに参加しました", name)).foregroundStyle(.secondary)
-                Text(time, style: .time).font(.caption).foregroundStyle(.secondary)
-            }
+        HStack(spacing: 14) {
+            Image(systemName: "person").foregroundColor(Theme.muted).frame(width: 34).accessibilityHidden(true)
+            Text(tr("%@さんが参加しました", name)).foregroundColor(Theme.muted)
+            Spacer(minLength: 8)
+            Text(time, style: .time).font(.caption).monospacedDigit().foregroundColor(Theme.muted)
         }
+        .frame(minHeight: 40)
         .accessibilityElement(children: .combine)
     }
 }
@@ -105,28 +104,32 @@ struct MessageRow: View {
 
     var body: some View {
         // 開く場所といいねを別々のボタンにする
-        HStack {
+        ZStack(alignment: .bottomTrailing) {
             Button(action: open) {
-                HStack(alignment: .top) {
-                    Image(systemName: "circle.fill")
-                        .font(.caption)
-                        .foregroundStyle(message.category.color)
+                HStack(alignment: .top, spacing: 14) {
+                    Image(systemName: message.category.symbol)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(.white)
+                        .frame(width: 34, height: 34)
+                        .background(Circle().fill(message.category.color))
                         .accessibilityLabel(message.category.label)
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 8) {
                         // 改行の多い投稿で一覧が埋まらないように、全文は詳細で読む
-                        Text(message.text).foregroundStyle(.primary).lineLimit(5)
-                        // 名前が長くても時刻が離れないよう、ひと続きの文にして折り返す
-                        (Text("\(message.author)　") + Text(message.postedAt, style: .time))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        Text(message.text).foregroundColor(Theme.ink).lineLimit(5)
+                        Text(message.author).font(.caption.bold()).foregroundColor(Theme.muted)
+                            // いいねと重ならないようにする
+                            .padding(.trailing, 56)
                     }
+                    Spacer(minLength: 8)
+                    Text(message.postedAt, style: .time).font(.caption).monospacedDigit().foregroundColor(Theme.muted)
                 }
                 // 余白を押しても開くように、行の幅いっぱいを当たり判定にする
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             LikeButton(message: message)
+                .padding(.bottom, -12)
+                .padding(.trailing, -8)
         }
     }
 }

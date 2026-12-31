@@ -16,8 +16,10 @@ struct DemoList: View {
             List(demos) { demo in
                 Button { choose(demo) } label: { row(demo) }
                     .buttonStyle(.plain)
+                    .listRowBackground(Theme.background)
             }
             .listStyle(.plain)
+            .themedList()
             .overlay {
                 if demos.isEmpty { Text(tr("今日のデモはありません")).foregroundStyle(.secondary) }
             }

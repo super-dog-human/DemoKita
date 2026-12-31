@@ -2,7 +2,8 @@ import DemoLogKit
 import SwiftUI
 
 extension MessageCategory {
-    var color: Color { self == .urgent ? .red : .blue }
+    var color: Color { self == .urgent ? Theme.red : Theme.green }
+    var symbol: String { self == .urgent ? "exclamationmark.triangle" : "ellipsis.bubble" }
 }
 
 struct MessageDetail: View {

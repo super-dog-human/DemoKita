@@ -4,6 +4,8 @@ import SwiftUI
 
 struct MapTab: View {
     @EnvironmentObject private var model: AppModel
+    /// 地図のタブを表示している
+    let active: Bool
     @State private var openedDemo: Demo?
     /// 選んだデモへ地図を動かす指示
     @State private var focus: MapFocus?
@@ -26,67 +28,20 @@ struct MapTab: View {
         zoomedIn ? model.messages.filter { $0.postedAt > Date.now.addingTimeInterval(-3600) } : []
     }
 
+    private var headcount: Int? {
+        guard model.atVenue, let total = model.snapshot?.total, total > 0 else { return nil }
+        return total
+    }
+
     var body: some View {
-        Group {
-            if GoogleMap.available {
-                GoogleMap(
-                    cells: model.mapCells, showHeatmap: showHeatmap, messages: pins, demos: model.today,
-                    joinedIDs: model.activeIDs, here: model.here, focus: focus, appearance: settings.appearance,
-                    onRegion: showMessages, onDemo: { show($0) }, onMessages: open
-                )
-                .ignoresSafeArea()
-            } else {
-                EmptyNotice(title: tr("地図を表示できません"), symbol: "map", text: tr("Google Maps の API キーが設定されていません。"))
-            }
-        }
-        .onValueChange(of: model.demos) { _ in
-            if let region { showMessages(in: region) }
-        }
-        .safeAreaInset(edge: .top) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    toggleButton(tr("ヒートマップ"), isOn: $showHeatmap, symbol: showHeatmap ? "person.fill" : "person", color: .blue)
-                    toggleButton(tr("施設名"), isOn: settings.$shops, symbol: settings.shops ? "building.2.fill" : "building.2", color: .blue)
-                    Spacer()
-                    // 投稿できるのは参加中だけ
-                    if let current = model.current, current.isReview || model.locationProblem == nil {
-                        Button { composing = true } label: { roundIcon("pencil", color: .primary) }
-                            .accessibilityLabel(tr("投稿"))
-                    }
-                }
-                if let problem = model.locationProblem {
-                    HStack(spacing: 12) {
-                        Label(problem.title, systemImage: "location.slash.fill")
-                        OpenSettingsButton()
-                    }
-                    .font(.subheadline)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 44)
-                    .background(.regularMaterial, in: Capsule())
-                } else if model.atVenue, let total = model.snapshot?.total, total > 0 {
-                    // 最初の集計の前と、数える人がいない間（登録し直した端末だけのときなど）は出さない
-                    Text(tr("参加人数：%@人", total.formatted()))
-                        .font(.headline)
-                        .padding(8)
-                        .background(.thinMaterial, in: Capsule())
-                }
-            }
-            .padding(.leading, 12)
-            // 右上の方位磁針のボタンに重ねない
-            .padding(.trailing, 72)
-        }
-        .safeAreaInset(edge: .bottom) {
-            // 左下の Google のロゴと、右下の現在地のボタンの間に置く
-            Button { listing = true } label: {
-                Text(tr("今日のデモ（%@件）", model.today.count.formatted()))
-                    .font(.subheadline.bold())
-                    .foregroundStyle(Color.primary)
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 44)
-                    .background(.regularMaterial, in: Capsule())
-            }
-            .accessibilityInputLabels([tr("今日のデモ")])
-            .padding(.bottom, 8)
+        VStack(spacing: 0) {
+            if let current = model.current { header(current) }
+            map
+                .overlay(alignment: .topTrailing) { layers.padding(12) }
+                .overlay(alignment: .top) { problemBanner }
+                .overlay(alignment: .bottomTrailing) { corner }
+            // 参加中は、今日のデモの一覧の代わりに、地図を広く見せる
+            if model.current == nil { listBar }
         }
         .sheet(isPresented: $listing, onDismiss: {
             if let picked { show(picked) }
@@ -106,10 +61,131 @@ struct MapTab: View {
         .sheet(isPresented: $composing) { ComposeView().sheetContent() }
         .sheet(item: $openedDemo) { DemoDetail(demo: $0).sheetContent() }
         .sheet(item: $openedMessage) { MessageDetail(message: $0).sheetContent() }
-        .task {
+        .task(id: active) {
+            guard active else { return }
             // 位置の送信は 5 分ごとの更新に任せる。地図の最初の表示には、今の位置を使う
             await model.updateLocation()
             await model.loadMessages(unlessRecent: true)
+        }
+    }
+
+    @ViewBuilder private var map: some View {
+        if GoogleMap.available {
+            GoogleMap(
+                cells: model.mapCells, showHeatmap: showHeatmap, messages: pins, demos: model.today,
+                joinedIDs: model.activeIDs, here: model.here, focus: focus, appearance: settings.appearance,
+                onRegion: showMessages, onDemo: { show($0) }, onMessages: open
+            )
+        } else {
+            EmptyNotice(title: tr("地図を表示できません"), symbol: "map", text: tr("Google Maps の API キーが設定されていません。"))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    /// 参加中のデモと、今の参加人数。押すとデモの詳細を開く
+    private func header(_ demo: Demo) -> some View {
+        Button { show(demo) } label: {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Circle().fill(Theme.green.opacity(0.8)).frame(width: 7, height: 7)
+                        Text(tr("参加中")).font(.caption.bold()).foregroundColor(Theme.green)
+                    }
+                    Text(demo.title).font(.headline).foregroundColor(Theme.ink).lineLimit(1)
+                }
+                Spacer()
+                // 最初の集計の前と、数える人がいない間（登録し直した端末だけのときなど）は出さない
+                if let headcount {
+                    Image(systemName: "person").foregroundColor(Theme.ink)
+                    Text(headcount.formatted())
+                        .font(.system(.title, design: .default).weight(.bold))
+                        .monospacedDigit()
+                        .foregroundColor(Theme.ink)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .bottom) { Rule() }
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel([tr("参加中"), demo.title, headcount.map { tr("参加人数：%@人", $0.formatted()) }]
+            .compactMap { $0 }.joined(separator: "、"))
+    }
+
+    /// 地図に重ねる表示の切り替え
+    private var layers: some View {
+        Menu {
+            Picker(tr("地図"), selection: settings.$preset) {
+                ForEach(MapAppearance.Preset.allCases, id: \.self) { Text($0.label) }
+            }
+            Toggle(tr("ヒートマップ"), isOn: $showHeatmap)
+            Toggle(tr("施設名"), isOn: settings.$shops)
+        } label: {
+            RoundIcon(symbol: "square.3.stack.3d")
+        }
+        .accessibilityLabel(tr("地図の表示"))
+    }
+
+    @ViewBuilder private var problemBanner: some View {
+        if let problem = model.locationProblem {
+            HStack(spacing: 12) {
+                Label(problem.title, systemImage: "location.slash.fill")
+                OpenSettingsButton()
+            }
+            .font(.subheadline)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(Capsule().fill(Theme.background))
+            .overlay(Capsule().stroke(Theme.line))
+            .padding(.top, 72)
+            .padding(.horizontal, 12)
+        }
+    }
+
+    /// 右下の、現在地に戻るボタンと投稿のボタン
+    private var corner: some View {
+        VStack(alignment: .trailing, spacing: 16) {
+            Button {
+                Task {
+                    await model.updateLocation()
+                    if let here = model.here { focus = MapFocus(point: here) }
+                }
+            } label: { RoundIcon(symbol: "scope") }
+            .accessibilityLabel(tr("現在地"))
+            // 投稿できるのは参加中だけ
+            if let current = model.current, current.isReview || model.locationProblem == nil {
+                Button { composing = true } label: {
+                    Label(tr("投稿"), systemImage: "plus.bubble")
+                        .font(.headline)
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 22)
+                        .frame(minHeight: 54)
+                        .background(Capsule().fill(Theme.green).shadow(color: .black.opacity(0.2), radius: 4, y: 2))
+                }
+            }
+        }
+        .padding(14)
+    }
+
+    private var listBar: some View {
+        VStack(spacing: 0) {
+            Rule()
+            Button { listing = true } label: {
+                HStack {
+                    Text(tr("今日のデモ（%@件）", model.today.count.formatted())).font(.subheadline.bold())
+                    Spacer()
+                    Image(systemName: "chevron.up").font(.footnote.bold())
+                }
+                .foregroundColor(Theme.ink)
+                .padding(.horizontal, 20)
+                .frame(minHeight: 52)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityInputLabels([tr("今日のデモ")])
         }
     }
 
@@ -117,23 +193,6 @@ struct MapTab: View {
     private func show(_ demo: Demo) {
         focus = MapFocus(point: demo.startPoint)
         openedDemo = demo
-    }
-
-    /// 地図の左上の、表示を切り替える丸いボタン
-    private func toggleButton(_ label: String, isOn: Binding<Bool>, symbol: String, color: Color) -> some View {
-        Button { isOn.wrappedValue.toggle() } label: {
-            roundIcon(symbol, color: isOn.wrappedValue ? color : .gray)
-        }
-        .accessibilityLabel(label)
-        .accessibilityValue(isOn.wrappedValue ? tr("表示") : tr("非表示"))
-    }
-
-    private func roundIcon(_ symbol: String, color: Color) -> some View {
-        Image(systemName: symbol)
-            .font(.title3)
-            .foregroundStyle(color)
-            .frame(width: 44, height: 44)
-            .background(.regularMaterial, in: Circle())
     }
 
     /// 押した場所のメッセージを開く。重なっていれば選んでもらう
