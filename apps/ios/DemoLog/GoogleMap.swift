@@ -175,7 +175,7 @@ struct GoogleMap: UIViewRepresentable {
 
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 
-        /// 押している間は、ピンを少し薄くして下に沈ませる
+        /// 押している間は、ピンをわずかに大きくする
         @objc func press(_ gesture: UILongPressGestureRecognizer) {
             guard let map = gesture.view as? GMSMapView else { return }
             let point = gesture.location(in: map)
@@ -184,7 +184,7 @@ struct GoogleMap: UIViewRepresentable {
                 release(after: 0)
                 guard let marker = marker(at: point, on: map) else { return }
                 pressStart = point
-                restore = sink(marker, on: map)
+                restore = enlarge(marker, on: map)
             case .changed:
                 // 指を動かしたら、地図を動かす操作なので戻す
                 if hypot(point.x - pressStart.x, point.y - pressStart.y) > 10 { release(after: 0) }
@@ -194,30 +194,33 @@ struct GoogleMap: UIViewRepresentable {
             }
         }
 
-        /// ピンを沈ませて、元に戻す処理を返す
-        private func sink(_ marker: GMSMarker, on map: GMSMapView) -> () -> Void {
-            // デモは、名前を動かさず、丸だけを沈ませた絵に差し替える
+        /// ピンを大きくして、元に戻す処理を返す
+        private func enlarge(_ marker: GMSMarker, on map: GMSMapView) -> () -> Void {
+            // デモは、名前を変えず、丸だけを大きくした絵に差し替える
             if let demo = parent.demos.first(where: { $0.id == marker.userData as? String }) {
                 let icon = marker.icon
                 let title = map.camera.zoom >= 14 ? demo.title : nil
                 marker.icon = PinImage.demo(title: title, joined: parent.joinedIDs.contains(demo.id), pressed: true)
                 return { marker.icon = icon }
             }
-            // 重なったメッセージは、押すとまとめて開くので、まとめて沈ませる
+            // 重なったメッセージは、押すとまとめて開くので、まとめて大きくする
             guard let top = parent.messages.first(where: { $0.id == marker.userData as? String }) else { return {} }
             let center = bubble(top, on: map)
             let restores = messageMarkers.compactMap { other -> (() -> Void)? in
                 guard let message = parent.messages.first(where: { $0.id == other.userData as? String }),
-                      let height = other.icon?.size.height else { return nil }
+                      let icon = other.icon else { return nil }
                 let p = bubble(message, on: map)
-                let distance = hypot(p.x - center.x, p.y - center.y)
-                guard distance < 22 else { return nil }
+                guard hypot(p.x - center.x, p.y - center.y) < 22 else { return nil }
                 let anchor = other.groundAnchor
-                // ほぼ同じ位置のピンは、薄くすると透けて重なって見えるので、手前の 1 つだけを残す
-                other.opacity = other === marker ? 0.6 : distance < 6 ? 0 : 0.6
-                other.groundAnchor.y -= 3 / height
+                let large = PinImage.message(message.category, pressed: true)
+                // しっぽの先と、ずらした量は変えずに大きくする
+                other.icon = large
+                other.groundAnchor = CGPoint(
+                    x: PinImage.messageAnchor.x + (anchor.x - PinImage.messageAnchor.x) * icon.size.width / large.size.width,
+                    y: PinImage.messageAnchor.y + (anchor.y - PinImage.messageAnchor.y) * icon.size.height / large.size.height
+                )
                 return {
-                    other.opacity = 1
+                    other.icon = icon
                     other.groundAnchor = anchor
                 }
             }
@@ -308,25 +311,23 @@ enum PinImage {
 
     /// デモは緑の丸で、名前があれば下に添える。参加中のデモは、小さな点にする（詳細は画面の上の見出しからも開ける）
     static func demo(title: String?, joined: Bool, pressed: Bool = false) -> UIImage {
-        // 押している間は、丸だけを少し下げて薄くする。絵の大きさと名前の位置は変えない
-        let sink: CGFloat = pressed ? 2.5 : 0
-        func fade(_ context: UIGraphicsImageRendererContext) {
-            guard pressed else { return }
-            context.cgContext.setAlpha(0.6)
-            context.cgContext.beginTransparencyLayer(auxiliaryInfo: nil)
-        }
-        func unfade(_ context: UIGraphicsImageRendererContext) {
-            guard pressed else { return }
-            context.cgContext.endTransparencyLayer()
-            context.cgContext.setAlpha(1)
+        // 押している間は、丸だけを大きくする。絵の大きさと名前の位置は変えない
+        let scale: CGFloat = pressed ? 1.08 : 1
+        func circle(_ context: UIGraphicsImageRendererContext, x: CGFloat, draw: () -> Void) {
+            context.cgContext.saveGState()
+            context.cgContext.translateBy(x: x, y: demoCenter)
+            context.cgContext.scaleBy(x: scale, y: scale)
+            context.cgContext.translateBy(x: -x, y: -demoCenter)
+            draw()
+            context.cgContext.restoreGState()
         }
         if joined {
             // 小さな点でも押しやすいように、周りに余白を付ける
             let size = CGSize(width: 44, height: demoCenter * 2)
             return UIGraphicsImageRenderer(size: size).image { context in
-                fade(context)
-                disc(in: CGRect(x: 13, y: demoCenter - 9 + sink, width: 18, height: 18), color: Theme.uiGreen, ring: 3)
-                unfade(context)
+                circle(context, x: size.width / 2) {
+                    disc(in: CGRect(x: 13, y: demoCenter - 9, width: 18, height: 18), color: Theme.uiGreen, ring: 3)
+                }
             }
         }
         let paragraph = NSMutableParagraphStyle()
@@ -338,11 +339,11 @@ enum PinImage {
         let height = title == nil ? demoCenter * 2 : demoCenter * 2 + labelHeight
         let size = CGSize(width: max(demoCenter * 2, textWidth + 16), height: height)
         return UIGraphicsImageRenderer(size: size).image { context in
-            let circle = CGRect(x: size.width / 2 - 23, y: demoCenter - 23 + sink, width: 46, height: 46)
-            fade(context)
-            disc(in: circle, color: Theme.uiGreen, ring: 2.5)
-            draw("megaphone", size: 18, weight: .regular, at: circle)
-            unfade(context)
+            let area = CGRect(x: size.width / 2 - 23, y: demoCenter - 23, width: 46, height: 46)
+            circle(context, x: size.width / 2) {
+                disc(in: area, color: Theme.uiGreen, ring: 2.5)
+                draw("megaphone", size: 18, weight: .regular, at: area)
+            }
             guard let title else { return }
             let label = CGRect(x: (size.width - textWidth - 16) / 2, y: demoCenter * 2, width: textWidth + 16, height: labelHeight)
             Theme.uiBackground.setFill()
@@ -358,9 +359,12 @@ enum PinImage {
     static let messageCenter = CGPoint(x: 0, y: -24)
 
     /// メッセージは丸に短いしっぽを付けて、白で縁取る。区分は色と絵の両方で分ける
-    static func message(_ category: MessageCategory) -> UIImage {
+    static func message(_ category: MessageCategory, pressed: Bool = false) -> UIImage {
         let color = category == .urgent ? Theme.uiRed : Theme.uiGreen
-        return UIGraphicsImageRenderer(size: messageSize).image { _ in
+        let scale: CGFloat = pressed ? 1.1 : 1
+        let size = CGSize(width: messageSize.width * scale, height: messageSize.height * scale)
+        return UIGraphicsImageRenderer(size: size).image { context in
+            context.cgContext.scaleBy(x: scale, y: scale)
             let circle = CGRect(x: 3, y: 3, width: 30, height: 30)
             let tail = UIBezierPath()
             tail.move(to: CGPoint(x: 11, y: 29))
