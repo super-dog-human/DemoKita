@@ -14,10 +14,8 @@ info:
       結果を `X-Integrity-Proof` ヘッダーに入れる。本文には `challenge` を含める。
     - 全リクエストに `X-Platform` と `X-App-Version` を付ける。古い版には 426 を返す。
 servers:
-  - url: https://api.demolog.jp/v1
-    description: prod
-  - url: https://api.dev.demolog.jp/v1
-    description: dev
+  - url: https://api.demokita.jp/v1
+    description: production（未公開）。staging は Google Cloud が割り当てる URL を使う
 
 tags:
   - name: auth
@@ -132,7 +130,7 @@ paths:
     get:
       tags: [demos]
       operationId: listDemos
-      summary: デモの一覧
+      summary: 開始日（日本時間）が from〜to のデモの一覧。範囲は 92 日以内
       parameters:
         - $ref: "#/components/parameters/Platform"
         - $ref: "#/components/parameters/AppVersion"
@@ -204,7 +202,7 @@ paths:
     post:
       tags: [demos]
       operationId: ping
-      summary: 5 分ごとに位置を送り、ヒートマップと参加者一覧を受け取る
+      summary: 5 分ごとに位置を送り、ヒートマップと参加人数を受け取る
       requestBody:
         required: true
         content:
@@ -555,6 +553,8 @@ paths:
                 type: object
                 required: [frames]
                 properties:
+                  total: { type: integer, description: 参加人数 }
+                  live: { type: boolean, description: 開催中の分だけに付く }
                   frames:
                     type: array
                     items:
@@ -688,6 +688,7 @@ components:
         sourceUrl: { type: string, format: uri }
         organizer: { type: string, description: 主催者の名前 }
         venue: { type: string, description: 開催地の名前 }
+        total: { type: integer, description: 確定した参加人数。開催日が終わって確定するまでは省略 }
     Participation:
       type: object
       required: [demoId, title, joinedAt]
@@ -702,11 +703,11 @@ components:
       type: object
       required: [generatedAt, total, cells]
       properties:
-        generatedAt: { type: string, format: date-time }
+        generatedAt: { type: string, format: date-time, description: 分布か人数が最後に変わった集計の時刻 }
         total: { type: integer, description: このデモの現在までの参加人数。登録し直した当日の端末は除く。5 分ごとに更新 }
         cells:
           type: array
-          description: 約 50m 四方のマス。1 人のマスも含む
+          description: 約 50m 四方のマス。1 人だけのマスは含まず、近くの 1 人どうしは 200m のマスにまとめる
           items: { $ref: "#/components/schemas/Cell" }
     Message:
       type: object
@@ -719,6 +720,8 @@ components:
         postedAt: { type: string, format: date-time, description: 5 分刻み }
         position: { $ref: "#/components/schemas/Point" }
         mine: { type: boolean }
+        likes: { type: integer, description: 一覧で返すいいねの件数 }
+        liked: { type: boolean, description: 自分が押しているか }
     Error:
       type: object
       required: [code, message]
@@ -735,6 +738,7 @@ components:
             - low_accuracy
             - stale_location
             - simulated_location
+            - rejected_text
             - not_found
             - upgrade_required
             - rate_limited

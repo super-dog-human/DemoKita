@@ -46,7 +46,7 @@ GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run moderate -- release <account
 GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run import-demos -- demos.json
 ```
 
-形式は [`demos.example.json`](demos.example.json) を参照。参加できる範囲 `radiusMeters` は 100〜1000（省略すると 500）。 `id` には、democalendar.jp がそのデモに振っている番号を使う（一覧の行の `data-id="demo-12345"` なら `12345`）。Web の URL の `demo=` にもこの番号が出る。掲載のないデモ（試験用など）は、数字と重ならない名前を付ける。
+形式は [`demos.example.json`](demos.example.json) を参照。開催期間は最長 7 日。登録や修正は、反映まで最大 5 分かかる。参加できる範囲 `radiusMeters` は 100〜1000（省略すると 500）。 `id` には、democalendar.jp がそのデモに振っている番号を使う（一覧の行の `data-id="demo-12345"` なら `12345`）。Web の URL の `demo=` にもこの番号が出る。掲載のないデモ（試験用など）は、数字と重ならない名前を付ける。
 
 ## Web 版
 
@@ -57,7 +57,7 @@ GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run import-demos -- demos.json
 DEMOS=demos.json npm run dev   # http://127.0.0.1:8787/
 ```
 
-地図は国土地理院の淡色地図（地理院タイル）を Leaflet で表示する。API キーは要らない。テストは `apps/web` で `npm test`。
+地図は国土地理院の最適化ベクトルタイル（試験公開）を、Leaflet と MapLibre GL JS で表示する。API キーは要らない。テストは `apps/web` で `npm test`。
 
 ## App Store の審査用のデモ
 

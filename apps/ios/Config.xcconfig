@@ -2,7 +2,7 @@
 APP_BUNDLE_ID = jp.demolog.app
 
 API_BASE_URL[config=Debug] = http:/$()/127.0.0.1:8787/v1
-API_BASE_URL[config=Release] = https:/$()/api.demolog.jp/v1
+API_BASE_URL[config=Release] = https:/$()/api.demokita.jp/v1
 
 // Debug は開発用の署名方式。有料の Apple Developer Program があれば appattest にできる
 ATTESTATION = dev

@@ -10,6 +10,8 @@
 | --- | --- |
 | `apps/ios/` | iOS アプリ（SwiftUI）。Android 版は `apps/android/` に追加する |
 | `apps/web/` | 見るだけの Web 版（地図とヒートマップの再生）。API と一緒に配信する |
+| `apps/site/` | 紹介ページ（demokita.jp で配信する予定） |
+| `apps/contact/` | 紹介ページのお問い合わせの受け取り（Google Apps Script） |
 | `api/openapi.yaml` | API 定義。全クライアントとサーバーの正 |
 | `docs/data-model.md` | サーバー側のデータ構造 |
 | `services/api/` | Cloud Run functions のコード。全クライアントで共有する |
@@ -61,7 +63,8 @@ terraform apply
 
 - 認証ログのバケットは保持期間を設定していて、その間は上書きも削除もできない。`log_retention_locked` を true にすると、設定を短くも外しもできなくなる（元に戻せない）。
 - 送信元 IP を残さないため、Cloud Run のリクエストログは保存しない。
-- 独自ドメイン（`api.demolog.jp`）の割り当ては、まだ定義していない。
+- 独自ドメイン（`api.demokita.jp`）の割り当ては、まだ定義していない。
+- 初回の適用の後、[古いコンテナイメージの自動削除](services/api/README.md#古いコンテナイメージの自動削除)を設定する。
 
 ## ライセンス
 
