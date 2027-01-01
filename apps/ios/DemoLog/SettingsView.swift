@@ -53,7 +53,7 @@ struct SettingsView: View {
                 }
                 Section(tr("その他")) {
                     // 地図や言語の値は、システムが灰色にする。この 2 つは自動では変わらないので、同じ合図で色を変える
-                    Link(destination: URL(string: "https://demokita.jp")!) {
+                    Link(destination: URL(string: "https://demokita.jp/contact.html")!) {
                         Text(tr("お問い合わせ")).foregroundColor(dimmed ? Color(UIColor.tertiaryLabel) : .accentColor)
                     }
                     // 戻した直後は、戻せたことが分かるように残し、画面を開き直すと消える
