@@ -184,6 +184,10 @@ struct GoogleMap: UIViewRepresentable {
         /// 指が触れている間の見た目を、元に戻す処理。触れているピンがなければ nil
         private var restore: (() -> Void)?
         private var pressStart = CGPoint.zero
+        /// 指を離したら、ピンを押したことにする
+        private var tappable = false
+        /// 指の操作で、地図が動いている（惰性で流れている間も含む）
+        private var moving = false
 
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 
@@ -195,12 +199,21 @@ struct GoogleMap: UIViewRepresentable {
             switch gesture.state {
             case .began:
                 release(after: 0)
-                guard let marker = marker(at: point, on: map) else { return }
                 pressStart = point
+                // 流れている地図を指で止めたときは、押したことにしない
+                tappable = !moving
+                guard let marker = marker(at: point, on: map) else { return }
                 restore = dim(marker, on: map)
             case .changed:
                 // 指を動かしたら、地図を動かす操作なので戻す
-                if hypot(point.x - pressStart.x, point.y - pressStart.y) > 10 { release(after: 0) }
+                if hypot(point.x - pressStart.x, point.y - pressStart.y) > 10 {
+                    tappable = false
+                    release(after: 0)
+                }
+            case .ended:
+                // 地図のタップの通知はダブルタップを待つぶん遅れるので、自分で調べてすぐ開く
+                release(after: 0.15)
+                if tappable { tap(pressStart, on: map) }
             default:
                 // すぐに指を離しても、変化が見えるようにする
                 release(after: 0.15)
@@ -257,7 +270,15 @@ struct GoogleMap: UIViewRepresentable {
                 .min { $0.1 < $1.1 }?.0
         }
 
+        func mapView(_ mapView: GMSMapView, willMove gesture: Bool) {
+            guard gesture else { return }
+            moving = true
+            // 指 2 本で拡大や回転を始めたときも、押したことにしない
+            tappable = false
+        }
+
         func mapView(_ mapView: GMSMapView, idleAt position: GMSCameraPosition) {
+            moving = false
             styleDemos(on: mapView)
             let bounds = GMSCoordinateBounds(region: mapView.projection.visibleRegion())
             parent.onRegion(MapRegion(
@@ -286,15 +307,6 @@ struct GoogleMap: UIViewRepresentable {
                     return hypot(p.x - center.x, p.y - center.y) < 22
                 })
             }
-        }
-
-        func mapView(_ mapView: GMSMapView, didTapMyLocation location: CLLocationCoordinate2D) {
-            // 開始地点に立っていると、現在地の点がデモのピンに重なって、先に反応する
-            tap(mapView.projection.point(for: location), on: mapView)
-        }
-
-        func mapView(_ mapView: GMSMapView, didTapAt coordinate: CLLocationCoordinate2D) {
-            tap(mapView.projection.point(for: coordinate), on: mapView)
         }
     }
 }
