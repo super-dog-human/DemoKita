@@ -111,6 +111,10 @@ struct MessageRow: View {
     let message: Message
     let open: () -> Void
 
+    private var time: some View {
+        Text(message.postedAt, style: .time).font(.footnote).monospacedDigit()
+    }
+
     var body: some View {
         // 開く場所といいねを別々のボタンにする
         ZStack(alignment: .bottomTrailing) {
@@ -125,14 +129,13 @@ struct MessageRow: View {
                     VStack(alignment: .leading, spacing: 8) {
                         // 改行の多い投稿で一覧が埋まらないように、全文は詳細で読む
                         Text(message.text).font(.subheadline).foregroundColor(Theme.timelineInk).lineLimit(5)
-                        // 時刻は名前の隣に置いて、本文を右端まで使う
+                        // 時刻は名前と同じ行の右端に置く
                         HStack(spacing: 8) {
                             Text(message.author).font(.footnote.bold()).lineLimit(1)
-                            Text(message.postedAt, style: .time).font(.footnote).monospacedDigit()
+                            Spacer(minLength: 52)
+                            time
                         }
                         .foregroundColor(Theme.timelineMuted)
-                        // いいねと重ならないようにする
-                        .padding(.trailing, 56)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -140,9 +143,12 @@ struct MessageRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            LikeButton(message: message)
-                .padding(.bottom, -12)
-                .padding(.trailing, -8)
+            // いいねは時刻のすぐ左に置く。見えない時刻を並べて、時刻の幅だけ空ける
+            HStack(spacing: 0) {
+                LikeButton(message: message)
+                time.hidden().accessibilityHidden(true)
+            }
+            .padding(.bottom, -13)
         }
     }
 }

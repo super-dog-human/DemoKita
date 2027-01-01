@@ -321,6 +321,7 @@ enum PinImage {
         // 暗い地図では明るい緑にして、上の絵を濃くする。参加中はその反対
         let green = dark ? Theme.uiBrightGreen : Theme.uiGreen
         let onGreen = dark ? Theme.uiOnBrightGreen : .white
+        let ring = dark ? Theme.uiDarkRing : .white
         // 押している間は、丸だけを半透明にする。名前は変えない
         func circle(_ context: UIGraphicsImageRendererContext, draw: () -> Void) {
             context.cgContext.saveGState()
@@ -341,10 +342,10 @@ enum PinImage {
                     disc(in: area.insetBy(dx: 1.5, dy: 1.5), color: onGreen, ring: 4, ringColor: green)
                     draw("megaphone", size: 18, weight: .regular, at: area, color: green)
                     let badge = CGRect(x: area.midX + 7, y: area.midY - 25, width: 18, height: 18)
-                    disc(in: badge, color: green, ring: 2)
+                    disc(in: badge, color: green, ring: 2, ringColor: ring)
                     draw("checkmark", size: 9, weight: .bold, at: badge, color: onGreen)
                 } else {
-                    disc(in: area, color: green, ring: 2.5)
+                    disc(in: area, color: green, ring: 2.5, ringColor: ring)
                     draw("megaphone", size: 18, weight: .regular, at: area, color: onGreen)
                 }
             }
@@ -373,10 +374,11 @@ enum PinImage {
             tail.addLine(to: CGPoint(x: 18, y: 40))
             tail.addLine(to: CGPoint(x: 25, y: 29))
             tail.close()
-            UIColor.white.setStroke()
+            let ring = dark ? Theme.uiDarkRing : .white
+            ring.setStroke()
             tail.lineWidth = 4
             tail.stroke()
-            UIColor.white.setFill()
+            ring.setFill()
             UIBezierPath(ovalIn: circle.insetBy(dx: -2, dy: -2)).fill()
             color.setFill()
             tail.fill()
