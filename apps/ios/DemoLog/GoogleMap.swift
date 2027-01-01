@@ -159,13 +159,18 @@ struct GoogleMap: UIViewRepresentable {
         var messageMarkers: [GMSMarker] = []
         var cells: [Cell] = []
         var heatmap: HeatmapLayer?
+        /// ピンの下に出すデモ名。参加中のデモは地図の見出しに名前が出るので、出さない
+        private func label(_ demo: Demo) -> String? {
+            parent.joinedIDs.contains(demo.id) ? nil : demo.title
+        }
+
         /// 縮尺に合わせて、デモ名の有無を切り替える。ピンの大きさは変えない
         func styleDemos(on map: GMSMapView) {
             // 起動直後の縮尺（15）から、およそ 2 倍より広く引いたら名前を消す
             let titled = map.camera.zoom >= 14
             for marker in demoMarkers {
                 guard let demo = parent.demos.first(where: { $0.id == marker.userData as? String }) else { continue }
-                let icon = PinImage.demo(title: titled ? demo.title : nil, joined: parent.joinedIDs.contains(demo.id), dark: parent.appearance.dark)
+                let icon = PinImage.demo(title: titled ? label(demo) : nil, joined: parent.joinedIDs.contains(demo.id), dark: parent.appearance.dark)
                 marker.icon = icon
                 marker.groundAnchor = CGPoint(x: 0.5, y: PinImage.demoCenter / icon.size.height)
             }
@@ -203,7 +208,7 @@ struct GoogleMap: UIViewRepresentable {
             // デモは、名前を変えず、丸だけを半透明にした絵に差し替える
             if let demo = parent.demos.first(where: { $0.id == marker.userData as? String }) {
                 let icon = marker.icon
-                let title = map.camera.zoom >= 14 ? demo.title : nil
+                let title = map.camera.zoom >= 14 ? label(demo) : nil
                 marker.icon = PinImage.demo(title: title, joined: parent.joinedIDs.contains(demo.id), pressed: true, dark: parent.appearance.dark)
                 return { marker.icon = icon }
             }
@@ -239,7 +244,7 @@ struct GoogleMap: UIViewRepresentable {
                 if let distance = distance(marker) { return distance <= 17 }
                 guard let demo = parent.demos.first(where: { $0.id == marker.userData as? String }) else { return false }
                 let p = map.projection.point(for: marker.position)
-                return PinImage.demoContains(CGPoint(x: point.x - p.x, y: point.y - p.y), title: map.camera.zoom >= 14 ? demo.title : nil)
+                return PinImage.demoContains(CGPoint(x: point.x - p.x, y: point.y - p.y), title: map.camera.zoom >= 14 ? label(demo) : nil)
             }
             // 重なっていれば、手前のもの
             if let front = drawn.reversed().max(by: { $0.zIndex < $1.zIndex }) { return front }
@@ -321,7 +326,8 @@ enum PinImage {
         // 暗い地図では明るい緑にして、上の絵を濃くする。参加中はその反対
         let green = dark ? Theme.uiBrightGreen : Theme.uiGreen
         let onGreen = dark ? Theme.uiOnBrightGreen : .white
-        let ring = dark ? Theme.uiDarkRing : .white
+        // 暗い地図では縁を付けない
+        let ring: UIColor = dark ? .clear : .white
         // 押している間は、丸だけを半透明にする。名前は変えない
         func circle(_ context: UIGraphicsImageRendererContext, draw: () -> Void) {
             context.cgContext.saveGState()
@@ -374,7 +380,8 @@ enum PinImage {
             tail.addLine(to: CGPoint(x: 18, y: 40))
             tail.addLine(to: CGPoint(x: 25, y: 29))
             tail.close()
-            let ring = dark ? Theme.uiDarkRing : .white
+            // 暗い地図では縁を付けない
+            let ring: UIColor = dark ? .clear : .white
             ring.setStroke()
             tail.lineWidth = 4
             tail.stroke()

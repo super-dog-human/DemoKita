@@ -98,6 +98,8 @@ struct TimelineTab: View {
         HStack(spacing: 14) {
             Image(systemName: "person.fill").foregroundColor(Theme.green).frame(width: 34).accessibilityHidden(true)
             Text(tr("%@さんが参加しました", name)).font(.subheadline).foregroundColor(Theme.timelineMuted)
+                // 長い名前も省略せずに折り返す
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             Text(time, style: .time).font(.footnote).monospacedDigit().foregroundColor(Theme.timelineMuted)
         }
@@ -110,10 +112,6 @@ struct TimelineTab: View {
 struct MessageRow: View {
     let message: Message
     let open: () -> Void
-
-    private var time: some View {
-        Text(message.postedAt, style: .time).font(.footnote).monospacedDigit()
-    }
 
     var body: some View {
         // 開く場所といいねを別々のボタンにする
@@ -129,13 +127,14 @@ struct MessageRow: View {
                     VStack(alignment: .leading, spacing: 8) {
                         // 改行の多い投稿で一覧が埋まらないように、全文は詳細で読む
                         Text(message.text).font(.subheadline).foregroundColor(Theme.timelineInk).lineLimit(5)
-                        // 時刻は名前と同じ行の右端に置く
+                        // 時刻は名前の隣に置いて、本文を右端まで使う
                         HStack(spacing: 8) {
                             Text(message.author).font(.footnote.bold()).lineLimit(1)
-                            Spacer(minLength: 52)
-                            time
+                            Text(message.postedAt, style: .time).font(.footnote).monospacedDigit()
                         }
                         .foregroundColor(Theme.timelineMuted)
+                        // いいねと重ならないようにする
+                        .padding(.trailing, 56)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -143,12 +142,9 @@ struct MessageRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            // いいねは時刻のすぐ左に置く。見えない時刻を並べて、時刻の幅だけ空ける
-            HStack(spacing: 0) {
-                LikeButton(message: message)
-                time.hidden().accessibilityHidden(true)
-            }
-            .padding(.bottom, -13)
+            LikeButton(message: message)
+                .padding(.bottom, -12)
+                .padding(.trailing, -8)
         }
     }
 }
