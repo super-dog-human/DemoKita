@@ -517,8 +517,9 @@ test("管理者が制限した人の投稿は本人にだけ見え、参加者�
   await other.request("POST", "/reports", { demoId: "demo1", messageId: before.id, reason: "other" });
   // 本人が投稿を消しても、通知だけで投稿者が分かる
   await bad.request("DELETE", `/demos/demo1/messages/${before.id}`);
-  const account = JSON.parse(s.notices.at(-1)!).authorAccountId;
+  const account = /投稿者ID: (\S+)/.exec(s.notices.at(-1)!)![1];
   assert.equal(account, bad.accountId);
+  assert.ok(s.notices.at(-1)!.includes(`通報者ID: ${other.accountId}`) && s.notices.at(-1)!.includes("迷惑な投稿"));
   await setRestricted(s.ctx.store, account, true);
 
   s.clock.now += 31_000;

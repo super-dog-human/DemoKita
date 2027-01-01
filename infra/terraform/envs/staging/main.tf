@@ -34,6 +34,11 @@ variable "report_email" {
   default = ""
 }
 
+variable "report_url" {
+  type    = string
+  default = ""
+}
+
 variable "apple_team_id" {
   type    = string
   default = ""
@@ -50,6 +55,7 @@ module "backend" {
   env                = "staging"
   project_id         = var.project_id
   report_email       = var.report_email
+  report_url         = var.report_url
   log_retention_days = 1
   max_instances      = 3
   apple_team_id      = var.apple_team_id

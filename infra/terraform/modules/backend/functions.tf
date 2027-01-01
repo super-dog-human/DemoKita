@@ -28,6 +28,7 @@ locals {
         APPLE_TEAM_ID      = var.apple_team_id
         APPLE_BUNDLE_ID    = var.apple_bundle_id
         DEVICECHECK_KEY_ID = var.devicecheck_key_id
+        REPORT_URL         = var.report_url
       })
     }
     aggregator = {

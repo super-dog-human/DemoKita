@@ -249,10 +249,20 @@ export async function reportMessage(call: Call) {
   const reason = str(body.reason, "reason");
   if (!["spam", "personal_info", "other"].includes(reason)) invalid("unknown reason");
   const detail = body.detail === undefined ? undefined : str(body.detail, "detail", 500);
-  // Firestore には残さない。投稿が消えた後でも制限できるように、投稿者のアカウント ID も知らせる
+  // Firestore には残さず、メールだけで知らせる。管理者が探せるように、両方のアカウント ID を入れる
   await call.ctx.notify(
-    "DemoLog: メッセージの通報",
-    JSON.stringify({ demoId, messageId: message.id, authorAccountId: message.accountId, reason, detail, text: message.text }, null, 2),
+    "【デモきた】メッセージの通報",
+    [
+      `デモID: ${demoId}`,
+      `メッセージID: ${message.id}`,
+      `通報者ID: ${account}`,
+      `投稿者ID: ${message.accountId}`,
+      `理由: ${reason}`,
+      ...(detail ? [`詳細: ${detail}`] : []),
+      "",
+      "本文:",
+      message.text,
+    ].join("\n"),
   );
   return noContent(202);
 }

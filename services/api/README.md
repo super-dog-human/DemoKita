@@ -30,11 +30,11 @@ HOST=0.0.0.0 ALLOW_SIMULATED=1 DEMOS=demos.json npm run dev            # 同じ 
 
 ## 通報への対応
 
-通報はメール（Cloud Monitoring のアラート）で届き、内容はログの `jsonPayload.message` にある。投稿者を制限するには、ログにある `authorAccountId` を指定する。
-通報は Firestore には残らない。ログの保存期間（既定では 30 日）を過ぎると、内容も投稿者も分からなくなる。
+通報はメールで届く。本文と、通報者と投稿者のアカウント ID が入る（[設定](../../apps/contact/README.md#投稿の通報のメール)）。投稿者を制限するには「投稿者ID」を指定する。通報はサーバーには残らない。
+`report_url` を設定していない環境は、内容をログに出して、アラートで知らせる。
 
 ```sh
-GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run moderate -- restrict <accountId>
+GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run moderate -- restrict <投稿者ID>
 GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run moderate -- release <accountId>   # 解除
 ```
 

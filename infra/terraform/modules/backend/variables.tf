@@ -23,9 +23,15 @@ variable "report_email" {
   type        = string
 
   validation {
-    condition     = var.env == "staging" || var.report_email != ""
+    condition     = var.env == "staging" || var.report_email != "" || var.report_url != ""
     error_message = "production では通報の通知先が必要です。"
   }
+}
+
+variable "report_url" {
+  description = "通報のメールを送る Apps Script の URL（apps/contact）。合言葉は Secret Manager の demolog-report-token。空ならログのアラートで知らせる"
+  type        = string
+  default     = ""
 }
 
 variable "log_retention_days" {

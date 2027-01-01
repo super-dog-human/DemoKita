@@ -9,7 +9,7 @@ resource "google_logging_project_exclusion" "requests" {
 
 # メッセージの通報を、メールで管理者に知らせる
 resource "google_monitoring_notification_channel" "reports" {
-  count = var.report_email == "" ? 0 : 1
+  count = var.report_email == "" || var.report_url != "" ? 0 : 1
 
   project      = var.project_id
   display_name = "${local.name} 通報"
@@ -22,7 +22,7 @@ resource "google_monitoring_notification_channel" "reports" {
 }
 
 resource "google_monitoring_alert_policy" "reports" {
-  count = var.report_email == "" ? 0 : 1
+  count = var.report_email == "" || var.report_url != "" ? 0 : 1
 
   project      = var.project_id
   display_name = "${local.name} メッセージの通報（${var.env}）"

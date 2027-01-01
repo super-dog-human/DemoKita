@@ -10,3 +10,16 @@
 4. 表示された `/exec` で終わる URL を、`apps/site/contact.html` の `ENDPOINT` に書く
 
 コードを直したら「デプロイを管理」から新しいバージョンにする（URL は変わらない）。
+
+## 投稿の通報のメール
+
+API サーバーは、アプリからの投稿の通報もこのスクリプトに送る。合言葉を決めて、次の 3 か所に設定する。
+
+1. Secret Manager の `demolog-report-token`（下のコマンド）
+2. スクリプト プロパティの `REPORT_TOKEN`（同じ値）
+3. `terraform.tfvars` の `report_url`（`/exec` の URL）
+
+```sh
+openssl rand -hex 32 | tr -d '\n' | gcloud secrets create demolog-report-token --project <プロジェクトID> --data-file=-
+gcloud secrets versions access latest --secret demolog-report-token --project <プロジェクトID> | pbcopy
+```

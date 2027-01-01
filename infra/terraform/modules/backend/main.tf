@@ -12,6 +12,7 @@ locals {
     { SESSION_TOKEN_KEY = "demolog-session-token-key" },
     local.staging ? { DEV_ACCESS_KEY = "demolog-dev-access-key" } : {},
     var.devicecheck_key_id == "" ? {} : { DEVICECHECK_KEY = "demolog-devicecheck-key" },
+    var.report_url == "" ? {} : { REPORT_TOKEN = "demolog-report-token" },
   )
 }
 

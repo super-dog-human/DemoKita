@@ -10,6 +10,7 @@ function doPost(e) {
 }
 
 function receive(params) {
+  if (params.kind === "report-message") return forwardReport(params);
   // 人には見えない欄。ここが埋まっていれば自動の送信なので、受け付けたふりをして捨てる
   if (params.website) return { ok: true };
   const kind = KINDS[params.kind];
@@ -34,6 +35,19 @@ function receive(params) {
   };
   if (email) mail.replyTo = email;
   MailApp.sendEmail(mail);
+  return { ok: true };
+}
+
+// API サーバーからの、投稿の通報。合言葉（スクリプトのプロパティ REPORT_TOKEN）が一致するものだけを送る
+function forwardReport(params) {
+  const properties = PropertiesService.getScriptProperties();
+  const token = properties.getProperty("REPORT_TOKEN");
+  if (!token || params.token !== token) return { ok: false, error: "invalid" };
+  MailApp.sendEmail({
+    to: properties.getProperty("NOTIFY_TO") || Session.getEffectiveUser().getEmail(),
+    subject: String(params.subject || "").slice(0, 200),
+    body: String(params.message || "").slice(0, 5000),
+  });
   return { ok: true };
 }
 
