@@ -7,7 +7,7 @@ import type { DeviceRegistry } from "../src/attest/types.ts";
 import type { Context } from "../src/context.ts";
 import { NG_WORDS } from "../src/filter.ts";
 import { cellCenter, groupCells } from "../src/geo.ts";
-import { saveDemo, type Demo } from "../src/model.ts";
+import { findDemo, saveDemo, type Demo } from "../src/model.ts";
 import { authorOf, setRestricted } from "../src/moderation.ts";
 import { MemoryObjects } from "../src/objects.ts";
 import { handle } from "../src/router.ts";
@@ -330,6 +330,10 @@ test("集計、認証ログの連鎖、確定、公開ヒートマップ", async
   const count = await call(s, "GET", "/public/demos/demo1/count");
   assert.equal(count.body.total, 3);
   await a.login(); // 翌日なのでトークンは切れている
+  const listed = async () => (await a.request("GET", "/demos?from=2027-03-01&to=2027-03-31")).body.demos.find((d: any) => d.id === "demo1");
+  assert.equal((await listed()).total, 3, "確定した人数はデモにも付く");
+  await saveDemo(s.ctx.store, { ...(await findDemo(s.ctx.store, "demo1")), total: undefined });
+  assert.equal((await listed()).total, 3, "登録し直しても残る");
   assert.equal((await a.request("GET", "/me/history")).body.items[0].total, 3, "確定後は履歴にも人数が付く");
   const summary = await s.logs.get("logs/demo1/summary.json");
   assert.equal(count.body.logHash, createHash("sha256").update(summary!).digest("hex"));

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import type { Context } from "./context.ts";
 import { countCells, distanceMeters, groupCells, type Point } from "./geo.ts";
 import { seedReview } from "./review.ts";
-import { type Demo, demosBetween, keys, MAX_DEMO_DAYS } from "./model.ts";
+import { type Demo, demosBetween, keys, MAX_DEMO_DAYS, saveDemo } from "./model.ts";
 import { DAY_MS, epochSeconds, jstDate, jstDayEnd, SLOT_MS, slotOf } from "./time.ts";
 
 /** 処理中の参加認証が書き終わるまで待つ時間 */
@@ -105,7 +105,12 @@ export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
 /** 開催日が終わったデモの人数とヒートマップの時系列を確定する */
 export async function finalize(ctx: Context, demo: Demo): Promise<void> {
   const pk = keys.demo(demo.id);
-  if (await ctx.store.get(pk, "SUMMARY")) return;
+  const done = await ctx.store.get(pk, "SUMMARY");
+  if (done) {
+    // 人数をデモに持たせる前に確定した分
+    if (demo.total === undefined) await saveDemo(ctx.store, { ...demo, total: done.total as number });
+    return;
+  }
   const cursor = await exportLog(ctx, demo);
   const checkins = await ctx.store.query(pk, { prefix: "CHECKIN#" });
   const first = checkins.filter((c) => !c.reRegistered);
@@ -132,8 +137,10 @@ export async function finalize(ctx: Context, demo: Demo): Promise<void> {
   }
   await ctx.heatmap.put(`timelines/${demo.id}.json`, JSON.stringify({ total: JSON.parse(stored).total, frames }));
 
-  // 最後に書く。これがあれば確定済み
   const { total, duringEventHours, reRegistered } = JSON.parse(stored);
+  await saveDemo(ctx.store, { ...demo, total });
+
+  // 最後に書く。これがあれば確定済み
   await ctx.store.put({ pk, sk: "SUMMARY", total, duringEventHours, reRegistered, logHash: sha256(stored) });
 }
 

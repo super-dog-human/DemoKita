@@ -16,6 +16,8 @@ export interface Demo {
   venue?: string;
   /** App Store の審査用のデモ。この版のアプリにだけ見せる。終了日を過ぎれば出なくなる */
   reviewVersion?: string;
+  /** 確定した参加人数。開催日が終わった後に、集計が書き込む */
+  total?: number;
 }
 
 export interface Profile extends Item {
@@ -64,8 +66,10 @@ export async function saveDemo(store: Store, demo: Demo): Promise<void> {
   // 開始時刻を変えて登録し直したときは、一覧の古い行を消す
   const previous = (await store.get(keys.demo(demo.id), "META"))?.demo as Demo | undefined;
   if (previous && previous.startAt !== demo.startAt) await store.delete("DEMOS", `${previous.startAt}#${demo.id}`);
-  await store.put({ pk: keys.demo(demo.id), sk: "META", demo });
-  await store.put({ pk: "DEMOS", sk: `${demo.startAt}#${demo.id}`, demo });
+  // 登録し直しても、確定した人数は残す
+  const saved = { ...demo, total: demo.total ?? previous?.total };
+  await store.put({ pk: keys.demo(demo.id), sk: "META", demo: saved });
+  await store.put({ pk: "DEMOS", sk: `${demo.startAt}#${demo.id}`, demo: saved });
 }
 
 export async function findDemo(store: Store, demoId: string): Promise<Demo> {
