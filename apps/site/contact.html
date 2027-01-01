@@ -4,41 +4,43 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>お問い合わせ - デモきた</title>
+<link rel="icon" type="image/png" href="images/favicon.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <h1><a href="./">デモきた</a></h1>
+  <h1><a href="./"><img class="appicon" src="images/icon.png" alt="" width="64" height="64">デモきた</a></h1>
   <p class="lead">お問い合わせ</p>
 </header>
 <main>
 <section class="narrow">
-  <p id="status" role="status"></p>
   <form id="form">
-    <label>種類
-      <select name="kind">
-        <option value="bug">不具合</option>
-        <option value="report">投稿の通報</option>
-        <option value="delete">データの削除</option>
+    <label>種類（必須）
+      <select name="kind" required>
+        <option value="" selected disabled>選択してください</option>
+        <option value="inquiry">問い合わせ</option>
+        <option value="bug">不具合・要望</option>
         <option value="other">その他</option>
       </select>
     </label>
     <label>内容（必須、2000文字まで）
       <textarea name="message" rows="8" maxlength="2000" required></textarea>
     </label>
-    <label>返信先のメールアドレス（返信が必要な場合だけ）
+    <label>返信先のメールアドレス（必要な場合）
       <input type="email" name="email" maxlength="254" autocomplete="email">
     </label>
     <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <p class="note">いただいた内容は、お問い合わせへの対応にだけ使います。送信には Google のサービスを使います。</p>
+    <p class="note">個人で運営しているため、返信が滞ったり、返信を行わない場合があります。</p>
     <button type="submit">送信する</button>
   </form>
+  <p id="status" role="status"></p>
 </section>
 </main>
 <footer><p><a href="./">トップに戻る</a></p></footer>
 <script>
 // Apps Script を配置したら、/exec で終わる URL を入れる（apps/contact/README.md）
-const ENDPOINT = "";
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbxrsGdDVj-CGsPLcckBK6Du8Dm0wme7iGgrkLxLADhqSJafWOHRltGtgX9JkREN3Ww9/exec";
 const form = document.getElementById("form");
 const status = document.getElementById("status");
 const button = form.querySelector("button");
@@ -58,7 +60,7 @@ form.addEventListener("submit", async (event) => {
     const result = await response.json();
     if (result.ok) {
       form.hidden = true;
-      status.textContent = "送信しました。ありがとうございます。";
+      status.textContent = "お問い合わせを送信しました。";
       return;
     }
     status.textContent = errors[result.error] || "送信できませんでした。内容を確かめてください。";
@@ -68,5 +70,6 @@ form.addEventListener("submit", async (event) => {
   button.disabled = false;
 });
 </script>
+<script src="bg.js"></script>
 </body>
 </html>

@@ -3,127 +3,106 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>デモきた（DemoKita） - デモに参加した記録を残すアプリ</title>
-<meta name="description" content="デモの会場で参加を記録し、参加人数を数える iPhone アプリです。">
+<title>デモきた - デモでの情報共有や参加記録を行う匿名アプリ</title>
+<meta name="description" content="デモの会場で情報を共有し、参加人数を数える匿名性の高いiPhoneアプリです。">
+<link rel="icon" type="image/png" href="images/favicon.png">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <h1>デモきた</h1>
-  <p class="lead">その場にいたことを、記録に残す。</p>
-  <p>デモの会場で「参加する」を押すと、参加が記録され、人数に数えられます。会場の混み具合やメッセージも、地図で共有できます。</p>
-  <p class="badge">iPhone 版を開発中です（まだ公開していません）</p>
+  <h1><img class="appicon" src="images/icon.png" alt="" width="64" height="64">デモきた</h1>
+  <p class="lead">匿名のまま、数になる。</p>
+  <p>デモの参加を記録し、リアルタイムで情報を共有しましょう。</p>
+  <!-- 公開したら、href に App Store の URL を入れる -->
+  <p class="store"><a href=""><img src="https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/ja-jp" alt="App Storeからダウンロード" width="150" height="50"></a></p>
   <img class="crowd" src="images/crowd.svg" alt="">
 </header>
 
 <main>
 <section class="narrow">
   <h2>デモきたについて</h2>
-  <p>「デモきた」は、デモの参加記録や、現場での情報共有を行うアプリです。</p>
-  <p>匿名性を保ったまま、いつ、どのくらいの人がデモに参加したのかを記録・公開します。また、デモの参加者が位置に紐づけてメッセージを残すことで、会場の様子を参加者どうしで伝え合えます。</p>
-  <p>アプリのソースコードを公開しているので、どのような仕組みで動いているかを検証できるようにもなっています。</p>
-  <p>デモきたは、参加しない自由、記録されない自由、可視化されない自由を尊重します。このアプリを使っても使わなくても、安心してデモに参加できる世界になることを願っています。</p>
+  <p>「デモきた」は、デモの参加記録や、現場の情報共有を行うアプリです。</p>
+  <p>匿名性を高く保ったまま、いつ、どのくらいの人がデモに参加したのかを記録・公開します。</p>
+  <p>参加者だけが見られるメッセージで、会場の情報をキャッチすることができます。</p>
+  <p>アプリはソースコードを公開しているので、どのような仕組みで動いているかを第三者が検証できるようにもなっています。</p>
+  <p></p>
+  <p>デモきたは、過度に記録されない自由、可視化されない自由を尊重します。</p>
 </section>
 
 <section>
   <h2>できること</h2>
   <div class="features">
-    <figure><img src="images/list.jpg" alt="今日のデモの一覧の画面" loading="lazy"><figcaption><strong>今日のデモを探す</strong>地図と一覧で、近くのデモが分かります。</figcaption></figure>
-    <figure><img src="images/detail.jpg" alt="デモの詳細と参加ボタンの画面" loading="lazy"><figcaption><strong>会場で参加する</strong>開始地点の近く（基本は 500m 以内）で押せます。</figcaption></figure>
-    <figure><img src="images/map.jpg" alt="参加人数と人の分布を示す地図の画面" loading="lazy"><figcaption><strong>人数と分布を見る</strong>どのあたりに人がいるかを色で表します。</figcaption></figure>
-    <figure><img src="images/timeline.jpg" alt="参加者のメッセージが並ぶタイムラインの画面" loading="lazy"><figcaption><strong>様子を知る</strong>同じデモの参加者のメッセージが読めます。</figcaption></figure>
-    <figure><img src="images/compose.jpg" alt="メッセージを書く画面" loading="lazy"><figcaption><strong>伝える</strong>「情報」か「緊急」を選んで投稿します。</figcaption></figure>
-    <figure><img src="images/settings.jpg" alt="設定の画面" loading="lazy"><figcaption><strong>自分で決める</strong>名前や表示を変えられ、データはいつでも削除できます。</figcaption></figure>
+    <figure><img src="images/list.jpg" alt="今日のデモの一覧の画面" loading="lazy"><figcaption><strong>今日のデモを探す</strong>地図で近くのデモを探しましょう。</figcaption></figure>
+    <figure><img src="images/detail.jpg" alt="デモの詳細と参加ボタンの画面" loading="lazy"><figcaption><strong>デモに参加する</strong>会場の500m圏内に来たら、デモに参加できます。</figcaption></figure>
+    <figure><img src="images/map.jpg" alt="参加人数と人の分布を示す地図の画面" loading="lazy"><figcaption><strong>混み具合を知る</strong>どのあたりに人が多いかを色で表します。</figcaption></figure>
+    <figure><img src="images/timeline.jpg" alt="参加者のメッセージが並ぶタイムラインの画面" loading="lazy"><figcaption><strong>情報を得る</strong>デモの参加者が残したメッセージを読めます。役立つものには”いいね”しましょう。</figcaption></figure>
+    <figure><img src="images/compose.jpg" alt="メッセージを書く画面" loading="lazy"><figcaption><strong>情報を伝える</strong>役立つ情報を投稿し、みんなに共有できます。</figcaption></figure>
+    <figure><img src="images/history.jpg" alt="参加したデモの履歴の画面" loading="lazy"><figcaption><strong>参加の記録を振り返る</strong>参加したデモと参加人数を一覧で確認できます。</figcaption></figure>
+    <figure><img src="images/settings.jpg" alt="設定の画面" loading="lazy"><figcaption><strong>データを管理する</strong>利用は匿名でOK。自分のデータを一括で削除することも可能です。</figcaption></figure>
   </div>
-  <p class="note">画面はすべて開発中の見本です。デモ名、人数、投稿は架空のものです。</p>
 </section>
 
 <section class="qa">
   <h2>よくある質問</h2>
 
-  <h3>参加と人数</h3>
-  <details><summary>どのような仕組みで参加人数を数えていますか？</summary>
-  <p>会場で「参加する」を押すと、アプリは位置と、端末ごとの鍵で作った署名をサーバーに送ります。鍵には Apple の App Attest を使い、改造されていないアプリが本物の Apple の端末で動いていることを確かめます。</p>
-  <p>サーバーは、開催日であること、開始地点の近く（基本は 500m 以内）であること、位置の精度と新しさ、位置の偽装の印がないことを確かめて、記録します。同じ利用者が同じデモで何度押しても、1人分です。</p></details>
+  <h3>参加人数について</h3>
+  <div class="item"><h4>デモに参加して、すぐに参加を終わっても問題ないですか？</h4>
+  <p>はい。参加後、すぐに参加を終了しても、問題なく人数に加算されます。</p></div>
 
-  <details><summary>表示される人数は、実際の参加者数ですか？</summary>
-  <p>いいえ。アプリを使い、会場で確認できた数です。実際の参加者はこれより多くなります。</p></details>
+  <div class="item"><h4>表示される人数は、実際の参加者数ですか？</h4>
+  <p>いいえ。アプリでそのデモに参加した数のみが表示されます。実際の参加者は、これより多いと考えられます。</p></div>
 
-  <details><summary>デモに参加して、すぐに参加を終わっても問題ないですか？</summary>
-  <p>はい。すぐに参加を終了しても、問題なく人数に加算されます。</p></details>
+  <div class="item"><h4>どのような仕組みで参加人数を数えていますか？</h4>
+  <p>デモに参加すると、アプリは位置と端末ごとの鍵で作った署名をサーバーに送ります。鍵にはAppleのApp Attestを使い、改造されていないアプリが本物のAppleの端末で動いていることを確かめます。</p>
+  <p>サーバーは、開催日であること、開始地点の500m以内であること、位置の精度と新しさ、位置の偽装がないことを確かめて、デモの参加を記録します。</p>
+  <p>同じ利用者が同じデモで何度参加しても1人分となり、アプリを削除して入れ直しても、iCloudキーチェーンに保存された情報から以前の利用者が紐付くため、参加人数のカウントは重複しません。</p></div>
 
-  <details><summary>工夫すれば参加人数を水増しできるのではないですか？</summary>
-  <p>はい。例えば、1人が複数台のスマートフォンを持ち、それぞれでデモに参加すると、その台数分の人数で参加できてしまいます（同じ Apple ID で iCloud キーチェーンを使っている端末どうしは、1人として扱います）。</p>
-  <p>高度な位置の偽装も、完全には防げません。位置の偽装アプリや、改造されたアプリ、同じ端末の登録し直しには対策をしています。</p></details>
+  <div class="item"><h4>参加人数を水増しできるのではないですか？</h4>
+  <p>はい。位置の偽装アプリや、改造されたアプリ、同じ端末や同じApple IDのリセット後の再参加には対策をしていますが、完全に防ぐことはできません。</p>
+  <p>例えば、1人が複数台のスマートフォンを持ち、それぞれでデモに参加すると、その台数分の人数でカウントできてしまいます。</p></div>
 
-  <details><summary>アプリを削除して入れ直すとどうなりますか？</summary>
-  <p>通常は、端末の中や iCloud キーチェーンに残る引き継ぎの情報を使って、同じ利用者として戻ります。参加の履歴はそのままで、同じデモを二重に数えることはありません。</p></details>
+  <h3>プライバシーについて</h3>
+  <div class="item"><h4>「データを削除」するとどうなりますか？</h4>
+  <p>自分のデモ参加履歴とメッセージ投稿、いいねがすべて削除されます。</p>
+  <p>参加人数合計、約50mに丸めた参加中の大まかな位置情報などは、利用者と結びつかない形で残ります。</p></div>
 
-  <details><summary>「データを削除」するとどうなりますか？</summary>
-  <p>自分のデモ参加履歴とメッセージ投稿が、すべて削除されます。デモの参加人数のカウントには影響しません。</p>
-  <p>人数の記録と、後から人数を確かめるための認証の記録（時刻と約 50m に丸めた位置）は、名前や利用者の番号と結びつかない形で残ります。通報されていた投稿の控えは、30日で消えます。</p></details>
+  <div class="item"><h4>参加したことは、ほかの人に分かりますか？</h4>
+  <p>同じデモの参加者のみに、名前と参加した時刻（5分刻み）が見えます。名前を入力しない場合は、誰が参加したか分かりません。</p>
+  <p>地図上の人の分布はデモに参加していない人にも見えますが、名前は含みません。</p></div>
 
-  <details><summary>デモに参加し、「データを削除」してから同じデモに再参加すると、人数はどうなりますか？</summary>
-  <p>削除した当日（日本時間）は、一度登録した端末の登録し直しとして扱い、人数に加えません。そのため、1人分のままです。当日は、ほかのデモに参加しても人数に加わりません。</p>
-  <p>ただし、何日も続くデモで、翌日以降に参加し直すと、もう1人として数えられます。</p></details>
+  <div class="item"><h4>位置情報は、いつ送られますか？</h4>
+  <p>デモの参加の操作をするとき、メッセージを投稿するとき、参加中にアプリを開いて会場の半径500mにいるとき（5分ごと）です。アプリを閉じている間や、会場の範囲外にいる間、デモ参加を終わった後は送りません。</p></div>
 
-  <details><summary>デモの参加回数を、ほかの人と比べたり、ランキングにしたりしてほしいです。</summary>
-  <p>自分の参加履歴と回数は、自分の画面で振り返れます。回数を競うものではないと考えているため、ほかの人の回数を見たり、順位を付けたりする機能を実装する予定はありません。</p></details>
+  <div class="item"><h4>情報が漏洩した場合、何が起きますか？</h4>
+  <p>サーバーに保存している情報がすべて漏洩したとしても、直接利用者に結びつくものはないため、第三者が個人を特定することは困難かと思われます。</p>
+  <p>通信元のIPアドレスが残るアクセスログも、保存しないようにしています。</p>
+  <p>ただし、「どの名前で、どのデモに参加したか」は結び付いているため、本名やSNSで使っている名前は入れないことをおすすめします。</p></div>
 
-  <h3>匿名性と情報の扱い</h3>
-  <details><summary>会員登録は必要ですか？</summary>
-  <p>メールアドレスや電話番号は不要です。名前は本名でなくてかまいません。何も入力しなければ「主権者」になります。</p></details>
+  <div class="item"><h4>外部の会社に送られる情報はありますか？</h4>
+  <h5>Google</h5>
+  <p>地図にGoogle Mapsを使っているため、端末の識別子や利用状況などがGoogleに送られます。クラウドサーバーにはGoogle Cloudを使っています。</p>
+  <h5>Apple</h5>
+  <p>アプリと端末が本物かの確認（App Attest）と、登録し直した端末の判別（DeviceCheck）にAppleの仕組みを使っているため、Appleに情報が送られます。また、リセットや機種変更で引き継げるように、引き継ぎ用の情報をiCloudキーチェーンに保存します。</p></div>
 
-  <details><summary>どのような仕組みで匿名性を担保していますか？</summary>
-  <p>本人を確かめる情報は集めません。参加の記録には、デモごとに作る別々の番号を使い、認証の記録には利用者の番号を入れません。位置は約 50m に丸め、ヒートマップでは1人だけの場所を開催中は表示しません。参加回数は公開しません。</p>
-  <p>完全な匿名ではありません。同じデモの参加者には名前と参加した時刻が見え、メッセージを投稿すると、その場所がそのまま表示されます。</p></details>
+  <h3>その他</h3>
+  <div class="item"><h4>アプリはどの端末で使えますか？</h4>
+  <p>iOS 15以降のiPhoneでご利用可能です。Android版は開発中です。</p></div>
 
-  <details><summary>参加したことは、ほかの人に分かりますか？</summary>
-  <p>同じデモの参加者には、名前と参加した時刻（5分刻み）が見えます。地図の人の分布は参加していない人にも見えますが、名前は含みません。</p></details>
+  <div class="item"><h4>デモカレンダーの公式アプリですか？</h4>
+  <p>いいえ。デモカレンダー様とは無関係の人間が個人で開発・運営しています。</p></div>
 
-  <details><summary>位置情報は、いつ送られますか？</summary>
-  <p>参加の操作をするとき、投稿するとき、参加中にアプリを開いて会場の中にいる間（5分ごと）です。アプリを閉じている間や、会場の外にいる間は送りません。</p></details>
-
-  <details><summary>情報が漏洩した場合、何が起きますか？</summary>
-  <p>サーバーに保存しているのは、入力した名前、参加したデモと時刻、投稿したメッセージとその場所、会場内の今の位置（約 50m、10分で消えます）、認証の記録（時刻と約 50m の位置）、端末の公開鍵、いいねやブロックの記録、通報の控えです。</p>
-  <p>メールアドレス、電話番号、Apple ID は持っていません。通信元の IP アドレスが残るアクセスログも保存しない設定にしています。</p>
-  <p>それでも、利用者の番号ごとに「どの名前で、どのデモに参加したか」が結び付いているため、漏洩するとこれが知られるおそれがあります。本名や、ほかで使っている名前は入れないことをおすすめします。</p></details>
-
-  <details><summary>外部の会社に送られる情報はありますか？</summary>
-  <p>地図に Google Maps を使っているため、端末の識別子や利用状況などが Google に送られます。サーバーには Google Cloud を使っています。</p></details>
-
-  <h3>地図とメッセージ</h3>
-  <details><summary>ヒートマップの表示について詳しく教えてください。</summary>
-  <p><strong>アプリの場合</strong>：個人の特定を避けるため、開催中は、周囲に1人しか参加者がいない場所はヒートマップに表示しません（自分の位置は、自分の画面にだけ表示します）。約 50m の範囲で1人でも、まわりの約 200m で2人以上になれば、大きな範囲として表示します。集計は5分ごとなので、地図への反映には5分ほどのずれがあります。</p>
-  <p><strong>デモきたWeb の場合</strong>：開催中は、アプリと同じく1人だけの場所を表示しません。デモ終了の翌日からは、過去の記録として、1人だけの場所も表示します。</p></details>
-
-  <details><summary>メッセージは、誰が読めますか？</summary>
-  <p>そのデモに参加した人だけです。ただし会場の近くに行けば誰でも参加できるため、秘密の連絡には使えません。投稿した場所は地図にそのまま表示されます。</p></details>
-
-  <details><summary>自宅で投稿して、自宅の場所が知られることはありませんか？</summary>
-  <p>投稿できるのは、参加中で、開催日に会場の範囲内（開始地点から基本は 500m 以内）にいるときだけです。帰宅して範囲の外に出れば、投稿できません。</p>
-  <p><strong>自宅が会場の範囲内にある場合は、自宅で投稿すると、その場所が地図に表示されます。</strong>ご注意ください。</p></details>
-
-  <details><summary>迷惑な投稿は、どうすればいいですか？</summary>
-  <p>投稿の詳細から、管理者への通報と、投稿者のブロックができます。脅迫などの禁止語や、連絡先（電話番号・メールアドレス・URL）を含む投稿は受け付けません。</p></details>
-
-  <h3>そのほか</h3>
-  <details><summary>アプリはどの端末で使えますか？</summary>
-  <p>iOS 15 以降の iPhone 向けに開発しています。Android 版は今のところありません。</p></details>
-
-  <details><summary>デモカレンダーの公式アプリですか？</summary>
-  <p>いいえ。<a href="https://democalendar.jp/">デモカレンダー</a>の運営者とは別の者が開発しています。</p></details>
-
-  <details><summary>中の仕組みは公開されていますか？</summary>
-  <p>はい。プログラムは <a href="https://github.com/super-dog-human/DemoKita">GitHub</a> で公開しています（Apache License 2.0）。</p></details>
+  <div class="item"><h4>AI利用について教えてください</h4>
+  <p>アプリとWebサイトの作成に、Anthropic社のClaude Codeという生成AIを使用しています。IT系プログラミングの分野では、オープンソースのソフトウェアが豊富に存在することもあり、著作者の権利に対して過度に侵害的な学習が行われていないと判断しています。</p>
+  <p>今後のAnthropic社の動向によっては、別AIに切り替えたり、完全に人力で実装を行う可能性があります。</p></div>
+  <div class="item"><h4>ソースコードは見られますか？</h4>
+  <p>はい。アプリとサーバーのソースコードは、<a href="https://github.com/super-dog-human/DemoKita" target="_blank" rel="noopener">GitHubのリポジトリ</a>で公開しています。</p></div>
 </section>
 
-<section>
-  <h2>お問い合わせ</h2>
-  <p><a href="contact.html">お問い合わせフォーム</a></p>
-</section>
+<p class="action"><a href="contact.html">お問い合わせ</a></p>
 </main>
 
-<footer><p>デモきた（DemoKita）</p></footer>
+<footer><p>© 2027 デモきた</p></footer>
+<script src="bg.js"></script>
 </body>
 </html>

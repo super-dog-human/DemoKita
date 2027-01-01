@@ -1,12 +1,14 @@
-:root { color-scheme: light; --bg: #fff; --fg: #1c1c1e; --sub: #6b6b70; --card: #f4f7f4; --accent: #1a8f3c; }
+:root { color-scheme: light; --bg: #f3f5f4; --fg: #293a36; --sub: #646e68; --card: #f3f5f4; --accent: #2e705a; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg) url(images/pattern.svg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.8; overflow-wrap: anywhere; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.8; overflow-wrap: anywhere; }
 header, section, footer { max-width: 60rem; margin: 0 auto; padding: 2rem 1.25rem; }
 header { text-align: center; }
 h1 { font-size: 2.4rem; margin: 0; color: var(--accent); }
+/* 背景の人と重なっても読めるように、大きくして、地の色でふちどる */
+header h1 { font-size: 3.4rem; font-weight: 800; line-height: 1.4; }
+header h1, .lead, header > p { text-shadow: 0 0 4px var(--bg), 0 0 8px var(--bg), 0 0 14px var(--bg), 0 0 24px var(--bg), 0 0 36px var(--bg); }
 h2 { font-size: 1.4rem; }
 .lead { font-size: 1.3rem; font-weight: 700; margin: 0.5rem 0 1rem; }
-.badge { display: inline-block; background: var(--card); border-radius: 2rem; padding: 0.4rem 1.2rem; font-size: 0.9rem; }
 a { color: var(--accent); }
 .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.5rem; }
 figure { margin: 0; }
@@ -15,8 +17,11 @@ figcaption { text-align: center; margin-top: 0.75rem; font-size: 0.95rem; }
 figcaption strong { display: block; }
 .note, footer { color: var(--sub); font-size: 0.85rem; }
 footer { text-align: center; }
-details { background: var(--card); border-radius: 0.75rem; padding: 0.75rem 1rem; margin-bottom: 0.6rem; }
-summary { cursor: pointer; font-weight: 700; }
+.item { background: var(--card); border-radius: 0.75rem; padding: 0.75rem 1rem; margin-bottom: 0.6rem; }
+.item h4 { font-size: 1rem; margin: 0; }
+.item p { margin: 0.5rem 0 0; }
+.item h5 { font-size: 0.95rem; margin: 0.9rem 0 0; }
+.item h5 + p { margin-top: 0.2rem; }
 h1 a { color: inherit; text-decoration: none; }
 .narrow { max-width: 36rem; }
 .qa h3 { font-size: 1.05rem; margin: 1.8rem 0 0.6rem; }
@@ -27,9 +32,14 @@ button:disabled { opacity: 0.4; cursor: default; }
 .trap { position: absolute; left: -10000px; }
 header { padding-bottom: 0; max-width: none; }
 .crowd { display: block; width: 100%; height: clamp(10rem, 25vw, 19rem); object-fit: cover; object-position: bottom; margin-top: 1rem; border-bottom: 4px solid var(--accent); }
-main > section { background: rgb(255 255 255 / 0.93); border-radius: 1.5rem; margin-top: 2rem; margin-bottom: 2rem; }
-@media (max-width: 62rem) { main > section { margin-left: 0.75rem; margin-right: 0.75rem; } }
+main > section { background: #fff; border-radius: 1.5rem; margin-top: 2rem; margin-bottom: 2rem; }
+main { padding: 0 0.75rem; }
 main > section.narrow { max-width: 36rem; }
-@media (max-width: 38rem) { main > section.narrow { margin-left: 0.75rem; margin-right: 0.75rem; } }
 header > p { padding: 0 1.25rem; }
-.badge { padding: 0.4rem 1.2rem; margin: 0 1rem; }
+.store a { display: inline-block; }
+.store img { display: block; height: 4.5rem; width: auto; }
+header h1, header h1 a { display: flex; align-items: center; justify-content: center; gap: 0.9rem; }
+.appicon { width: 4rem; height: 4rem; border-radius: 22%; flex: none; }
+footer a, .action a { display: inline-block; background: #fff; border: 1.5px solid var(--accent); border-radius: 2rem; padding: 0.6rem 1.8rem; font-size: 1rem; font-weight: 700; text-decoration: none; }
+.action { text-align: center; }
+footer a, .action a { font-size: 0.9rem; padding: 0.4rem 1.3rem; }
