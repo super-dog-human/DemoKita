@@ -47,13 +47,6 @@ struct MapTab: View {
                 // 地図はステータスバーの後ろまで広げる。上に重ねる部品は、ステータスバーを避けたままにする
                 map
                     .ignoresSafeArea(.container, edges: .top)
-                // 切り替えの外を押したら閉じる
-                if showingLayers {
-                    Color.black.opacity(0.001)
-                        .ignoresSafeArea(.container, edges: .top)
-                        .onTapGesture { showingLayers = false }
-                        .accessibilityHidden(true)
-                }
                 VStack(spacing: 0) {
                     // 1 つにまとめた部品は、親で隠しても読み上げの対象に残るので、ほかのタブでは作らない
                     if active, let current = model.current { header(current) }
@@ -116,7 +109,7 @@ struct MapTab: View {
                 cells: model.mapCells, showHeatmap: showHeatmap, messages: pins, demos: model.historyChecked ? model.today : [],
                 joinedIDs: model.activeIDs, here: model.here, focus: focus, appearance: settings.appearance(systemDark: systemDark),
                 topInset: model.current == nil ? 64 : 116,
-                onRegion: showMessages, onDemo: { show($0) }, onMessages: open
+                onRegion: showMessages, onTouch: { showingLayers = false }, onDemo: { show($0) }, onMessages: open
             )
         } else {
             EmptyNotice(title: tr("地図を表示できません"), symbol: "map", text: tr("Google Maps の API キーが設定されていません。"))
