@@ -66,3 +66,9 @@ variable "devicecheck_key_id" {
   type        = string
   default     = ""
 }
+
+variable "calendar_import" {
+  description = "democalendar.jp からの取り込みを動かすか。掲載元の許可を得るまでは false"
+  type        = bool
+  default     = false
+}

@@ -1,12 +1,14 @@
 // Cloud Run functions の入口。api は公開し、aggregator は Cloud Scheduler だけが呼ぶ
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { aggregate } from "./aggregator.ts";
+import { importCalendar } from "./calendar.ts";
 import type { Context } from "./context.ts";
 import { security } from "./environment.ts";
 import { ApiError } from "./errors.ts";
 import { baseContext } from "./gcp-common.ts";
 import type { Request } from "./http.ts";
 import { handle } from "./router.ts";
+import { FirestoreStore } from "./store-firestore.ts";
 import { compress, staticFile } from "./web.ts";
 
 /** functions-framework は、読み終えた本文を rawBody に入れる */
@@ -66,4 +68,16 @@ export const api = apiHandler(() => {
 export const aggregator = async (_req: Incoming, res: ServerResponse) => {
   await aggregate({ ...baseContext(process.env), verifiers: [], tokenSecret: "" });
   send(res, 204);
+};
+
+/** 失敗は ERROR のログにして、アラートのメールで知らせる */
+export const importer = async (_req: Incoming, res: ServerResponse) => {
+  try {
+    const result = await importCalendar(new FirestoreStore(), Date.now());
+    console.log(JSON.stringify({ severity: "INFO", event: "import", ...result }));
+    send(res, 204);
+  } catch (e) {
+    console.error(JSON.stringify({ severity: "ERROR", event: "import_failed", message: `デモを取り込めません: ${(e as Error).message}` }));
+    send(res, 500);
+  }
 };

@@ -49,6 +49,11 @@ variable "devicecheck_key_id" {
   default = ""
 }
 
+variable "calendar_import" {
+  type    = bool
+  default = false
+}
+
 module "backend" {
   source = "../../modules/backend"
 
@@ -61,6 +66,7 @@ module "backend" {
   apple_team_id      = var.apple_team_id
   apple_bundle_id    = "jp.demokita.app.staging"
   devicecheck_key_id = var.devicecheck_key_id
+  calendar_import    = var.calendar_import
 }
 
 output "api_url" {
