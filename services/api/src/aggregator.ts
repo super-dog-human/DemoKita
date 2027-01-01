@@ -34,10 +34,12 @@ async function cursorOf(ctx: Context, demoId: string): Promise<ExportCursor> {
  */
 export async function exportLog(ctx: Context, demo: Demo): Promise<ExportCursor> {
   const cursor = await cursorOf(ctx, demo.id);
-  const found = await Promise.all(["CHECKIN#", "STATUS#"].map((prefix) => ctx.store.query(keys.demo(demo.id), { prefix })));
+  // 書き出し済みの枠は読み直さない（"$" は "#" の次の文字なので、その枠の項目をすべて飛ばす）
+  const found = await Promise.all(["CHECKIN#", "STATUS#"].map((prefix) =>
+    ctx.store.query(keys.demo(demo.id), { between: [`${prefix}${cursor.lastSlot}$`, `${prefix}~`] })));
   const fresh = found.flat()
     .map((item) => ({ item, slot: (item.joinedAt ?? item.at) as string }))
-    .filter(({ slot }) => slot > cursor.lastSlot && Date.parse(slot) + SLOT_MS + GRACE_MS <= ctx.now())
+    .filter(({ slot }) => Date.parse(slot) + SLOT_MS + GRACE_MS <= ctx.now())
     .sort((a, b) => a.slot.localeCompare(b.slot));
   if (fresh.length === 0) return cursor;
 
@@ -68,17 +70,40 @@ export async function exportLog(ctx: Context, demo: Demo): Promise<ExportCursor>
 const withinRadius = <T extends { center: Point; size?: number }>(demo: Demo, cells: T[]) =>
   cells.filter((c) => distanceMeters(c.center, demo.startPoint) <= demo.radiusMeters + ((c.size ?? 50) > 50 ? c.size! / 2 : 0));
 
+/**
+ * 参加人数。確定して公開する人数と同じく、再登録の端末は除く。
+ * 毎回全員を読まないように、締まった 5 分枠までの人数を覚えておき、その後の分だけを読んで足す
+ */
+async function headcount(ctx: Context, demo: Demo): Promise<number> {
+  const pk = keys.demo(demo.id);
+  // 審査用のデモは見本を作り直すので、毎回数え直す
+  const saved = demo.reviewVersion ? undefined : await ctx.store.get(pk, "COUNT");
+  const upto = (saved?.upto as string) ?? "";
+  const before = (saved?.total as number) ?? 0;
+  const members = await ctx.store.query(pk, { between: [`MEMBER#${upto}$`, "MEMBER#~"] });
+  const fresh = members.filter((m) => !m.reRegistered);
+  const closed = slotOf(ctx.now() - SLOT_MS - GRACE_MS);
+  if (!demo.reviewVersion && closed > upto) {
+    await ctx.store.put({
+      pk,
+      sk: "COUNT",
+      upto: closed,
+      total: before + fresh.filter((m) => (m.joinedAt as string) <= closed).length,
+      expiresAt: epochSeconds(jstDayEnd(jstDate(Date.parse(demo.endAt))) + DAY_MS),
+    });
+  }
+  return before + fresh.length;
+}
+
 export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
   const pk = keys.demo(demo.id);
-  const [presence, members] = await Promise.all([
+  const [presence, total] = await Promise.all([
     ctx.store.query(pk, { prefix: "PRESENCE#" }),
-    ctx.store.query(pk, { prefix: "MEMBER#" }),
+    headcount(ctx, demo),
   ]);
   const points = presence.map((p) => p.cell as Point);
   const cells = groupCells(points);
   const generatedAt = slotOf(ctx.now());
-  // 参加人数。確定して公開する人数と同じく、再登録の端末は除く
-  const total = members.filter((m) => !m.reRegistered).length;
   await ctx.store.put({
     pk,
     sk: "SNAPSHOT",

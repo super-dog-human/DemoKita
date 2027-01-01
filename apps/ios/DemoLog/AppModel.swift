@@ -192,7 +192,8 @@ final class AppModel: ObservableObject {
             let calendar = Calendar.current
             let format = Date.ISO8601FormatStyle(timeZone: TimeZone(identifier: "Asia/Tokyo")!).year().month().day()
             let from = calendar.date(byAdding: .day, value: -14, to: .now)!.formatted(format)
-            let to = calendar.date(byAdding: .day, value: 60, to: .now)!.formatted(format)
+            // 使うのは今日の分だけ。圏外のまま日付が変わっても表示を切り替えられるように、翌日の分まで取る
+            let to = calendar.date(byAdding: .day, value: 1, to: .now)!.formatted(format)
             demos = try await api.demos(from: from, to: to)
             UserDefaults.standard.set(try? JSONEncoder().encode(demos), forKey: Self.demosKey)
             history = try await api.history()

@@ -8,7 +8,17 @@ const shared = (pk: string, sk: string) => pk.startsWith("DEMO#") && (sk.startsW
 const cacheable = (pk: string, { prefix, between }: QueryOptions) =>
   shared(pk, prefix ?? "") || (between !== undefined && between.every((sk) => sk.startsWith("LIKES#")));
 
+/** デモの一覧。登録や修正が反映されるまで、最大でこの時間かかる */
+const LIST_TTL = 5 * 60_000;
+/** デモの情報と集計結果。位置の送信やヒートマップのたびに読むので、同じように使い回す */
+const DEMO_TTL = 60_000;
+/** 問い合わせの条件は利用者が指定できるので、覚える数に上限を設ける */
+const MAX_ENTRIES = 200;
+
+const demoItem = (pk: string, sk: string) => pk.startsWith("DEMO#") && (sk === "META" || sk === "SNAPSHOT");
+
 export class CachedStore implements Store {
+  private items = new Map<string, { until: number; item: Promise<Item | undefined> }>();
   private cache = new Map<string, Map<string, { until: number; items: Promise<Item[]> }>>();
   private inner: Store;
   private ttl: number;
@@ -21,14 +31,16 @@ export class CachedStore implements Store {
   }
 
   async query<T extends Item>(pk: string, options: QueryOptions = {}) {
-    if (!cacheable(pk, options)) return this.inner.query<T>(pk, options);
+    const list = pk === "DEMOS";
+    if (!list && !cacheable(pk, options)) return this.inner.query<T>(pk, options);
     const entries = this.cache.get(pk) ?? new Map();
+    if (entries.size >= MAX_ENTRIES) entries.clear();
     this.cache.set(pk, entries);
     const key = JSON.stringify(options);
     let entry = entries.get(key);
     if (!entry || entry.until <= this.now()) {
       // 問い合わせ中の結果も共有して、同時に来た分をまとめる
-      entry = { until: this.now() + this.ttl, items: this.inner.query(pk, options) };
+      entry = { until: this.now() + (list ? LIST_TTL : this.ttl), items: this.inner.query(pk, options) };
       entries.set(key, entry);
       entry.items.catch(() => entries.delete(key));
     }
@@ -36,11 +48,21 @@ export class CachedStore implements Store {
   }
 
   private forget(pk: string, sk: string) {
-    if (shared(pk, sk)) this.cache.delete(pk);
+    if (shared(pk, sk) || pk === "DEMOS") this.cache.delete(pk);
+    if (demoItem(pk, sk)) this.items.delete(`${pk} ${sk}`);
   }
 
-  get<T extends Item>(pk: string, sk: string) {
-    return this.inner.get<T>(pk, sk);
+  async get<T extends Item>(pk: string, sk: string) {
+    if (!demoItem(pk, sk)) return this.inner.get<T>(pk, sk);
+    const key = `${pk} ${sk}`;
+    let entry = this.items.get(key);
+    if (!entry || entry.until <= this.now()) {
+      entry = { until: this.now() + DEMO_TTL, item: this.inner.get(pk, sk) };
+      this.items.set(key, entry);
+      // 無かった結果は覚えない（でたらめな ID で増えないようにする）
+      entry.item.then((item) => item ?? this.items.delete(key), () => this.items.delete(key));
+    }
+    return structuredClone(await entry.item) as T | undefined;
   }
 
   async put(item: Item, condition?: Condition) {

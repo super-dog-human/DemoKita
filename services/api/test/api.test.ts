@@ -775,3 +775,38 @@ test("別のデモに参加すると、前のデモの参加は終わり、人�
   assert.equal((await me.request("GET", "/demos/demo-next/timeline")).status, 200);
   assert.equal((await s.ctx.store.query("DEMO#demo1", { prefix: "MEMBER#" })).length, 1);
 });
+
+test("参加人数と認証ログは、前回より後の分だけを読んで足していく", async () => {
+  const s = setup();
+  await seed(s);
+  const join = async () => {
+    const m = await member(s);
+    await m.checkIn();
+    return m;
+  };
+  const total = async () => (await s.ctx.store.get("DEMO#demo1", "SNAPSHOT"))?.total;
+
+  await join();
+  await join();
+  await aggregate(s.ctx);
+  assert.equal(await total(), 2, "締まる前の枠も数える");
+  s.clock.now += 11 * 60_000;
+  await aggregate(s.ctx);
+  assert.equal(await total(), 2, "締まった枠を覚えても、二重に数えない");
+
+  // 数え終えた分は読み直さないことを、元の項目を消して確かめる
+  for (const prefix of ["MEMBER#", "CHECKIN#"]) {
+    for (const item of await s.ctx.store.query("DEMO#demo1", { prefix })) await s.ctx.store.delete(item.pk, item.sk);
+  }
+  await join();
+  await aggregate(s.ctx);
+  assert.equal(await total(), 3);
+  s.clock.now += 11 * 60_000;
+  await aggregate(s.ctx);
+  await aggregate(s.ctx);
+  assert.equal(await total(), 3);
+
+  const logs = await Promise.all(["000001", "000002"].map((n) => s.logs.get(`logs/demo1/${n}.jsonl`)));
+  assert.deepEqual(logs.map((log) => log!.trim().split("\n").length - 1), [2, 1], "各回の新しい分だけを書き出す");
+  assert.equal(await s.logs.get("logs/demo1/000003.jsonl"), undefined);
+});
