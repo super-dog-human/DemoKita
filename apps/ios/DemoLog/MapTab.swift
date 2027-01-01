@@ -17,6 +17,7 @@ struct MapTab: View {
     /// ピンが重なっていて、どれを開くか選ぶとき
     @State private var choices: [Message]?
     @State private var choosing = false
+    @State private var shownCounts: [String: Int] = [:]
     @State private var composing = false
     @State private var listing = false
     /// 一覧で選んだデモ。一覧を閉じてから詳細を開く
@@ -133,12 +134,11 @@ struct MapTab: View {
                 // 最初の集計の前と、数える人がいない間（登録し直した端末だけのときなど）は出さない
                 if let headcount = model.currentCount {
                     Image(systemName: "person.fill").foregroundColor(Theme.green)
-                    Text(headcount.formatted())
+                    // 桁が増えても人数は省略せず、デモ名の方を縮める
+                    HeaderCount(demoID: demo.id, value: headcount, last: $shownCounts)
+                        .id(demo.id)
                         .font(.title2.weight(.bold))
-                        .monospacedDigit()
                         .foregroundColor(Theme.ink)
-                        // 桁が増えても人数は省略せず、デモ名の方を縮める
-                        .fixedSize()
                 }
             }
             .padding(.horizontal, 16)
@@ -352,5 +352,38 @@ private struct MessageChooser: View {
         }
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { choose(nil) }
+    }
+}
+
+/// 見出しの参加人数。増えたときは、参加したときと同じように数字を回す
+private struct HeaderCount: View {
+    let demoID: String
+    let value: Int
+    /// デモごとに、最後に見せた人数。ほかのタブにいる間に増えた分も、戻ったときに回す
+    @Binding private var last: [String: Int]
+    @State private var shown: Int
+
+    init(demoID: String, value: Int, last: Binding<[String: Int]>) {
+        self.demoID = demoID
+        self.value = value
+        _last = last
+        _shown = State(initialValue: min(last.wrappedValue[demoID] ?? value, value))
+    }
+
+    var body: some View {
+        RollingNumber(value: shown)
+            .task(id: value) {
+                if shown < value {
+                    // 画面が出た直後でも、変わる様子が見えるようにする
+                    try? await Task.sleep(nanoseconds: 300_000_000)
+                    guard !Task.isCancelled else { return }
+                    withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .spring(response: 0.6, dampingFraction: 0.75)) {
+                        shown = value
+                    }
+                } else {
+                    shown = value
+                }
+                last[demoID] = value
+            }
     }
 }

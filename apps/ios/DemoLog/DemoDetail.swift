@@ -200,14 +200,15 @@ struct DemoDetail: View {
 }
 
 /// 数字が変わると、変わった桁が下から回って入れ替わる。iOS 15 でも同じ動きにする
-private struct RollingNumber: View {
+struct RollingNumber: View {
     let value: Int
 
     var body: some View {
         let digits = Array(value.formatted())
         HStack(spacing: 0) {
-            // 右の桁から数えて、同じ位の字を見分ける
-            ForEach(Array(digits.enumerated()), id: \.offset) { index, digit in
+            // 右の桁から数えて、同じ位の字を見分ける。桁が増えても、下の位は同じ位のまま回る
+            ForEach(Array((0..<digits.count).reversed()), id: \.self) { place in
+                let digit = digits[digits.count - 1 - place]
                 ZStack {
                     Text(String(digit))
                         .monospacedDigit()
@@ -216,7 +217,6 @@ private struct RollingNumber: View {
                                                 removal: .move(edge: .top).combined(with: .opacity)))
                 }
                 .clipped()
-                .id(digits.count - index)
             }
         }
         .lineLimit(1)
