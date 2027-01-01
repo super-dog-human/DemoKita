@@ -5,7 +5,7 @@ import { aggregate } from "../src/aggregator.ts";
 import { devVerifier } from "../src/attest/dev.ts";
 import type { DeviceRegistry } from "../src/attest/types.ts";
 import type { Context } from "../src/context.ts";
-import { NG_WORDS } from "../src/filter.ts";
+import NG_WORDS from "../src/ng-words.json" with { type: "json" };
 import { cellCenter, groupCells } from "../src/geo.ts";
 import { findDemo, saveDemo, type Demo } from "../src/model.ts";
 import { authorOf, setRestricted } from "../src/moderation.ts";
@@ -705,21 +705,20 @@ test("ブロックした投稿者のメッセージと名前は、自分にだ�
   assert.equal(await hasBlocks(), false);
 });
 
-test("禁止語と連絡先は、投稿にも表示名にも使えない", async () => {
+test("禁止語（ng-words.json）と連絡先は、投稿にも表示名にも使えない", async () => {
   const s = setup();
   await seed(s);
-  await s.ctx.store.put({ ...NG_WORDS, words: ["禁止語テスト"] });
   const a = await member(s);
   await a.checkIn();
   const post = async (text: string) => {
     s.clock.now += 31_000;
     return (await a.request("POST", "/demos/demo1/messages", { location: a.location(), text })).status;
   };
-  for (const text of ["これは禁 止 語テストです", "090-1234-5678 に電話して", "０３（１２３４）５６７８", "a@example.com", "https://example.com"]) {
+  for (const text of [`これは${[...NG_WORDS[0]].join(" ")}です`, "090-1234-5678 に電話して", "０３（１２３４）５６７８", "a@example.com", "https://example.com"]) {
     assert.equal(await post(text), 422, text);
   }
   assert.equal(await post("2027-03-07 14:00 に集合、参加は 1000 人"), 201);
-  assert.equal((await a.request("PATCH", "/me", { displayName: "禁止語テスト" })).body.code, "rejected_text");
+  assert.equal((await a.request("PATCH", "/me", { displayName: NG_WORDS[0] })).body.code, "rejected_text");
 });
 
 test("審査用のデモは指定した版にだけ出し、見本を入れて、公開のファイルとログは残さない", async () => {

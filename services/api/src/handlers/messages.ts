@@ -174,7 +174,7 @@ export async function postMessage(call: Call) {
   // 改行は使えるが、空行の連続は 1 つにまとめる
   const text = str(body.text, "text", 1000).replace(/\r\n?/g, "\n").replace(/\n(?:[^\S\n]*\n){2,}/g, "\n\n").trim();
   if (text.length === 0 || [...text].length > MAX_TEXT) invalid("invalid text");
-  await assertAllowed(call.ctx.store, text);
+  assertAllowed(text);
 
   const cooldown = {
     pk: keys.device(account),

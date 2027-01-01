@@ -25,7 +25,7 @@ export async function updateProfile(call: Call) {
   if (body.displayName !== undefined) {
     displayName = body.displayName === null ? null : str(body.displayName, "displayName", 100).trim();
     if (displayName !== null && (displayName.length === 0 || [...displayName].length > 30)) invalid("invalid displayName");
-    if (displayName !== null) await assertAllowed(call.ctx.store, displayName);
+    if (displayName !== null) assertAllowed(displayName);
   }
   const { store } = call.ctx;
   await store.put({ ...profile, displayName });
