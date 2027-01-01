@@ -143,7 +143,6 @@ struct DemoDetail: View {
         // 数字を回すのは、サーバーが人数に数えたときだけ。参加済みや当日の再登録では回さない
         if increased, let before {
             model.countMyself(in: demo, total: before + 1)
-            try? await Task.sleep(nanoseconds: 200_000_000)
             withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .spring(response: 0.6, dampingFraction: 0.75)) {
                 headcount = before + 1
             }

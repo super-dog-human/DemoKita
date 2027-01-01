@@ -60,7 +60,7 @@ struct GoogleMap: UIViewRepresentable {
         map.isBuildingsEnabled = false
         map.settings.tiltGestures = false
         map.accessibilityElementsHidden = false
-        // Google Maps のピンには押している間の見た目がないので、指が触れたことを自分で調べる。地図の操作は妨げない
+        // ピンはすぐ開きたいので、指の動きを自分で調べる。地図の操作は妨げない
         let press = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.press(_:)))
         press.minimumPressDuration = 0
         press.cancelsTouchesInView = false
@@ -181,8 +181,6 @@ struct GoogleMap: UIViewRepresentable {
 
         init(_ parent: GoogleMap) { self.parent = parent }
 
-        /// 指が触れている間の見た目を、元に戻す処理。触れているピンがなければ nil
-        private var restore: (() -> Void)?
         private var pressStart = CGPoint.zero
         /// 指を離したら、ピンを押したことにする
         private var tappable = false
@@ -191,63 +189,25 @@ struct GoogleMap: UIViewRepresentable {
 
         func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 
-        /// 押している間は、ピンを半透明にする
+        /// 指の動きから、ピンを押したかを調べる
         @objc func press(_ gesture: UILongPressGestureRecognizer) {
             if gesture.state == .began { parent.onTouch() }
             guard let map = gesture.view as? GMSMapView else { return }
             let point = gesture.location(in: map)
             switch gesture.state {
             case .began:
-                release(after: 0)
                 pressStart = point
                 // 流れている地図を指で止めたときは、押したことにしない
                 tappable = !moving
-                guard let marker = marker(at: point, on: map) else { return }
-                restore = dim(marker, on: map)
             case .changed:
-                // 指を動かしたら、地図を動かす操作なので戻す
-                if hypot(point.x - pressStart.x, point.y - pressStart.y) > 10 {
-                    tappable = false
-                    release(after: 0)
-                }
+                // 指を動かしたら、地図を動かす操作
+                if hypot(point.x - pressStart.x, point.y - pressStart.y) > 10 { tappable = false }
             case .ended:
                 // 地図のタップの通知はダブルタップを待つぶん遅れるので、自分で調べてすぐ開く
-                release(after: 0.15)
                 if tappable { tap(pressStart, on: map) }
             default:
-                // すぐに指を離しても、変化が見えるようにする
-                release(after: 0.15)
+                break
             }
-        }
-
-        /// ピンを半透明にして、元に戻す処理を返す
-        private func dim(_ marker: GMSMarker, on map: GMSMapView) -> () -> Void {
-            // デモは、名前を変えず、丸だけを半透明にした絵に差し替える
-            if let demo = parent.demos.first(where: { $0.id == marker.userData as? String }) {
-                let icon = marker.icon
-                let title = map.camera.zoom >= 14 ? label(demo) : nil
-                marker.icon = PinImage.demo(title: title, joined: parent.joinedIDs.contains(demo.id), pressed: true, dark: parent.appearance.dark)
-                return { marker.icon = icon }
-            }
-            // 重なったメッセージは、押すとまとめて開くので、まとめて半透明にする
-            guard let top = parent.messages.first(where: { $0.id == marker.userData as? String }) else { return {} }
-            let center = bubble(top, on: map)
-            let restores = messageMarkers.compactMap { other -> (() -> Void)? in
-                guard let message = parent.messages.first(where: { $0.id == other.userData as? String }) else { return nil }
-                let p = bubble(message, on: map)
-                let distance = hypot(p.x - center.x, p.y - center.y)
-                guard distance < 22 else { return nil }
-                // ほぼ同じ位置のピンは、半透明だと透けて重なって見えるので、手前の 1 つだけを残す
-                other.opacity = other === marker ? 0.6 : distance < 6 ? 0 : 0.6
-                return { other.opacity = 1 }
-            }
-            return { restores.forEach { $0() } }
-        }
-
-        private func release(after delay: TimeInterval) {
-            guard let restore else { return }
-            self.restore = nil
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: restore)
         }
 
         /// 押した位置のピン。絵の上を押していれば手前のもの。外れていれば、近くのメッセージ（小さいので少し広めに取る）
@@ -338,37 +298,26 @@ enum PinImage {
     }
 
     /// デモは緑の丸で、名前があれば下に添える。参加中は緑と白を反転して右上にチェックの印を付ける（印があるので、色に頼らず見分けられる）
-    static func demo(title: String?, joined: Bool, pressed: Bool = false, dark: Bool) -> UIImage {
+    static func demo(title: String?, joined: Bool, dark: Bool) -> UIImage {
         // 暗い地図では明るい緑にして、上の絵を濃くする。参加中はその反対
         let green = dark ? Theme.uiBrightGreen : Theme.uiGreen
         let onGreen = dark ? Theme.uiOnBrightGreen : .white
         let ring = dark ? Theme.uiDarkRing : .white
-        // 押している間は、丸だけを半透明にする。名前は変えない
-        func circle(_ context: UIGraphicsImageRendererContext, draw: () -> Void) {
-            context.cgContext.saveGState()
-            context.cgContext.setAlpha(pressed ? 0.6 : 1)
-            context.cgContext.beginTransparencyLayer(auxiliaryInfo: nil)
-            draw()
-            context.cgContext.endTransparencyLayer()
-            context.cgContext.restoreGState()
-        }
         let attributes = demoTitleAttributes
         let labelSize = title.map(demoLabelSize) ?? .zero
         let size = CGSize(width: max(demoCenter * 2, labelSize.width), height: demoCenter * 2 + labelSize.height)
         return UIGraphicsImageRenderer(size: size).image { context in
             let area = CGRect(x: size.width / 2 - 23, y: demoCenter - 23, width: 46, height: 46)
-            circle(context) {
-                if joined {
-                    // 参加前の白い縁まで含めた大きさを、緑の縁の白い丸にする
-                    disc(in: area.insetBy(dx: 1.5, dy: 1.5), color: onGreen, ring: 4, ringColor: green)
-                    draw("megaphone", size: 18, weight: .regular, at: area, color: green)
-                    let badge = CGRect(x: area.midX + 7, y: area.midY - 25, width: 18, height: 18)
-                    disc(in: badge, color: green, ring: 2, ringColor: ring)
-                    draw("checkmark", size: 9, weight: .bold, at: badge, color: onGreen)
-                } else {
-                    disc(in: area, color: green, ring: 2.5, ringColor: ring)
-                    draw("megaphone", size: 18, weight: .regular, at: area, color: onGreen)
-                }
+            if joined {
+                // 参加前の白い縁まで含めた大きさを、緑の縁の白い丸にする
+                disc(in: area.insetBy(dx: 1.5, dy: 1.5), color: onGreen, ring: 4, ringColor: green)
+                draw("megaphone", size: 18, weight: .regular, at: area, color: green)
+                let badge = CGRect(x: area.midX + 7, y: area.midY - 25, width: 18, height: 18)
+                disc(in: badge, color: green, ring: 2, ringColor: ring)
+                draw("checkmark", size: 9, weight: .bold, at: badge, color: onGreen)
+            } else {
+                disc(in: area, color: green, ring: 2.5, ringColor: ring)
+                draw("megaphone", size: 18, weight: .regular, at: area, color: onGreen)
             }
             guard let title else { return }
             let label = CGRect(x: (size.width - labelSize.width) / 2, y: demoCenter * 2, width: labelSize.width, height: labelSize.height)

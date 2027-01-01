@@ -370,9 +370,6 @@ private struct HeaderCount: View {
         RollingNumber(value: shown)
             .task(id: value) {
                 if shown < value {
-                    // 画面が出た直後でも、変わる様子が見えるようにする
-                    try? await Task.sleep(nanoseconds: 300_000_000)
-                    guard !Task.isCancelled else { return }
                     withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .spring(response: 0.6, dampingFraction: 0.75)) {
                         shown = value
                     }
