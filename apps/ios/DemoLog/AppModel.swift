@@ -524,8 +524,10 @@ final class AppModel: ObservableObject {
 
     func report(_ message: Message, reason: ReportReason) async {
         guard let demoId = message.demoId else { return }
+        // サーバーはメールを送り終えるまで返さないので、印は先に変え、送れなかったら戻す
+        reported.insert(message.id)
         let done = await perform { try await api.report(demoId: demoId, messageId: message.id, reason: reason) }
-        if done { reported.insert(message.id) }
+        if !done { reported.remove(message.id) }
     }
 
     func block(_ message: Message) async -> Bool {
