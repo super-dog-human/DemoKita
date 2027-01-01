@@ -43,7 +43,7 @@ gcloud storage buckets update gs://$P-tfstate --versioning
 # 秘密の値（state に残さないため、Terraform では作らない）
 openssl rand -base64 48 | tr -d '\n' | gcloud secrets create demolog-session-token-key --project $P --data-file=-
 openssl rand -base64 32 | tr -d '\n' | gcloud secrets create demolog-dev-access-key --project $P --data-file=-   # staging だけ
-# DeviceCheck の鍵（production。チーム ID と鍵の ID は terraform.tfvars に書く）
+# DeviceCheck の鍵（production。staging で試す場合も。チーム ID と鍵の ID は terraform.tfvars に書く）
 gcloud secrets create demolog-devicecheck-key --project $P --data-file=AuthKey_XXXXXXXXXX.p8
 ```
 
