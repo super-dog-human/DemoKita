@@ -23,8 +23,8 @@ export async function listDemos({ ctx, query, headers }: Call) {
   return ok({ demos: demos.filter((d) => visibleTo(d, headers["x-app-version"])) });
 }
 
-/** 参加認証を受け付けない理由。受け付けるなら undefined */
-function rejection(call: Call, demo: Demo, at: Location): ErrorCode | undefined {
+/** 参加認証と投稿で、位置を受け付けない理由。受け付けるなら undefined */
+export function rejection(call: Call, demo: Demo, at: Location): ErrorCode | undefined {
   const now = call.ctx.now();
   if (!isEventDay(demo, now)) return "not_event_day";
   if (!call.ctx.allowSimulatedLocation && (at.simulated || at.externalAccessory)) return "simulated_location";

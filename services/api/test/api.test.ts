@@ -387,6 +387,10 @@ test("メッセージの投稿、削除、通報", async () => {
   assert.deepEqual(mine.body.position, { latitude: at.latitude, longitude: at.longitude }, "投稿の位置は丸めない");
   const away = { ...at, latitude: at.latitude + 0.01 };
   assert.equal((await post(b, { text: "帰り道", location: away })).body.code, "outside_area");
+  // 会場にいたときの古い位置や、粗い位置では投稿できない
+  const old = b.location({ capturedAt: new Date(s.clock.now - 10 * 60_000).toISOString() });
+  assert.equal((await post(b, { text: "帰り道", location: old })).body.code, "stale_location");
+  assert.equal((await post(b, { text: "帰り道", location: b.location({ horizontalAccuracy: 500 }) })).body.code, "low_accuracy");
   assert.equal((await post(a, { text: "連投" })).body.code, "rate_limited");
 
   const seen = (await b.request("GET", "/demos/demo1/messages")).body.messages;

@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { ApiError } from "../errors.ts";
 import { assertAllowed } from "../filter.ts";
-import { distanceMeters } from "../geo.ts";
 import { accountId, type Call, newId, noContent, ok } from "../http.ts";
 import { id, invalid, location, parseJson, str } from "../input.ts";
 import { like, likeStates, type LikeState, unlike } from "../likes.ts";
@@ -9,7 +8,7 @@ import { findDemo, type History, isEventDay, keys, participations, type Profile 
 import type { Item } from "../store.ts";
 import { DAY_MS, epochSeconds, jstDate, jstDayEnd, slotOf } from "../time.ts";
 import { profileOf } from "./auth.ts";
-import { active, joined } from "./demos.ts";
+import { active, joined, rejection } from "./demos.ts";
 
 export type Category = "urgent" | "info";
 const MAX_TEXT = 100;
@@ -166,9 +165,10 @@ export async function postMessage(call: Call) {
   const body = parseJson(call.body);
   const at = location(body.location);
   const now = call.ctx.now();
-  if (!isEventDay(demo, now)) throw new ApiError("not_event_day");
-  // 投稿の位置はそのまま地図に出るので、会場を離れた後（帰宅後など）の投稿は受け付けない
-  if (distanceMeters(at, demo.startPoint) > demo.radiusMeters) throw new ApiError("outside_area");
+  // 投稿の位置はそのまま地図に出るので、会場を離れた後（帰宅後など）の投稿は受け付けない。
+  // 古い位置や粗い位置で通らないよう、参加のときと同じ条件で確かめる
+  const reason = rejection(call, demo, at);
+  if (reason) throw new ApiError(reason);
   if (body.category !== undefined && body.category !== "urgent" && body.category !== "info") invalid("unknown category");
   const category = (body.category as Category | undefined) ?? "info";
   // 改行は使えるが、空行の連続は 1 つにまとめる
