@@ -1,7 +1,7 @@
 // お問い合わせフォーム（apps/site/contact.html）の送り先。Google Apps Script のウェブアプリとして配置する。
 // 通知先はスクリプトのプロパティ NOTIFY_TO。なければ、スクリプトの持ち主に送る。コードにはアドレスを書かない。
 
-const KINDS = { bug: "不具合", report: "投稿の通報", delete: "データの削除", other: "その他" };
+const KINDS = { inquiry: "問い合わせ", bug: "不具合・要望", other: "その他" };
 const MAX_LENGTH = 2000;
 const MAX_PER_HOUR = 20;
 
