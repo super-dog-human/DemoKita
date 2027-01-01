@@ -554,22 +554,29 @@ final class AppModel: ObservableObject {
     func setDisplayName(_ name: String) async -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let saved = await perform { try await api.setDisplayName(trimmed.isEmpty ? nil : trimmed) }
-        if saved { clearTimeline() }
+        if saved {
+            cachedProfile?.displayName = trimmed.isEmpty ? nil : trimmed
+            clearTimeline()
+        }
         return saved
     }
 
+    /// 設定画面を開くたびに読まないように、起動している間だけ覚えておく
+    private var cachedProfile: Profile?
+
     func profile() async -> Profile? {
-        var profile: Profile?
-        await perform { profile = try await api.profile() }
+        if let cachedProfile { return cachedProfile }
+        await perform { cachedProfile = try await api.profile() }
         // 別の端末でブロックした分や、機種変更の前の分も、ここで分かる
-        if let profile { UserDefaults.standard.set(profile.hasBlocks, forKey: "hasBlocks") }
-        return profile
+        if let cachedProfile { UserDefaults.standard.set(cachedProfile.hasBlocks, forKey: "hasBlocks") }
+        return cachedProfile
     }
 
     func deleteAccount() async {
         await perform {
             try await api.deleteAccount()
             UserDefaults.standard.removeObject(forKey: "hasBlocks")
+            cachedProfile = nil
             draft = nil
             countedMyself = nil
             history = []
