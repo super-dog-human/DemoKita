@@ -10,17 +10,17 @@ const SPOTS = [[0, 0], [0.0006, 0.0004], [-0.0005, 0.0007], [0.0003, -0.0008], [
 const PEOPLE = 24;
 /** 開始地点からのずれ（度）。地図でピンが分かれるように離す。重なった例として、最後の 2 件だけ同じ場所にする */
 const MESSAGES = [
-  { category: "info", spot: [0.0018, -0.0018], text: "Sample: The north exit is crowded. 北口は混み合っています。" },
-  { category: "urgent", spot: [0.0005, 0.0027], text: "Sample: Someone feels sick. Is there a nurse? 体調の悪い方がいます。看護のできる方はいませんか。" },
-  { category: "info", spot: [-0.0022, -0.0012], text: "Sample: You can get through on the south sidewalk. 南側の歩道は通れます。" },
-  { category: "info", spot: [-0.0012, 0.0022], text: "Sample: Water is available near the park. 公園の近くに給水所があります。" },
-  { category: "info", spot: [-0.0012, 0.0022], text: "Sample: The speeches have started. スピーチが始まりました。" },
+  { category: "info", spot: [0.0018, -0.0018], text: "北口は混み合っています。" },
+  { category: "urgent", spot: [0.0005, 0.0027], text: "体調の悪い方がいます。看護のできる方はいませんか。" },
+  { category: "info", spot: [-0.0022, -0.0012], text: "南側の歩道は通れます。" },
+  { category: "info", spot: [-0.0012, 0.0022], text: "公園の近くに給水所があります。" },
+  { category: "info", spot: [-0.0012, 0.0022], text: "スピーチが始まりました。" },
 ];
 const MESSAGE_SECONDS = 60 * 60;
 /** 見本を作り直すまでの時間 */
 const REFRESH_MS = 45 * 60 * 1000;
 /** 見本の参加者の名前。null は名前を決めていない人 */
-const NAMES = [null, "Sample: Haru", null, "Sample: ゆき", null, null, "Sample: Ken", null];
+const NAMES = [null, "はる", null, "ゆき", null, null, "けん", null];
 
 export async function seedReview(ctx: Context, demo: Demo): Promise<void> {
   const now = ctx.now();
