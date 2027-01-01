@@ -130,10 +130,12 @@ export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
 /** 開催日が終わったデモの人数とヒートマップの時系列を確定する */
 export async function finalize(ctx: Context, demo: Demo): Promise<void> {
   const pk = keys.demo(demo.id);
+  // 人数がデモに入っていれば確定済みなので、何も読まない
+  if (demo.total !== undefined) return;
   const done = await ctx.store.get(pk, "SUMMARY");
   if (done) {
-    // 人数をデモに持たせる前に確定した分
-    if (demo.total === undefined) await saveDemo(ctx.store, { ...demo, total: done.total as number });
+    // 確定した後、デモに人数を入れられなかった分
+    await saveDemo(ctx.store, { ...demo, total: done.total as number });
     return;
   }
   const cursor = await exportLog(ctx, demo);
@@ -163,10 +165,9 @@ export async function finalize(ctx: Context, demo: Demo): Promise<void> {
   await ctx.heatmap.put(`timelines/${demo.id}.json`, JSON.stringify({ total: JSON.parse(stored).total, frames }));
 
   const { total, duringEventHours, reRegistered } = JSON.parse(stored);
-  await saveDemo(ctx.store, { ...demo, total });
-
-  // 最後に書く。これがあれば確定済み
+  // これがあれば確定済み
   await ctx.store.put({ pk, sk: "SUMMARY", total, duringEventHours, reRegistered, logHash: sha256(stored) });
+  await saveDemo(ctx.store, { ...demo, total });
 }
 
 export async function aggregate(ctx: Context): Promise<void> {

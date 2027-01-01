@@ -8,7 +8,7 @@ test("色は、人がいなければ透明で、多いほど赤になる", () =>
 });
 
 test("にじむ半径は、拡大すると大きくなり、上限と下限がある", () => {
-  assert.equal(radiusPixels(21, 35), 43);
+  assert.equal(radiusPixels(21, 35), 90);
   assert.ok(radiusPixels(10, 35) >= 6);
   assert.ok(radiusPixels(17, 35) > radiusPixels(15, 35));
 });

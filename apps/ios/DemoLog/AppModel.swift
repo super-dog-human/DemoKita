@@ -12,6 +12,8 @@ struct MessageDraft {
 final class AppModel: ObservableObject {
     @Published var demos: [Demo] = []
     @Published var history: [Participation] = []
+    /// 参加しているかが分かるまで、地図にデモのピンを出さない（参加中のデモが、一瞬未参加に見えないように）
+    @Published private(set) var historyChecked = false
     @Published var snapshot: Snapshot?
     /// snapshot がどのデモのものか
     private var snapshotDemoID: String?
@@ -154,6 +156,11 @@ final class AppModel: ObservableObject {
     func run() async {
         // 現在地を待たずに、一覧を読み始める
         async let located: Void = firstLocation()
+        // 回線が遅いときは、待たずにピンを出す
+        Task {
+            try? await Task.sleep(nanoseconds: 10_000_000_000)
+            historyChecked = true
+        }
         await refreshIfStale()
         await located
         while !Task.isCancelled {
@@ -199,6 +206,8 @@ final class AppModel: ObservableObject {
             history = try await api.history()
             refreshed = .now
         }
+        // 通信できなくても、ピンは出す
+        historyChecked = true
     }
 
     /// 参加が記録できたら true。画面をすぐ閉じられるよう、続きの読み込みは待たない

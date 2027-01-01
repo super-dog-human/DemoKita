@@ -113,7 +113,7 @@ struct MapTab: View {
     @ViewBuilder private var map: some View {
         if GoogleMap.available {
             GoogleMap(
-                cells: model.mapCells, showHeatmap: showHeatmap, messages: pins, demos: model.today,
+                cells: model.mapCells, showHeatmap: showHeatmap, messages: pins, demos: model.historyChecked ? model.today : [],
                 joinedIDs: model.activeIDs, here: model.here, focus: focus, appearance: settings.appearance(systemDark: systemDark),
                 topInset: model.current == nil ? 64 : 116,
                 onRegion: showMessages, onDemo: { show($0) }, onMessages: open

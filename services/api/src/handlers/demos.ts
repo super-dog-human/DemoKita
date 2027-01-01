@@ -2,7 +2,7 @@ import { ApiError, type ErrorCode } from "../errors.ts";
 import { cellCenter, distanceMeters } from "../geo.ts";
 import { accountId, type Call, newId, ok } from "../http.ts";
 import { invalid, type Location, location, parseJson } from "../input.ts";
-import { type Demo, demosBetween, findDemo, type History, isEventDay, keys, type Profile, visibleTo } from "../model.ts";
+import { type Demo, demosBetween, findDemo, type History, isEventDay, keys, type Profile, visibleTo, MAX_DEMO_DAYS } from "../model.ts";
 import { DAY_MS, epochSeconds, jstDate, jstDayEnd, slotOf } from "../time.ts";
 import { verifyProof } from "./auth.ts";
 
@@ -188,7 +188,8 @@ async function end(call: Call, demo: Demo, history: History, now: number): Promi
 /** 参加中にできるのは 1 つだけ。別のデモに参加したら、開催中のほかの参加は終える */
 async function endOthers(call: Call, account: string, demoId: string, now: number) {
   for (const history of await call.ctx.store.query<History>(keys.device(account), { prefix: "HISTORY#" })) {
-    if (history.demoId === demoId || history.leftAt) continue;
+    // 開催期間の上限より前の参加は、もう終わったデモなので調べない
+    if (history.demoId === demoId || history.leftAt || now - history.joinedMs > MAX_DEMO_DAYS * DAY_MS) continue;
     const other = await findDemo(call.ctx.store, history.demoId);
     if (isEventDay(other, now)) await end(call, other, history, now);
   }
