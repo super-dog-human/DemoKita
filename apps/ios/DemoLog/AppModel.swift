@@ -73,6 +73,8 @@ final class AppModel: ObservableObject {
     @Published var busy = false
     /// 通報したメッセージ。参加の記録と同じく端末には残さないので、アプリを終了するまで
     @Published private(set) var reported: Set<String> = []
+    /// そのうち、送り終えたもの
+    @Published private(set) var reportSent: Set<String> = []
     /// 直近の現在地。地図の表示と、参加ボタンを有効にするかの判断に使う
     @Published var here: Point?
     /// 重ねて開いているシートの数。エラーは一番手前に出す
@@ -527,7 +529,7 @@ final class AppModel: ObservableObject {
         // サーバーはメールを送り終えるまで返さないので、印は先に変え、送れなかったら戻す
         reported.insert(message.id)
         let done = await perform { try await api.report(demoId: demoId, messageId: message.id, reason: reason) }
-        if !done { reported.remove(message.id) }
+        if done { reportSent.insert(message.id) } else { reported.remove(message.id) }
     }
 
     func block(_ message: Message) async -> Bool {

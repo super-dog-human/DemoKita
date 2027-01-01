@@ -47,7 +47,7 @@
 "投稿" = "Post";
 "参加人数：%@人" = "Participants: %@";
 "どれを開きますか？" = "Which one do you want to open?";
-"連絡しました" = "Reported";
+"通報しました" = "Reported";
 "管理者に連絡" = "Contact the administrator";
 "管理者に連絡する理由" = "Reason for contacting the administrator";
 "削除" = "Delete";

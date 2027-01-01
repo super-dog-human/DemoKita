@@ -60,6 +60,9 @@ struct MessageDetail: View {
                         HStack(spacing: 4) {
                             blockButton
                             reportButton
+                            if model.reportSent.contains(message.id) {
+                                Text(tr("通報しました")).font(.footnote).foregroundColor(Theme.green)
+                            }
                         }
                     }
                 }
@@ -77,7 +80,7 @@ struct MessageDetail: View {
         let reported = model.reported.contains(message.id)
         return Button { if !reported { reporting = true } } label: { smallIcon(reported ? "flag.fill" : "flag", color: reported ? Theme.green : .secondary) }
             .buttonStyle(.plain)
-            .accessibilityLabel(reported ? tr("連絡しました") : tr("管理者に連絡"))
+            .accessibilityLabel(reported ? tr("通報しました") : tr("管理者に連絡"))
             .confirmationDialog(tr("管理者に連絡する理由"), isPresented: $reporting, titleVisibility: .visible) {
                 ForEach(ReportReason.allCases, id: \.self) { reason in
                     Button(reason.label) {
