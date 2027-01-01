@@ -39,13 +39,6 @@ struct DemoDetail: View {
                 row("clock", demo.hours)
                 row("mappin", demo.venue)
                 row("person.2.fill", demo.organizer)
-                // Link はアプリ内ではなく、普段使っているブラウザで開く
-                Link(destination: demo.sourceUrl.flatMap(URL.init) ?? URL(string: "https://democalendar.jp/")!) {
-                    Label(tr("デモカレンダーで見る"), systemImage: "arrow.up.right.square")
-                        .font(.subheadline)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                }
                 Rule()
                 if let headcount {
                     VStack(spacing: 8) {

@@ -371,15 +371,9 @@ async function select(demo) {
   state.following = false;
   state.minutes = 0;
   const item = (label, value) => (value ? [element("dt", { textContent: label }), element("dd", { textContent: value })] : []);
-  // 個別のページがわからないデモは、アプリと同じくカレンダーの最初のページへ
-  const link = element("a", {
-    href: /^https?:\/\//.test(demo.sourceUrl ?? "") ? demo.sourceUrl : "https://democalendar.jp/",
-    target: "_blank", rel: "noopener noreferrer", textContent: "デモカレンダーで見る",
-  });
   $("panel-body").replaceChildren(
     element("h2", { textContent: demo.title }),
-    element("dl", {}, ...item("時間", period(demo)), ...item("主催", demo.organizer), ...item("開催地", demo.venue)),
-    link);
+    element("dl", {}, ...item("時間", period(demo)), ...item("主催", demo.organizer), ...item("開催地", demo.venue)));
   showList(false);
   // 狭い画面では、分布が隠れないように欄を畳む
   if (narrow()) fold(true);

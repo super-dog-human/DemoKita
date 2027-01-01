@@ -190,7 +190,7 @@ final class FlowTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "今日のテストデモ", "集計中")).firstMatch.tap()
         // 隠している地図の部品は、読み上げの対象にしない
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "参加中、")).firstMatch.exists)
-        XCTAssertTrue(app.links["デモカレンダーで見る"].waitForExistence(timeout: 10) || app.buttons["デモカレンダーで見る"].exists, "履歴から詳細が開かない")
+        XCTAssertTrue(app.staticTexts["ただいまの参加者数"].waitForExistence(timeout: 10), "履歴から詳細が開かない")
         sleep(2)
         shot(app, "7-record-detail")
     }
