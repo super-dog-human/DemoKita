@@ -106,13 +106,13 @@ struct GoogleMap: UIViewRepresentable {
         }
         coordinator.heatmap?.opacity = showHeatmap ? 1 : 0
 
-        let drawn = Drawn(messages: messages.map(\.id), demos: demos.map(\.id), joined: joinedIDs, language: AppLanguage.current)
+        let drawn = Drawn(messages: messages.map(\.id), demos: demos.map(\.id), joined: joinedIDs, language: AppLanguage.current, dark: appearance.dark)
         guard drawn != coordinator.drawn else { return }
         coordinator.drawn = drawn
         for marker in coordinator.messageMarkers + coordinator.demoMarkers { marker.map = nil }
         coordinator.messageMarkers = messages.map { message in
             let marker = GMSMarker(position: message.position.coordinate)
-            marker.icon = PinImage.message(message.category)
+            marker.icon = PinImage.message(message.category, dark: appearance.dark)
             marker.title = "\(message.category.label): \(message.text)"
             marker.userData = message.id
             // デモのピンの下に隠れる投稿（開始地点の近く）は、ピンの左上の角にずらして手前に描く
@@ -146,6 +146,7 @@ struct GoogleMap: UIViewRepresentable {
         var demos: [String]
         var joined: Set<String>
         var language: String
+        var dark: Bool
     }
 
     @MainActor final class Coordinator: NSObject, @preconcurrency GMSMapViewDelegate, UIGestureRecognizerDelegate {
@@ -164,7 +165,7 @@ struct GoogleMap: UIViewRepresentable {
             let titled = map.camera.zoom >= 14
             for marker in demoMarkers {
                 guard let demo = parent.demos.first(where: { $0.id == marker.userData as? String }) else { continue }
-                let icon = PinImage.demo(title: titled ? demo.title : nil, joined: parent.joinedIDs.contains(demo.id))
+                let icon = PinImage.demo(title: titled ? demo.title : nil, joined: parent.joinedIDs.contains(demo.id), dark: parent.appearance.dark)
                 marker.icon = icon
                 marker.groundAnchor = CGPoint(x: 0.5, y: PinImage.demoCenter / icon.size.height)
             }
@@ -203,7 +204,7 @@ struct GoogleMap: UIViewRepresentable {
             if let demo = parent.demos.first(where: { $0.id == marker.userData as? String }) {
                 let icon = marker.icon
                 let title = map.camera.zoom >= 14 ? demo.title : nil
-                marker.icon = PinImage.demo(title: title, joined: parent.joinedIDs.contains(demo.id), pressed: true)
+                marker.icon = PinImage.demo(title: title, joined: parent.joinedIDs.contains(demo.id), pressed: true, dark: parent.appearance.dark)
                 return { marker.icon = icon }
             }
             // 重なったメッセージは、押すとまとめて開くので、まとめて半透明にする
@@ -316,7 +317,10 @@ enum PinImage {
     }
 
     /// デモは緑の丸で、名前があれば下に添える。参加中は緑と白を反転して右上にチェックの印を付ける（印があるので、色に頼らず見分けられる）
-    static func demo(title: String?, joined: Bool, pressed: Bool = false) -> UIImage {
+    static func demo(title: String?, joined: Bool, pressed: Bool = false, dark: Bool) -> UIImage {
+        // 暗い地図では明るい緑にして、上の絵を濃くする。参加中はその反対
+        let green = dark ? Theme.uiBrightGreen : Theme.uiGreen
+        let onGreen = dark ? Theme.uiOnBrightGreen : .white
         // 押している間は、丸だけを半透明にする。名前は変えない
         func circle(_ context: UIGraphicsImageRendererContext, draw: () -> Void) {
             context.cgContext.saveGState()
@@ -334,14 +338,14 @@ enum PinImage {
             circle(context) {
                 if joined {
                     // 参加前の白い縁まで含めた大きさを、緑の縁の白い丸にする
-                    disc(in: area.insetBy(dx: 1.5, dy: 1.5), color: .white, ring: 4, ringColor: Theme.uiGreen)
-                    draw("megaphone", size: 18, weight: .regular, at: area, color: Theme.uiGreen)
+                    disc(in: area.insetBy(dx: 1.5, dy: 1.5), color: onGreen, ring: 4, ringColor: green)
+                    draw("megaphone", size: 18, weight: .regular, at: area, color: green)
                     let badge = CGRect(x: area.midX + 7, y: area.midY - 25, width: 18, height: 18)
-                    disc(in: badge, color: Theme.uiGreen, ring: 2)
-                    draw("checkmark", size: 9, weight: .bold, at: badge)
+                    disc(in: badge, color: green, ring: 2)
+                    draw("checkmark", size: 9, weight: .bold, at: badge, color: onGreen)
                 } else {
-                    disc(in: area, color: Theme.uiGreen, ring: 2.5)
-                    draw("megaphone", size: 18, weight: .regular, at: area)
+                    disc(in: area, color: green, ring: 2.5)
+                    draw("megaphone", size: 18, weight: .regular, at: area, color: onGreen)
                 }
             }
             guard let title else { return }
@@ -359,8 +363,9 @@ enum PinImage {
     static let messageCenter = CGPoint(x: 0, y: -24)
 
     /// メッセージは丸に短いしっぽを付けて、白で縁取る。区分は色と絵の両方で分ける
-    static func message(_ category: MessageCategory) -> UIImage {
-        let color = category == .urgent ? Theme.uiRed : Theme.uiGreen
+    static func message(_ category: MessageCategory, dark: Bool) -> UIImage {
+        let color = category == .urgent ? Theme.uiRed : dark ? Theme.uiBrightGreen : Theme.uiGreen
+        let onColor = category != .urgent && dark ? Theme.uiOnBrightGreen : .white
         return UIGraphicsImageRenderer(size: messageSize).image { _ in
             let circle = CGRect(x: 3, y: 3, width: 30, height: 30)
             let tail = UIBezierPath()
@@ -377,7 +382,7 @@ enum PinImage {
             tail.fill()
             UIBezierPath(ovalIn: circle).fill()
             // ピンは小さいので、一覧の絵から囲みを外した形にする
-            draw(category == .urgent ? "exclamationmark" : "ellipsis", size: category == .urgent ? 13.5 : 18, weight: .bold, at: circle)
+            draw(category == .urgent ? "exclamationmark" : "ellipsis", size: category == .urgent ? 13.5 : 18, weight: .bold, at: circle, color: onColor)
         }
     }
 

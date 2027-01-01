@@ -20,7 +20,7 @@ struct TimelineTab: View {
             Circle().fill(Theme.green).frame(width: 8, height: 8).accessibilityHidden(true)
             Text(model.current?.title ?? "")
                 .font(.headline)
-                .foregroundColor(Theme.ink)
+                .foregroundColor(Theme.timelineInk)
                 .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
@@ -56,7 +56,7 @@ struct TimelineTab: View {
                     if model.timelineFetched == nil {
                         ProgressView().frame(maxWidth: .infinity)
                     } else {
-                        Text(tr("まだありません")).foregroundColor(Theme.muted)
+                        Text(tr("まだありません")).foregroundColor(Theme.timelineMuted)
                     }
                 }
                 ForEach(model.timeline) { entry in
@@ -97,9 +97,9 @@ struct TimelineTab: View {
     private func joinRow(_ name: String, at time: Date) -> some View {
         HStack(spacing: 14) {
             Image(systemName: "person.fill").foregroundColor(Theme.green).frame(width: 34).accessibilityHidden(true)
-            Text(tr("%@さんが参加しました", name)).foregroundColor(Theme.muted)
+            Text(tr("%@さんが参加しました", name)).foregroundColor(Theme.timelineMuted)
             Spacer(minLength: 8)
-            Text(time, style: .time).font(.caption).monospacedDigit().foregroundColor(Theme.muted)
+            Text(time, style: .time).font(.subheadline).monospacedDigit().foregroundColor(Theme.timelineMuted)
         }
         .frame(minHeight: 40)
         .accessibilityElement(children: .combine)
@@ -118,19 +118,19 @@ struct MessageRow: View {
                 HStack(alignment: .top, spacing: 14) {
                     Image(systemName: message.category.symbol)
                         .font(.system(size: message.category == .urgent ? 14 : 18, weight: .bold))
-                        .foregroundColor(.white)
+                        .foregroundColor(message.category.onColor)
                         .frame(width: 34, height: 34)
                         .background(Circle().fill(message.category.color))
                         .accessibilityLabel(message.category.label)
                     VStack(alignment: .leading, spacing: 8) {
                         // 改行の多い投稿で一覧が埋まらないように、全文は詳細で読む
-                        Text(message.text).foregroundColor(Theme.ink).lineLimit(5)
-                        Text(message.author).font(.caption.bold()).foregroundColor(Theme.muted)
+                        Text(message.text).foregroundColor(Theme.timelineInk).lineLimit(5)
+                        Text(message.author).font(.subheadline.bold()).foregroundColor(Theme.timelineMuted)
                             // いいねと重ならないようにする
                             .padding(.trailing, 56)
                     }
                     Spacer(minLength: 8)
-                    Text(message.postedAt, style: .time).font(.caption).monospacedDigit().foregroundColor(Theme.muted)
+                    Text(message.postedAt, style: .time).font(.subheadline).monospacedDigit().foregroundColor(Theme.timelineMuted)
                 }
                 // 余白を押しても開くように、行の幅いっぱいを当たり判定にする
                 .contentShape(Rectangle())

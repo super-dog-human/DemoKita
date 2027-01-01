@@ -27,7 +27,9 @@ struct ConsentView: View {
                 section(tr("機種変更"), tr("引き継ぎ用の情報を iCloud キーチェーンに保存します。同じ Apple アカウントの端末で、参加の記録を引き継げます。"))
                 section(tr("地図の提供元"), tr("地図の表示には Google Maps を使います。端末の識別子や利用状況などが Google に送られます。"))
                 section(tr("注意"), tr("デモへの参加は、思想や信条に関わる情報です。納得した場合だけ使ってください。投稿では、個人情報の書き込みや嫌がらせを禁止します。違反した投稿は、管理者に連絡できます。"))
-                Button(tr("同意してはじめる")) { agree(name.trimmingCharacters(in: .whitespacesAndNewlines)) }
+                Button { agree(name.trimmingCharacters(in: .whitespacesAndNewlines)) } label: {
+                    Text(tr("同意してはじめる")).foregroundColor(Theme.onGreen)
+                }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
                     .frame(maxWidth: .infinity)

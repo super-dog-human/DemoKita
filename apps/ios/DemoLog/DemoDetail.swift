@@ -188,7 +188,7 @@ struct DemoDetail: View {
                     Text("+1").font(.system(size: compact ? 28 : 44, weight: .bold)).accessibilityHidden(true)
                     Text(model.busy ? tr("確認しています…") : tr("参加する")).font(.subheadline.bold())
                 }
-                .foregroundColor(.white)
+                .foregroundColor(enabled ? Theme.onGreen : .white)
                 .frame(maxWidth: .infinity, minHeight: compact ? 72 : 108)
                 .background(RoundedRectangle(cornerRadius: 10).fill(enabled ? Theme.greenFill : Color.gray.opacity(0.45)))
             }

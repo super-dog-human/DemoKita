@@ -3,6 +3,8 @@ import SwiftUI
 
 extension MessageCategory {
     var color: Color { self == .urgent ? Theme.redFill : Theme.greenFill }
+    /// color で塗った上に載せる文字と絵の色
+    var onColor: Color { self == .urgent ? .white : Theme.onGreen }
     var symbol: String { self == .urgent ? "exclamationmark" : "ellipsis" }
 }
 

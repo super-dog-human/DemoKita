@@ -212,7 +212,7 @@ struct MapTab: View {
                 } label: {
                     Label(tr("投稿"), systemImage: "plus.bubble")
                         .font(.headline)
-                        .foregroundColor(.white)
+                        .foregroundColor(Theme.onGreen)
                         .padding(.horizontal, 22)
                         .frame(minHeight: 54)
                         .background(Capsule().fill(Theme.greenFill).shadow(color: .black.opacity(0.2), radius: 4, y: 2))

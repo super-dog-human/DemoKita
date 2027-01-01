@@ -107,7 +107,7 @@ struct ComposeView: View {
         } label: {
             Text(tr("送信"))
                 .font(.subheadline.bold())
-                .foregroundColor(.white)
+                .foregroundColor(enabled ? Theme.onGreen : .white)
                 .padding(.horizontal, 18)
                 .frame(minHeight: 36)
                 .background(Capsule().fill(enabled ? Theme.greenFill : Color.gray.opacity(0.45)))
@@ -130,7 +130,7 @@ struct ComposeView: View {
                 Button { category = item } label: {
                     Text(item.label)
                         .font(.subheadline.weight(selected ? .bold : .regular))
-                        .foregroundColor(selected ? .white : .secondary)
+                        .foregroundColor(selected ? item.onColor : .secondary)
                         .frame(maxWidth: .infinity, minHeight: compact ? 36 : 44)
                         .background(Capsule().fill(selected ? item.color : Color.gray.opacity(0.18)))
                 }
