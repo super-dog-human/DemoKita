@@ -122,6 +122,8 @@ struct GoogleMap: UIViewRepresentable {
                 y: PinImage.messageAnchor.y - shift.y / marker.icon!.size.height
             )
             marker.zIndex = shift == .zero ? 2 : 4
+            // 下に隠れたピンがタップを先に受け取らないように、ピンはすべて自分で判定する
+            marker.isTappable = false
             marker.map = map
             return marker
         }
@@ -131,7 +133,7 @@ struct GoogleMap: UIViewRepresentable {
             marker.userData = demo.id
             // デモのピンは、重ならないメッセージより手前に置く
             marker.zIndex = 3
-            // 標準の当たり判定は画像の四角全体で、デモ名の幅だけ円の左右まで押せてしまうので、自分で判定する
+            // 標準の当たり判定は画像の四角全体で、デモ名の幅だけ円の左右まで押せてしまう
             marker.isTappable = false
             marker.map = map
             return marker
@@ -225,18 +227,24 @@ struct GoogleMap: UIViewRepresentable {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: restore)
         }
 
+        /// 押した位置のピン。絵の上を押していれば手前のもの。外れていれば、近くのメッセージ（小さいので少し広めに取る）
         private func marker(at point: CGPoint, on map: GMSMapView) -> GMSMarker? {
-            let hits = (demoMarkers + messageMarkers).filter { marker in
-                if let message = parent.messages.first(where: { $0.id == marker.userData as? String }) {
-                    let p = bubble(message, on: map)
-                    return hypot(p.x - point.x, p.y - point.y) < 22
-                }
+            func distance(_ marker: GMSMarker) -> CGFloat? {
+                guard let message = parent.messages.first(where: { $0.id == marker.userData as? String }) else { return nil }
+                let p = bubble(message, on: map)
+                return hypot(p.x - point.x, p.y - point.y)
+            }
+            let drawn = (demoMarkers + messageMarkers).filter { marker in
+                if let distance = distance(marker) { return distance <= 17 }
                 guard let demo = parent.demos.first(where: { $0.id == marker.userData as? String }) else { return false }
                 let p = map.projection.point(for: marker.position)
                 return PinImage.demoContains(CGPoint(x: point.x - p.x, y: point.y - p.y), title: map.camera.zoom >= 14 ? demo.title : nil)
             }
             // 重なっていれば、手前のもの
-            return hits.reversed().max { $0.zIndex < $1.zIndex }
+            if let front = drawn.reversed().max(by: { $0.zIndex < $1.zIndex }) { return front }
+            return messageMarkers.compactMap { marker in distance(marker).map { (marker, $0) } }
+                .filter { $0.1 < 22 }
+                .min { $0.1 < $1.1 }?.0
         }
 
         func mapView(_ mapView: GMSMapView, idleAt position: GMSCameraPosition) {
@@ -256,22 +264,17 @@ struct GoogleMap: UIViewRepresentable {
             return CGPoint(x: p.x + PinImage.messageCenter.x + shift.x, y: p.y + PinImage.messageCenter.y + shift.y)
         }
 
-        /// 押した位置の近くにあるメッセージを集める。重なったピンはまとめて渡して選んでもらう
-        private func tapped(_ point: CGPoint, on map: GMSMapView) {
-            let messages = parent.messages.filter {
-                let p = bubble($0, on: map)
-                return hypot(p.x - point.x, p.y - point.y) < 22
-            }
-            if !messages.isEmpty { parent.onMessages(messages) }
-        }
-
-        /// 地図や現在地の点を押したとき。手前にあるのがデモのピンなら詳細を開き、そうでなければメッセージを探す
+        /// ピンを押していれば、デモは詳細を開き、メッセージは重なっているものをまとめて渡して選んでもらう
         private func tap(_ point: CGPoint, on map: GMSMapView) {
-            let front = marker(at: point, on: map)
-            if let demo = parent.demos.first(where: { $0.id == front?.userData as? String }) {
+            guard let front = marker(at: point, on: map) else { return }
+            if let demo = parent.demos.first(where: { $0.id == front.userData as? String }) {
                 parent.onDemo(demo)
-            } else {
-                tapped(point, on: map)
+            } else if let top = parent.messages.first(where: { $0.id == front.userData as? String }) {
+                let center = bubble(top, on: map)
+                parent.onMessages(parent.messages.filter {
+                    let p = bubble($0, on: map)
+                    return hypot(p.x - center.x, p.y - center.y) < 22
+                })
             }
         }
 
@@ -282,16 +285,6 @@ struct GoogleMap: UIViewRepresentable {
 
         func mapView(_ mapView: GMSMapView, didTapAt coordinate: CLLocationCoordinate2D) {
             tap(mapView.projection.point(for: coordinate), on: mapView)
-        }
-
-        /// デモのピンは押せない扱いにしているので、ここに来るのはメッセージのピンだけ
-        func mapView(_ mapView: GMSMapView, didTap marker: GMSMarker) -> Bool {
-            if let message = parent.messages.first(where: { $0.id == marker.userData as? String }) {
-                // ピンが押されたときは、その吹き出しの位置で集める（ずらしたピンは、投稿の位置と離れている）
-                tapped(bubble(message, on: mapView), on: mapView)
-            }
-            // 吹き出しは出さず、詳細の画面を開く
-            return true
         }
     }
 }
