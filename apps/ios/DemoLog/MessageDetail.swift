@@ -72,12 +72,11 @@ struct MessageDetail: View {
         .halfSheet()
     }
 
+    // 通報した後は何もしない。無効にすると灰色になり、タップを受けないようにすると隣のボタンが反応する
     private var reportButton: some View {
         let reported = model.reported.contains(message.id)
-        return Button { reporting = true } label: { smallIcon(reported ? "flag.fill" : "flag", color: reported ? Theme.green : .secondary) }
+        return Button { if !reported { reporting = true } } label: { smallIcon(reported ? "flag.fill" : "flag", color: reported ? Theme.green : .secondary) }
             .buttonStyle(.plain)
-            // 無効にすると灰色になるので、押せなくするだけにする
-            .allowsHitTesting(!reported)
             .accessibilityLabel(reported ? tr("連絡しました") : tr("管理者に連絡"))
             .confirmationDialog(tr("管理者に連絡する理由"), isPresented: $reporting, titleVisibility: .visible) {
                 ForEach(ReportReason.allCases, id: \.self) { reason in
