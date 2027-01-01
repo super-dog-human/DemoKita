@@ -71,6 +71,8 @@ final class AppModel: ObservableObject {
     /// 画面の言語。nil は端末の設定に合わせる
     @Published private(set) var language = AppLanguage.selected
     @Published var busy = false
+    /// 通報したメッセージ。参加の記録と同じく端末には残さないので、アプリを終了するまで
+    @Published private(set) var reported: Set<String> = []
     /// 直近の現在地。地図の表示と、参加ボタンを有効にするかの判断に使う
     @Published var here: Point?
     /// 重ねて開いているシートの数。エラーは一番手前に出す
@@ -522,7 +524,8 @@ final class AppModel: ObservableObject {
 
     func report(_ message: Message, reason: ReportReason) async {
         guard let demoId = message.demoId else { return }
-        await perform { try await api.report(demoId: demoId, messageId: message.id, reason: reason) }
+        let done = await perform { try await api.report(demoId: demoId, messageId: message.id, reason: reason) }
+        if done { reported.insert(message.id) }
     }
 
     func block(_ message: Message) async -> Bool {

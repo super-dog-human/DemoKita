@@ -12,13 +12,19 @@ export function reportNotifier(env: Env, send: typeof fetch = fetch): Context["n
     };
   }
   return async (subject, message) => {
+    // 送れなかったら通報を失敗にして、利用者がやり直せるようにする。管理者が気づけるようにログを残すが、本文や ID は入れない
+    const failed = (reason: string) => {
+      console.error(JSON.stringify({ severity: "ERROR", event: "report_failed", message: `通報のメールを送れません（${reason}）` }));
+      return new Error(`通報のメールを送れません（${reason}）`);
+    };
     const response = await send(url, {
       method: "POST",
       body: new URLSearchParams({ kind: "report-message", token, subject: `${subject}（${env.APP_ENV}）`, message }),
       signal: AbortSignal.timeout(8000),
+    }).catch((e: Error) => {
+      throw failed(e.name);
     });
-    // 送れなかったら通報を失敗にして、利用者がやり直せるようにする。本文はログに残さない
     const result = response.ok ? ((await response.json().catch(() => ({}))) as { ok?: boolean }) : {};
-    if (!result.ok) throw new Error(`通報のメールを送れません（${response.status}）`);
+    if (!result.ok) throw failed(String(response.status));
   };
 }

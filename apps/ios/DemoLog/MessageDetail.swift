@@ -15,7 +15,6 @@ struct MessageDetail: View {
     /// 地図へ移る操作。地図から開いたときは渡さない
     var showOnMap: (() -> Void)? = nil
     @State private var reporting = false
-    @State private var reported = false
     @State private var deleting = false
     @State private var blocking = false
 
@@ -74,16 +73,17 @@ struct MessageDetail: View {
     }
 
     private var reportButton: some View {
-        Button { reporting = true } label: { smallIcon(reported ? "flag.fill" : "flag") }
+        let reported = model.reported.contains(message.id)
+        return Button { reporting = true } label: { smallIcon(reported ? "flag.fill" : "flag", color: reported ? Theme.green : .secondary) }
             .buttonStyle(.plain)
-            .disabled(reported)
+            // 無効にすると灰色になるので、押せなくするだけにする
+            .allowsHitTesting(!reported)
             .accessibilityLabel(reported ? tr("連絡しました") : tr("管理者に連絡"))
             .confirmationDialog(tr("管理者に連絡する理由"), isPresented: $reporting, titleVisibility: .visible) {
                 ForEach(ReportReason.allCases, id: \.self) { reason in
                     Button(reason.label) {
                         Task {
                             await model.report(message, reason: reason)
-                            reported = model.errorMessage == nil
                         }
                     }
                 }
@@ -118,10 +118,10 @@ struct MessageDetail: View {
             }
     }
 
-    private func smallIcon(_ symbol: String) -> some View {
+    private func smallIcon(_ symbol: String, color: Color = .secondary) -> some View {
         Image(systemName: symbol)
             .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(color)
             .frame(width: 36, height: 44, alignment: .leading)
             .contentShape(Rectangle())
     }

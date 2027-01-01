@@ -184,11 +184,11 @@ struct DemoDetail: View {
                 Task { await join() }
             } label: {
                 VStack(spacing: 0) {
-                    Text("+1").font(.system(size: compact ? 28 : 44, weight: .bold)).accessibilityHidden(true)
+                    Text("+1").font(.system(size: compact ? 38 : 64, weight: .black)).accessibilityHidden(true)
                     Text(model.busy ? tr("確認しています…") : tr("参加する")).font(.subheadline.bold())
                 }
                 .foregroundColor(enabled ? Theme.onGreen : .white)
-                .frame(maxWidth: .infinity, minHeight: compact ? 72 : 108)
+                .frame(maxWidth: .infinity, minHeight: compact ? 108 : 170)
                 .background(RoundedRectangle(cornerRadius: 10).fill(enabled ? Theme.greenFill : Color.gray.opacity(0.45)))
             }
             .buttonStyle(.plain)

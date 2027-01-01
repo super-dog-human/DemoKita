@@ -7,9 +7,9 @@ resource "google_logging_project_exclusion" "requests" {
   depends_on = [google_project_service.this]
 }
 
-# メッセージの通報を、メールで管理者に知らせる
+# 通報を管理者に知らせる。report_url があれば通報は Apps Script がメールするので、ここではその失敗だけを知らせる
 resource "google_monitoring_notification_channel" "reports" {
-  count = var.report_email == "" || var.report_url != "" ? 0 : 1
+  count = var.report_email == "" ? 0 : 1
 
   project      = var.project_id
   display_name = "${local.name} 通報"
@@ -22,16 +22,16 @@ resource "google_monitoring_notification_channel" "reports" {
 }
 
 resource "google_monitoring_alert_policy" "reports" {
-  count = var.report_email == "" || var.report_url != "" ? 0 : 1
+  count = var.report_email == "" ? 0 : 1
 
   project      = var.project_id
-  display_name = "${local.name} メッセージの通報（${var.env}）"
+  display_name = "${local.name} ${var.report_url == "" ? "メッセージの通報" : "通報のメールの送信失敗"}（${var.env}）"
   combiner     = "OR"
 
   conditions {
-    display_name = "通報"
+    display_name = var.report_url == "" ? "通報" : "送信失敗"
     condition_matched_log {
-      filter = "resource.type=\"cloud_run_revision\" AND jsonPayload.event=\"report\""
+      filter = "resource.type=\"cloud_run_revision\" AND jsonPayload.event=\"${var.report_url == "" ? "report" : "report_failed"}\""
     }
   }
 
@@ -42,7 +42,7 @@ resource "google_monitoring_alert_policy" "reports" {
   }
 
   documentation {
-    content = "内容はログの jsonPayload.message を参照。対応の手順は services/api/README.md"
+    content = var.report_url == "" ? "内容はログの jsonPayload.message を参照。対応の手順は services/api/README.md" : "通報のメールを送れませんでした。Apps Script の配置と合言葉を確かめてください（apps/contact/README.md）"
   }
 
   notification_channels = [google_monitoring_notification_channel.reports[0].id]
