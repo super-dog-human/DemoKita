@@ -52,7 +52,7 @@ variable "apple_team_id" {
 
 variable "apple_bundle_id" {
   type    = string
-  default = "jp.demolog.app"
+  default = "jp.demokita.app"
 }
 
 variable "devicecheck_key_id" {
