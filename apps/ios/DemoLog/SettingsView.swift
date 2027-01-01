@@ -19,6 +19,12 @@ struct SettingsView: View {
     @State private var dimmed = false
     private var map = MapSettings()
 
+    /// 覚えている名前は、入力欄を作る時点で入れる（表示した後に入れると、欄が空のままになることがある）
+    init(cachedName: String?) {
+        _name = State(initialValue: cachedName ?? "")
+        _savedName = State(initialValue: cachedName ?? "")
+    }
+
     var body: some View {
         Stack {
             List {

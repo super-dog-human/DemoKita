@@ -562,7 +562,7 @@ final class AppModel: ObservableObject {
     }
 
     /// 設定画面を開くたびに読まないように、起動している間だけ覚えておく
-    private var cachedProfile: Profile?
+    private(set) var cachedProfile: Profile?
 
     func profile() async -> Profile? {
         if let cachedProfile { return cachedProfile }

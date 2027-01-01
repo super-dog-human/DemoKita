@@ -59,7 +59,7 @@ struct RootView: View {
                 case .map: EmptyView()
                 case .timeline: TimelineTab()
                 case .record: RecordTab()
-                case .settings: SettingsView()
+                case .settings: SettingsView(cachedName: model.cachedProfile?.displayName)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
