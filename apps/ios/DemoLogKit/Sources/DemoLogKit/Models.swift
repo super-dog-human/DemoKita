@@ -101,7 +101,7 @@ public struct Cell: Codable, Hashable, Sendable {
 public struct Participant: Codable, Identifiable, Hashable, Sendable {
     public var id: String
     public var displayName: String?
-    public var name: String { displayName ?? tr("主権者") }
+    public var name: String { displayName ?? tr("市民") }
     public var joinedAt: Date
 }
 
@@ -143,7 +143,7 @@ public struct Message: Codable, Identifiable, Hashable, Sendable {
     /// API の応答にはない。取得した側が入れる
     public var demoId: String?
 
-    public var author: String { displayName ?? tr("主権者") }
+    public var author: String { displayName ?? tr("市民") }
 
 }
 

@@ -282,7 +282,7 @@ paths:
                       required: [id, displayName, joinedAt]
                       properties:
                         id: { type: string, description: 一覧の中で参加を区別する値。参加 ID とは無関係 }
-                        displayName: { type: [string, "null"], description: null はアプリで「主権者」と表示する }
+                        displayName: { type: [string, "null"], description: null はアプリで「市民」と表示する }
                         joinedAt: { type: string, format: date-time }
                   next: { type: [string, "null"], description: これより古いものを読むときの before。null はもうない }
         default: { $ref: "#/components/responses/Error" }
@@ -455,7 +455,7 @@ paths:
     patch:
       tags: [me]
       operationId: updateProfile
-      summary: 設定を変える。指定した項目だけが変わる。displayName は null にすると「主権者」と表示される
+      summary: 設定を変える。指定した項目だけが変わる。displayName は null にすると「市民」と表示される
       requestBody:
         required: true
         content:

@@ -9,7 +9,7 @@
 "はじめる前に" = "Trước khi bắt đầu";
 "このアプリは、デモの開始地点の近くにいたことを記録し、参加人数を数えます。" = "Ứng dụng này ghi lại việc bạn đã ở gần điểm xuất phát của cuộc biểu tình và đếm số người tham gia.";
 "名前" = "Tên";
-"主権者" = "Công dân";
+"市民" = "Công dân";
 "本名でなくてかまいません。後から設定で変えられます。" = "Không cần dùng tên thật. Bạn có thể đổi sau trong phần Cài đặt.";
 "誰でも見られるもの（参加していない人にも）" = "Ai cũng xem được (kể cả người không tham gia)";
 "・地図上の人数の分布。あなたの位置は約50m単位で数えます。開催中は2人以上いる場所だけを表示し、地図を引くと約200mの範囲でもまとめます。翌日以降のWeb版では、1人だけの場所も表示します。" = "• Phân bố số người trên bản đồ. Vị trí của bạn được đếm theo đơn vị khoảng 50 m. Trong thời gian diễn ra, chỉ hiển thị nơi có từ hai người trở lên, và khi thu nhỏ bản đồ còn gộp theo khu vực khoảng 200 m. Từ ngày hôm sau, bản web cũng hiển thị nơi chỉ có một người.";

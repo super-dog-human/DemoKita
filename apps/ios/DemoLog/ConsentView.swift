@@ -13,7 +13,7 @@ struct ConsentView: View {
                 Text(tr("このアプリは、デモの開始地点の近くにいたことを記録し、参加人数を数えます。"))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(tr("名前")).font(.headline)
-                    TextField(tr("主権者"), text: $name)
+                    TextField(tr("市民"), text: $name)
                         .textFieldStyle(.roundedBorder)
                         .accessibilityLabel(tr("名前"))
                         .accessibilityIdentifier("name")

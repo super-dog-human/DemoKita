@@ -29,7 +29,7 @@ struct SettingsView: View {
         Stack {
             List {
                 Section(tr("名前")) {
-                    TextField(tr("主権者"), text: $name)
+                    TextField(tr("市民"), text: $name)
                         // サーバーの上限（30 文字）を超えると保存できないので、入力で止める
                         .onValueChange(of: name) { new in
                             if new.count > 30 { name = String(new.prefix(30)) }

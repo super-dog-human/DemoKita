@@ -9,7 +9,7 @@
 "はじめる前に" = "Before you start";
 "このアプリは、デモの開始地点の近くにいたことを記録し、参加人数を数えます。" = "This app records that you were near the starting point of a demonstration and counts participants.";
 "名前" = "Name";
-"主権者" = "Citizen";
+"市民" = "Citizen";
 "本名でなくてかまいません。後から設定で変えられます。" = "It does not need to be your real name. You can change it later in Settings.";
 "誰でも見られるもの（参加していない人にも）" = "Visible to everyone (including non-participants)";
 "・地図上の人数の分布。あなたの位置は約50m単位で数えます。開催中は2人以上いる場所だけを表示し、地図を引くと約200mの範囲でもまとめます。翌日以降のWeb版では、1人だけの場所も表示します。" = "• The crowd distribution on the map. Your location is counted in units of about 50 m. During the event, only places with two or more people are shown, also combined into areas of about 200 m when zoomed out. From the next day, the web version also shows places with only one person.";
