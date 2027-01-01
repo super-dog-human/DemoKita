@@ -9,7 +9,6 @@ struct ComposeView: View {
     @State private var text = ""
     @State private var category = MessageCategory.info
     @State private var sending = false
-    @FocusState private var typing: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -20,8 +19,6 @@ struct ComposeView: View {
                     .frame(minHeight: 44, maxHeight: .infinity)
                     .padding(compact ? 8 : 12)
                     .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
-                    .focused($typing)
-                    .accessibilityIdentifier("messageField")
                     .onValueChange(of: text) { new in
                         if new.count > 100 { text = String(new.prefix(100)) }
                     }
@@ -48,7 +45,7 @@ struct ComposeView: View {
             }
             .padding([.horizontal, .bottom])
             // 入力欄と部品以外を押したら、キーボードを閉じる
-            .background(Color.clear.contentShape(Rectangle()).onTapGesture { typing = false })
+            .background(Color.clear.contentShape(Rectangle()).onTapGesture { closeKeyboard() })
             // 閉じて開き直しても、書きかけが残るようにする
             .onAppear {
                 guard let draft = model.draft, draft.demoId == model.current?.id else { return }
@@ -57,14 +54,6 @@ struct ComposeView: View {
             }
             .onDisappear {
                 model.draft = model.current.map { MessageDraft(demoId: $0.id, text: text, category: category) }
-            }
-            // 画面が出きる前は、キーボードを出せない版がある
-            .task {
-                // iOS 15 は、シートが出きるまで長めに待たないと、キーボードが出ない
-                let wait: UInt64
-                if #available(iOS 16, *) { wait = 500_000_000 } else { wait = 1_200_000_000 }
-                try? await Task.sleep(nanoseconds: wait)
-                typing = true
             }
         }
         .background(Theme.background.ignoresSafeArea())
@@ -79,7 +68,7 @@ struct ComposeView: View {
                 .foregroundColor(Theme.ink)
                 .frame(maxWidth: .infinity, minHeight: 60)
                 .contentShape(Rectangle())
-                .onTapGesture { typing = false }
+                .onTapGesture { closeKeyboard() }
                 .accessibilityAddTraits(.isHeader)
             HStack {
                 Spacer()
@@ -167,16 +156,63 @@ struct ComposeView: View {
         return tag.isEmpty ? nil : "#\(tag)"
     }
 
-    /// 高さいっぱいに伸ばし、どこを押しても入力できるように、TextEditor を使う
+    /// 高さいっぱいに伸ばし、どこを押しても入力できる欄
     private var field: some View {
-        TextEditor(text: $text)
-            .hidesEditorBackground()
-            .accessibilityLabel(tr("メッセージ（100文字まで）"))
+        MessageField(text: $text, label: tr("メッセージ（100文字まで）"))
             .overlay(alignment: .topLeading) {
                 if text.isEmpty {
                     Text(tr("メッセージ（100文字まで）")).foregroundStyle(.secondary).padding(.top, 8).padding(.leading, 5)
                         .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
             }
+    }
+
+    private func closeKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+}
+
+/// 画面に載った時点でキーボードを出す入力欄。SwiftUI の入力欄は、シートが出きるまで選べず、
+/// キーボードが後から出て欄が縮むので、UIKit の欄を使う
+private struct MessageField: UIViewRepresentable {
+    @Binding var text: String
+    let label: String
+
+    func makeUIView(context: Context) -> FocusingTextView {
+        let view = FocusingTextView()
+        view.delegate = context.coordinator
+        view.font = .preferredFont(forTextStyle: .body)
+        view.adjustsFontForContentSizeCategory = true
+        view.textColor = .label
+        view.backgroundColor = .clear
+        view.accessibilityIdentifier = "messageField"
+        view.accessibilityLabel = label
+        return view
+    }
+
+    func updateUIView(_ view: FocusingTextView, context: Context) {
+        context.coordinator.parent = self
+        // 日本語の変換中に書き換えると、変換が切れる
+        if view.text != text, view.markedTextRange == nil { view.text = text }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    final class Coordinator: NSObject, UITextViewDelegate {
+        var parent: MessageField
+        init(_ parent: MessageField) { self.parent = parent }
+        func textViewDidChange(_ textView: UITextView) { parent.text = textView.text }
+    }
+}
+
+private final class FocusingTextView: UITextView {
+    private var autoFocused = false
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil, !autoFocused else { return }
+        autoFocused = true
+        DispatchQueue.main.async { [weak self] in _ = self?.becomeFirstResponder() }
     }
 }

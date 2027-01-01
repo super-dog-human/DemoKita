@@ -87,7 +87,8 @@ struct GoogleMap: UIViewRepresentable {
         // 最初に現在地が分かったときだけ、周辺を表示する。以後は利用者の操作を優先する
         if !coordinator.centered, let here {
             coordinator.centered = true
-            map.camera = GMSCameraPosition(target: here.coordinate, zoom: 15)
+            // 会場の周り（横幅で 750m ほど）が映る縮尺
+            map.camera = GMSCameraPosition(target: here.coordinate, zoom: 16)
         }
 
         if let focus, focus.id != coordinator.focused {
@@ -166,7 +167,7 @@ struct GoogleMap: UIViewRepresentable {
 
         /// 縮尺に合わせて、デモ名の有無を切り替える。ピンの大きさは変えない
         func styleDemos(on map: GMSMapView) {
-            // 起動直後の縮尺（15）から、およそ 2 倍より広く引いたら名前を消す
+            // 起動直後の縮尺（16）から、およそ 4 倍より広く引いたら名前を消す
             let titled = map.camera.zoom >= 14
             for marker in demoMarkers {
                 guard let demo = parent.demos.first(where: { $0.id == marker.userData as? String }) else { continue }

@@ -106,15 +106,6 @@ extension View {
         }
     }
 
-    /// TextEditor の地の色を消して、後ろの角丸の枠を見せる。iOS 15 では、起動時に指定して消す
-    @ViewBuilder func hidesEditorBackground() -> some View {
-        if #available(iOS 16, *) {
-            scrollContentBackground(.hidden)
-        } else {
-            self
-        }
-    }
-
     @ViewBuilder func onValueChange<Value: Equatable>(of value: Value, perform: @escaping (Value) -> Void) -> some View {
         if #available(iOS 17, *) {
             onChange(of: value) { _, new in perform(new) }

@@ -48,7 +48,7 @@ struct MessageDetail: View {
                         .buttonStyle(.plain)
                     }
                     HStack {
-                        Text([message.author, message.mine ? tr("自分") : nil, message.postedAt.formatted(.dateTime.hour().minute().locale(AppLanguage.locale))].compactMap { $0 }.joined(separator: "・"))
+                        Text([message.author, message.postedAt.formatted(.dateTime.hour().minute().locale(AppLanguage.locale))].joined(separator: "・"))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                         Spacer()
