@@ -169,9 +169,12 @@ struct MapTab: View {
                     Toggle(tr("ヒートマップ"), isOn: $showHeatmap).frame(minHeight: 48)
                 }
                 .toggleStyle(FlatToggleStyle())
+                .font(.subheadline)
                 .foregroundColor(Theme.ink)
-                .padding(.horizontal, 16)
-                .frame(width: 230)
+                .padding(.horizontal, 14)
+                .frame(minWidth: 160)
+                // 幅は、長いほうの名前に合わせる（言語で長さが違う）
+                .fixedSize(horizontal: true, vertical: false)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Theme.background).shadow(color: .black.opacity(0.2), radius: 6, y: 2))
             }
         }

@@ -51,7 +51,7 @@ struct FlatToggleStyle: ToggleStyle {
         Button { configuration.isOn.toggle() } label: {
             HStack {
                 configuration.label
-                Spacer()
+                Spacer(minLength: 16)
                 Capsule()
                     .fill(configuration.isOn ? Theme.greenFill : Color.gray.opacity(0.35))
                     .frame(width: 46, height: 28)
