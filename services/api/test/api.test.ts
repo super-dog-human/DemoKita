@@ -786,10 +786,19 @@ test("参加人数と認証ログは、前回より後の分だけを読んで�
   };
   const total = async () => (await s.ctx.store.get("DEMO#demo1", "SNAPSHOT"))?.total;
 
+  const written: string[] = [];
+  const put = s.ctx.store.put.bind(s.ctx.store);
+  s.ctx.store.put = (item, condition) => (written.push(item.sk), put(item, condition));
+  const writes = () => written.splice(0).filter((sk) => sk === "COUNT" || sk === "SNAPSHOT").sort();
+
   await join();
   await join();
+  writes();
   await aggregate(s.ctx);
   assert.equal(await total(), 2, "締まる前の枠も数える");
+  assert.deepEqual(writes(), ["SNAPSHOT"]);
+  await aggregate(s.ctx);
+  assert.deepEqual(writes(), [], "何も変わらなければ書かない");
   s.clock.now += 11 * 60_000;
   await aggregate(s.ctx);
   assert.equal(await total(), 2, "締まった枠を覚えても、二重に数えない");

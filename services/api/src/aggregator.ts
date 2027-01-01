@@ -1,4 +1,5 @@
 // 5 分ごとに実行する。開催中のデモの集計と認証ログの書き出し、終了後の確定を行う
+import { isDeepStrictEqual } from "node:util";
 import { createHash } from "node:crypto";
 import type { Context } from "./context.ts";
 import { countCells, distanceMeters, groupCells, type Point } from "./geo.ts";
@@ -83,12 +84,14 @@ async function headcount(ctx: Context, demo: Demo): Promise<number> {
   const members = await ctx.store.query(pk, { between: [`MEMBER#${upto}$`, "MEMBER#~"] });
   const fresh = members.filter((m) => !m.reRegistered);
   const closed = slotOf(ctx.now() - SLOT_MS - GRACE_MS);
-  if (!demo.reviewVersion && closed > upto) {
+  const counted = fresh.filter((m) => (m.joinedAt as string) <= closed).length;
+  // 書き込みは読み取りより高いので、人数が増えたときだけ覚え直す
+  if (!demo.reviewVersion && counted > 0) {
     await ctx.store.put({
       pk,
       sk: "COUNT",
       upto: closed,
-      total: before + fresh.filter((m) => (m.joinedAt as string) <= closed).length,
+      total: before + counted,
       expiresAt: epochSeconds(jstDayEnd(jstDate(Date.parse(demo.endAt))) + DAY_MS),
     });
   }
@@ -104,14 +107,18 @@ export async function snapshot(ctx: Context, demo: Demo): Promise<void> {
   const points = presence.map((p) => p.cell as Point);
   const cells = groupCells(points);
   const generatedAt = slotOf(ctx.now());
-  await ctx.store.put({
-    pk,
-    sk: "SNAPSHOT",
-    generatedAt,
-    total,
-    cells,
-    expiresAt: epochSeconds(ctx.now() + DAY_MS),
-  });
+  // 内容が変わらない回は書かない
+  const previous = await ctx.store.get(pk, "SNAPSHOT");
+  if (!previous || !isDeepStrictEqual([previous.total, previous.cells], JSON.parse(JSON.stringify([total, cells])))) {
+    await ctx.store.put({
+      pk,
+      sk: "SNAPSHOT",
+      generatedAt,
+      total,
+      cells,
+      expiresAt: epochSeconds(jstDayEnd(jstDate(Date.parse(demo.endAt))) + DAY_MS),
+    });
+  }
   // 審査用のデモは、Web に出すファイルを作らない
   if (points.length > 0 && !demo.reviewVersion) {
     // 翌日以降に公開する分は、1 人のマスも含めた 50m のまま残す
