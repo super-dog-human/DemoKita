@@ -63,7 +63,7 @@ DEMOS=demos.json npm run dev   # http://127.0.0.1:8787/
 
 審査担当者は開催日に会場にいないので、審査に出す版のアプリにだけ見えるデモを用意します。アプリはこのデモでは端末の位置を読まず、開始地点を送ります。参加者の分布と投稿の見本は、集計（5 分ごと）のたびに入ります。認証ログと Web 版のファイルは作りません。
 
-1. 次のような JSON を `npm run import-demos` で登録します。`reviewVersion` は審査に出す版（`MARKETING_VERSION`）、`endAt` は自動で出なくなる日で、開始から 14 日以内です。
+1. 次のような JSON を `npm run import-demos` で登録します。`reviewVersion` は審査に出す版（`MARKETING_VERSION`）、`endAt` は自動で出なくなる日で、開始から 7 日以内です。
 
    ```json
    [{ "id": "review-demo", "title": "審査用デモ / Review Demo", "startAt": "2027-01-01T00:00:00+09:00", "endAt": "2027-01-14T23:59:00+09:00",

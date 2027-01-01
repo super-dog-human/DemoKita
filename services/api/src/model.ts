@@ -62,7 +62,7 @@ export const keys = {
 };
 
 /** 開催日をまたぐデモの最大日数 */
-export const MAX_DEMO_DAYS = 14;
+export const MAX_DEMO_DAYS = 7;
 
 export async function saveDemo(store: Store, demo: Demo): Promise<void> {
   // 開始時刻を変えて登録し直したときは、一覧の古い行を消す

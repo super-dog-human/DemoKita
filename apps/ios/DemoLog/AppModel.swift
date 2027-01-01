@@ -122,9 +122,9 @@ final class AppModel: ObservableObject {
         if let demo = demos.first(where: { $0.id == record.demoId }) { return demo }
         var found: Demo?
         await perform {
-            // 開催は最長 14 日なので、開始日は参加した日の 14 日前まで
+            // 開催は最長 7 日なので、開始日は参加した日の 7 日前まで
             let format = Date.ISO8601FormatStyle(timeZone: TimeZone(identifier: "Asia/Tokyo")!).year().month().day()
-            let from = record.joinedAt.addingTimeInterval(-14 * 86_400).formatted(format)
+            let from = record.joinedAt.addingTimeInterval(-7 * 86_400).formatted(format)
             found = try await api.demos(from: from, to: record.joinedAt.formatted(format)).first { $0.id == record.demoId }
         }
         if found == nil, errorMessage == nil { errorMessage = tr("このデモの情報は見つかりませんでした。") }
@@ -191,7 +191,7 @@ final class AppModel: ObservableObject {
         await perform {
             let calendar = Calendar.current
             let format = Date.ISO8601FormatStyle(timeZone: TimeZone(identifier: "Asia/Tokyo")!).year().month().day()
-            let from = calendar.date(byAdding: .day, value: -14, to: .now)!.formatted(format)
+            let from = calendar.date(byAdding: .day, value: -7, to: .now)!.formatted(format)
             // 使うのは今日の分だけ。圏外のまま日付が変わっても表示を切り替えられるように、翌日の分まで取る
             let to = calendar.date(byAdding: .day, value: 1, to: .now)!.formatted(format)
             demos = try await api.demos(from: from, to: to)

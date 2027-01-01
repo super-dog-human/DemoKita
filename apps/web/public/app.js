@@ -8,6 +8,9 @@ const MINUTE = 60_000;
 const FRAME_MS = 10 * MINUTE;
 const LAST_MINUTE = 24 * 60 - 5;
 
+/** 開催期間の上限（日）。サーバーの MAX_DEMO_DAYS と合わせる */
+const MAX_DEMO_DAYS = 7;
+const DAY = 86_400_000;
 const dayFormat = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" });
 const timeFormat = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit" });
 const today = () => dayFormat.format(Date.now());
@@ -95,9 +98,12 @@ async function load() {
   const request = ++state.loading;
   const date = state.date;
   try {
-    const { demos } = await api(`/public/demos?from=${date}&to=${date}`);
+    // API は開始日で絞るので、数日続くデモのために最長の開催期間だけさかのぼって読む
+    const from = dayFormat.format(Date.parse(`${date}T00:00:00+09:00`) - MAX_DEMO_DAYS * DAY);
+    const found = await api(`/public/demos?from=${from}&to=${date}`);
     // 読んでいる間に日付を変えたら捨てる
     if (request !== state.loading) return;
+    const demos = found.demos.filter((d) => dayFormat.format(Date.parse(d.endAt)) >= date);
     // 読み直す間も、前の分布は出したままにする
     const previous = new Map(state.demos.map((d) => [d.id, d]));
     state.demos = demos.map((demo) => {
@@ -157,7 +163,9 @@ function range() {
 /** 今日なら現在まで、過ぎた日なら分布のある最後の時刻 */
 function latestMinutes({ min, max }) {
   if (state.date === today()) return max;
-  const times = selectedDemo().frames.map((f) => minutesOf(Date.parse(f.time))).filter((m) => m >= min && m <= max);
+  // 数日続くデモは、ほかの日の分布を除く
+  const times = selectedDemo().frames.map((f) => Date.parse(f.time))
+    .filter((t) => t >= dayStart() && t < dayStart() + DAY).map(minutesOf).filter((m) => m >= min && m <= max);
   return times.length === 0 ? min : Math.max(...times);
 }
 
@@ -314,7 +322,13 @@ function drawList() {
       element("span", { textContent: [period(demo), demo.venue].filter(Boolean).join("　") })))));
 }
 
-const period = (demo) => `${timeFormat.format(Date.parse(demo.startAt))}〜${timeFormat.format(Date.parse(demo.endAt))}`;
+/** 開催時間。数日続くデモには日付も付ける */
+function period(demo) {
+  const [start, end] = [demo.startAt, demo.endAt].map((value) => Date.parse(value));
+  const days = dayFormat.format(start) !== dayFormat.format(end);
+  const label = (t) => (days ? `${Number(dayFormat.format(t).slice(5, 7))}/${Number(dayFormat.format(t).slice(8))} ` : "") + timeFormat.format(t);
+  return `${label(start)}〜${label(end)}`;
+}
 
 function draw() {
   const limit = range();

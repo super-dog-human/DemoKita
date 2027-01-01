@@ -1,3 +1,4 @@
+import { MAX_DEMO_DAYS } from "./model.ts";
 import type { Demo } from "./model.ts";
 
 /** 参加できる範囲（開始地点からの距離）。広げすぎると、離れた場所からも参加できて人数の信頼性が落ちる */
@@ -16,7 +17,7 @@ export function parseDemos(json: string): Demo[] {
     const startAt = Date.parse(d.startAt);
     const endAt = Date.parse(d.endAt);
     if (Number.isNaN(startAt)) throw bad("startAt");
-    if (Number.isNaN(endAt) || endAt <= startAt || endAt - startAt > 14 * 86_400_000) throw bad("endAt");
+    if (Number.isNaN(endAt) || endAt <= startAt || endAt - startAt > MAX_DEMO_DAYS * 86_400_000) throw bad("endAt");
     const { latitude, longitude } = d.startPoint ?? {};
     if (!(Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180)) throw bad("startPoint");
     const radiusMeters = d.radiusMeters ?? DEFAULT_RADIUS_M;
