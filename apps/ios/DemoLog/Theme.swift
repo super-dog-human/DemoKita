@@ -26,6 +26,8 @@ enum Theme {
     static let uiGreen = rgb(0.180, 0.439, 0.353)
     static let uiBrightGreen = rgb(0.480, 0.820, 0.690)
     static let uiOnBrightGreen = rgb(0.060, 0.120, 0.100)
+    /// 暗い地図の上の、ピンの縁
+    static let uiDarkRing = rgb(0.200, 0.220, 0.212)
     static let uiRed = rgb(0.667, 0.275, 0.247)
     static let uiInk = rgb(0.161, 0.227, 0.212)
 

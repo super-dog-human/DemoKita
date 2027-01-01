@@ -326,8 +326,7 @@ enum PinImage {
         // 暗い地図では明るい緑にして、上の絵を濃くする。参加中はその反対
         let green = dark ? Theme.uiBrightGreen : Theme.uiGreen
         let onGreen = dark ? Theme.uiOnBrightGreen : .white
-        // 暗い地図では縁を付けない
-        let ring: UIColor = dark ? .clear : .white
+        let ring = dark ? Theme.uiDarkRing : .white
         // 押している間は、丸だけを半透明にする。名前は変えない
         func circle(_ context: UIGraphicsImageRendererContext, draw: () -> Void) {
             context.cgContext.saveGState()
@@ -380,8 +379,7 @@ enum PinImage {
             tail.addLine(to: CGPoint(x: 18, y: 40))
             tail.addLine(to: CGPoint(x: 25, y: 29))
             tail.close()
-            // 暗い地図では縁を付けない
-            let ring: UIColor = dark ? .clear : .white
+            let ring = dark ? Theme.uiDarkRing : .white
             ring.setStroke()
             tail.lineWidth = 4
             tail.stroke()
