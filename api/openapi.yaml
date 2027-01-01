@@ -239,9 +239,9 @@ paths:
                 required: [cells, total]
                 properties:
                 total: { type: integer, description: 直近の集計の参加人数。集計の前と、開催日でなければ 0 }
-                  cells:
-                    type: array
-                    items: { $ref: "#/components/schemas/Cell" }
+                cells:
+                  type: array
+                  items: { $ref: "#/components/schemas/Cell" }
         default: { $ref: "#/components/responses/Error" }
 
   /demos/{demoId}/timeline:
