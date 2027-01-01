@@ -8,7 +8,7 @@ import type { Context } from "../src/context.ts";
 import NG_WORDS from "../src/ng-words.json" with { type: "json" };
 import { cellCenter, groupCells } from "../src/geo.ts";
 import { findDemo, saveDemo, type Demo } from "../src/model.ts";
-import { authorOf, setRestricted } from "../src/moderation.ts";
+import { setRestricted } from "../src/moderation.ts";
 import { MemoryObjects } from "../src/objects.ts";
 import { handle } from "../src/router.ts";
 import { MemoryStore, type Store } from "../src/store.ts";
@@ -400,8 +400,7 @@ test("メッセージの投稿、削除、通報", async () => {
 
   const report = { demoId: "demo1", messageId: mine.body.id, reason: "spam" };
   assert.equal((await b.request("POST", "/reports", report)).status, 202);
-  await b.request("POST", "/reports", report);
-  assert.equal(s.notices.length, 1, "同じ人の同じ通報は 1 回だけ知らせる");
+  assert.equal(s.notices.length, 1);
 
   const inTimeline = async () => (await b.request("GET", "/demos/demo1/timeline")).body.messages.map((m: any) => m.id);
   assert.deepEqual(await inTimeline(), [mine.body.id]);
@@ -516,7 +515,9 @@ test("管理者が制限した人の投稿は本人にだけ見え、参加者�
   const post = () => bad.request("POST", "/demos/demo1/messages", { location: bad.location(), text: "迷惑な投稿" });
   const before = (await post()).body;
   await other.request("POST", "/reports", { demoId: "demo1", messageId: before.id, reason: "other" });
-  const account = await authorOf(s.ctx.store, "demo1", before.id);
+  // 本人が投稿を消しても、通知だけで投稿者が分かる
+  await bad.request("DELETE", `/demos/demo1/messages/${before.id}`);
+  const account = JSON.parse(s.notices.at(-1)!).authorAccountId;
   assert.equal(account, bad.accountId);
   await setRestricted(s.ctx.store, account, true);
 
@@ -524,16 +525,13 @@ test("管理者が制限した人の投稿は本人にだけ見え、参加者�
   const after = await post();
   assert.equal(after.status, 201, "本人には成功したように見える");
   const texts = async (d: Device) => (await d.request("GET", "/demos/demo1/messages")).body.messages;
-  assert.equal((await texts(bad)).length, 2);
+  assert.equal((await texts(bad)).length, 1);
   assert.equal((await texts(other)).length, 0);
   assert.ok(!("restricted" in (await texts(bad))[0]) && !("accountId" in (await texts(bad))[0]));
   const people = (await other.request("GET", "/demos/demo1/timeline")).body.joins;
   assert.equal(people.length, 2);
   assert.ok(people.every((p: any) => p.displayName === null));
 
-  // 本人が投稿を消しても、通報の控えから調べられる
-  await bad.request("DELETE", `/demos/demo1/messages/${before.id}`);
-  assert.equal(await authorOf(s.ctx.store, "demo1", before.id), bad.accountId);
   await setRestricted(s.ctx.store, account, false);
   assert.equal((await texts(other)).length, 1);
 });

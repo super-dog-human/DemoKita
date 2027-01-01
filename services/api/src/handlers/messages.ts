@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { ApiError } from "../errors.ts";
 import { assertAllowed } from "../filter.ts";
 import { accountId, type Call, newId, noContent, ok } from "../http.ts";
@@ -13,7 +12,6 @@ import { active, joined, rejection } from "./demos.ts";
 export type Category = "urgent" | "info";
 const MAX_TEXT = 100;
 const POST_INTERVAL_SECONDS = 30;
-const REPORT_DAYS = 30;
 
 export interface Message extends Item {
   id: string;
@@ -251,27 +249,11 @@ export async function reportMessage(call: Call) {
   const reason = str(body.reason, "reason");
   if (!["spam", "personal_info", "other"].includes(reason)) invalid("unknown reason");
   const detail = body.detail === undefined ? undefined : str(body.detail, "detail", 500);
-  // 同じ人の同じ通報は 1 件にまとめる。アカウント ID はそのまま残さない
-  const reportId = `${message.id}#${createHash("sha256").update(account).digest("hex").slice(0, 16)}`;
-  const isNew = await call.ctx.store.put(
-    {
-      pk: `REPORT#${demoId}`,
-      sk: reportId,
-      reason,
-      detail,
-      // 投稿が消えた後でも制限できるように残す
-      authorAccountId: message.accountId,
-      message: { id: message.id, text: message.text },
-      expiresAt: epochSeconds(call.ctx.now() + REPORT_DAYS * DAY_MS),
-    },
-    { notExists: true },
+  // Firestore には残さない。投稿が消えた後でも制限できるように、投稿者のアカウント ID も知らせる
+  await call.ctx.notify(
+    "DemoLog: メッセージの通報",
+    JSON.stringify({ demoId, messageId: message.id, authorAccountId: message.accountId, reason, detail, text: message.text }, null, 2),
   );
-  if (isNew) {
-    await call.ctx.notify(
-      "DemoLog: メッセージの通報",
-      JSON.stringify({ demoId, messageId: message.id, reason, detail, text: message.text }, null, 2),
-    );
-  }
   return noContent(202);
 }
 

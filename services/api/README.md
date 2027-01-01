@@ -30,10 +30,11 @@ HOST=0.0.0.0 ALLOW_SIMULATED=1 DEMOS=demos.json npm run dev            # 同じ 
 
 ## 通報への対応
 
-通報はメール（Cloud Monitoring のアラート）で届き、内容はログの `jsonPayload.message` にある。投稿者を制限するには、通知にある `demoId` と `messageId` を指定する。
+通報はメール（Cloud Monitoring のアラート）で届き、内容はログの `jsonPayload.message` にある。投稿者を制限するには、ログにある `authorAccountId` を指定する。
+通報は Firestore には残らない。ログの保存期間（既定では 30 日）を過ぎると、内容も投稿者も分からなくなる。
 
 ```sh
-GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run moderate -- restrict <demoId> <messageId>
+GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run moderate -- restrict <accountId>
 GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run moderate -- release <accountId>   # 解除
 ```
 
