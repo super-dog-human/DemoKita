@@ -169,7 +169,7 @@ struct MapTab: View {
                     Toggle(tr("ヒートマップ"), isOn: $showHeatmap).frame(minHeight: 48)
                 }
                 .toggleStyle(FlatToggleStyle())
-                .font(.subheadline)
+                .font(.callout)
                 .foregroundColor(Theme.ink)
                 .padding(.horizontal, 14)
                 .frame(minWidth: 160)
