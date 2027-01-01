@@ -76,7 +76,7 @@ flowchart TB
 | `apps/ios/` | iOS アプリ。後で `apps/android/` を追加 |
 | `apps/web/` | 見るだけの Web 版 |
 | `apps/site/` | 紹介ページ（demokita.jp 用の静的ファイル。まだ配信していない） |
-| `apps/contact/` | 紹介ページのお問い合わせの受け取り（Google Apps Script。まだ配置していない） |
+| `apps/contact/` | 紹介ページのお問い合わせと、投稿の通報の受け取り（Google Apps Script） |
 | `api/` | API の定義（openapi.yaml） |
 | `services/api/` | Cloud Run functions のコード |
 | `infra/terraform/modules/backend/` | Google Cloud のリソース定義 |
