@@ -127,10 +127,10 @@ struct MessageRow: View {
                     VStack(alignment: .leading, spacing: 8) {
                         // 改行の多い投稿で一覧が埋まらないように、全文は詳細で読む
                         Text(message.text).font(.subheadline).foregroundColor(Theme.timelineInk).lineLimit(5)
-                        // 時刻は名前の隣に置いて、本文を右端まで使う
+                        // 時刻、名前の順に並べる。右側に時刻の列を作らず、本文を右端まで使う
                         HStack(spacing: 8) {
-                            Text(message.author).font(.footnote.bold()).lineLimit(1)
                             Text(message.postedAt, style: .time).font(.footnote).monospacedDigit()
+                            Text(message.author).font(.footnote.bold()).lineLimit(1)
                         }
                         .foregroundColor(Theme.timelineMuted)
                         // いいねと重ならないようにする
