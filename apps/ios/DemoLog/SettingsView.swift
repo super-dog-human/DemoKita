@@ -30,6 +30,10 @@ struct SettingsView: View {
             List {
                 Section(tr("名前")) {
                     TextField(tr("主権者"), text: $name)
+                        // サーバーの上限（30 文字）を超えると保存できないので、入力で止める
+                        .onValueChange(of: name) { new in
+                            if new.count > 30 { name = String(new.prefix(30)) }
+                        }
                         .accessibilityLabel(tr("名前"))
                 }
                 // 「表示」は、地図のボタンの状態にも使っているので、見出しは別のキーにする
