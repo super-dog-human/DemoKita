@@ -73,7 +73,7 @@ struct TimelineTab: View {
                         .task { await model.loadOlderTimeline() }
                 }
             }
-            .listRowInsets(EdgeInsets(top: 12, leading: 20, bottom: 12, trailing: 20))
+            .listRowInsets(EdgeInsets(top: 12, leading: 20, bottom: 12, trailing: 16))
             .listRowBackground(Theme.background)
             .listRowSeparator(.hidden, edges: .top)
             .listRowSeparatorTint(Theme.line)
@@ -97,9 +97,9 @@ struct TimelineTab: View {
     private func joinRow(_ name: String, at time: Date) -> some View {
         HStack(spacing: 14) {
             Image(systemName: "person.fill").foregroundColor(Theme.green).frame(width: 34).accessibilityHidden(true)
-            Text(tr("%@さんが参加しました", name)).foregroundColor(Theme.timelineMuted)
+            Text(tr("%@さんが参加しました", name)).font(.subheadline).foregroundColor(Theme.timelineMuted)
             Spacer(minLength: 8)
-            Text(time, style: .time).font(.subheadline).monospacedDigit().foregroundColor(Theme.timelineMuted)
+            Text(time, style: .time).font(.footnote).monospacedDigit().foregroundColor(Theme.timelineMuted)
         }
         .frame(minHeight: 40)
         .accessibilityElement(children: .combine)
@@ -124,13 +124,17 @@ struct MessageRow: View {
                         .accessibilityLabel(message.category.label)
                     VStack(alignment: .leading, spacing: 8) {
                         // 改行の多い投稿で一覧が埋まらないように、全文は詳細で読む
-                        Text(message.text).foregroundColor(Theme.timelineInk).lineLimit(5)
-                        Text(message.author).font(.subheadline.bold()).foregroundColor(Theme.timelineMuted)
-                            // いいねと重ならないようにする
-                            .padding(.trailing, 56)
+                        Text(message.text).font(.subheadline).foregroundColor(Theme.timelineInk).lineLimit(5)
+                        // 時刻は名前の隣に置いて、本文を右端まで使う
+                        HStack(spacing: 8) {
+                            Text(message.author).font(.footnote.bold()).lineLimit(1)
+                            Text(message.postedAt, style: .time).font(.footnote).monospacedDigit()
+                        }
+                        .foregroundColor(Theme.timelineMuted)
+                        // いいねと重ならないようにする
+                        .padding(.trailing, 56)
                     }
-                    Spacer(minLength: 8)
-                    Text(message.postedAt, style: .time).font(.subheadline).monospacedDigit().foregroundColor(Theme.timelineMuted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 // 余白を押しても開くように、行の幅いっぱいを当たり判定にする
                 .contentShape(Rectangle())
