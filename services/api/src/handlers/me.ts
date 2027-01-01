@@ -43,13 +43,18 @@ export async function updateProfile(call: Call) {
 
 export async function listHistory(call: Call) {
   const items = await histories(call, accountId(call));
-  // 参加人数は、開催日が終わって確定したデモにだけ付ける
+  // 参加人数は、開催日が終わって確定したデモにだけ付ける。
+  // 確定した人数は変わらないので、履歴に書き写して、次からはデモごとの読み取りをなくす
   const withTotal = await Promise.all(items.map(async (h) => {
-    const summary = await call.ctx.store.get(keys.demo(h.demoId), "SUMMARY");
+    let { total } = h;
+    if (total === undefined) {
+      total = (await call.ctx.store.get(keys.demo(h.demoId), "SUMMARY"))?.total as number | undefined;
+      if (total !== undefined) await call.ctx.store.put({ ...h, total });
+    }
     return {
       demoId: h.demoId, title: h.title, joinedAt: h.joinedAt,
       ...(h.leftAt && { leftAt: h.leftAt }),
-      ...(summary && { total: summary.total as number }),
+      ...(total !== undefined && { total }),
     };
   }));
   return ok({ items: withTotal.sort((a, b) => b.joinedAt.localeCompare(a.joinedAt)) });

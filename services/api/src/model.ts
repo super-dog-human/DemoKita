@@ -46,6 +46,8 @@ export interface History extends Item {
   joinedAt: string;
   /** 「参加を終わる」を押した時刻。再び参加すると消える */
   leftAt?: string;
+  /** 確定した参加人数の写し */
+  total?: number;
 }
 
 /** 参加したことのあるデモと、そのときの参加 ID */

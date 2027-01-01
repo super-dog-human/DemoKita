@@ -335,6 +335,9 @@ test("集計、認証ログの連鎖、確定、公開ヒートマップ", async
   await saveDemo(s.ctx.store, { ...(await findDemo(s.ctx.store, "demo1")), total: undefined });
   assert.equal((await listed()).total, 3, "登録し直しても残る");
   assert.equal((await a.request("GET", "/me/history")).body.items[0].total, 3, "確定後は履歴にも人数が付く");
+  await s.ctx.store.delete("DEMO#demo1", "SUMMARY");
+  assert.equal((await a.request("GET", "/me/history")).body.items[0].total, 3, "履歴に写した後は、デモの確定値を読まない");
+  await s.ctx.store.put({ pk: "DEMO#demo1", sk: "SUMMARY", total: 3 });
   const summary = await s.logs.get("logs/demo1/summary.json");
   assert.equal(count.body.logHash, createHash("sha256").update(summary!).digest("hex"));
   const heatmap = await call(s, "GET", "/public/demos/demo1/heatmap");
