@@ -36,7 +36,7 @@ struct GoogleMap: UIViewRepresentable {
     /// 上に重ねる部品の高さ。方位磁針などを、その下に出す（ステータスバーの分は地図が自分で避ける）
     var topInset: CGFloat
     var onRegion: (MapRegion) -> Void
-    /// 地図を押したか、指で動かし始めたとき
+    /// 地図に指が触れたとき。タップの通知はダブルタップを待つぶん遅れるので、触れた時点で知らせる
     var onTouch: () -> Void
     var onDemo: (Demo) -> Void
     /// 地図を押した位置にあるメッセージ
@@ -189,6 +189,7 @@ struct GoogleMap: UIViewRepresentable {
 
         /// 押している間は、ピンを半透明にする
         @objc func press(_ gesture: UILongPressGestureRecognizer) {
+            if gesture.state == .began { parent.onTouch() }
             guard let map = gesture.view as? GMSMapView else { return }
             let point = gesture.location(in: map)
             switch gesture.state {
@@ -256,10 +257,6 @@ struct GoogleMap: UIViewRepresentable {
                 .min { $0.1 < $1.1 }?.0
         }
 
-        func mapView(_ mapView: GMSMapView, willMove gesture: Bool) {
-            if gesture { parent.onTouch() }
-        }
-
         func mapView(_ mapView: GMSMapView, idleAt position: GMSCameraPosition) {
             styleDemos(on: mapView)
             let bounds = GMSCoordinateBounds(region: mapView.projection.visibleRegion())
@@ -293,12 +290,10 @@ struct GoogleMap: UIViewRepresentable {
 
         func mapView(_ mapView: GMSMapView, didTapMyLocation location: CLLocationCoordinate2D) {
             // 開始地点に立っていると、現在地の点がデモのピンに重なって、先に反応する
-            parent.onTouch()
             tap(mapView.projection.point(for: location), on: mapView)
         }
 
         func mapView(_ mapView: GMSMapView, didTapAt coordinate: CLLocationCoordinate2D) {
-            parent.onTouch()
             tap(mapView.projection.point(for: coordinate), on: mapView)
         }
     }
