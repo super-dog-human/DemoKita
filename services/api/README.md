@@ -72,3 +72,12 @@ DEMOS=demos.json npm run dev   # http://127.0.0.1:8787/
 
 2. 審査メモ（App Review Notes）に、この仕組みと操作の手順（地図の下の一覧からデモを選んで「参加する」）を書きます。
 3. App Store Connect では「手動でリリース」を選びます。審査に通ったら、公開する前に `endAt` を過去にして登録し直します（公開すると、同じ版の利用者に見えるため）。審査が長引くときは、新しい `startAt` と `endAt` で登録し直します。
+
+## 古いコンテナイメージの自動削除
+
+デプロイのたびに Artifact Registry（`gcf-artifacts`）にイメージが残り、保管料がかかります。リポジトリは Cloud Functions が作るので Terraform では管理せず、プロジェクトごとに一度だけ、関数ごとに新しい 2 個を残す設定を入れます。
+
+```sh
+gcloud artifacts repositories set-cleanup-policies gcf-artifacts --project PROJECT_ID --location asia-northeast1 \
+  --policy infra/artifact-cleanup-policy.json --no-dry-run
+```

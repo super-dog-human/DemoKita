@@ -31,15 +31,16 @@ export async function seedReview(ctx: Context, demo: Demo): Promise<void> {
     const [north, east] = SPOTS[i % SPOTS.length];
     return { latitude: demo.startPoint.latitude + north, longitude: demo.startPoint.longitude + east };
   };
-  for (let i = 0; i < PEOPLE; i++) {
-    await ctx.store.put({ pk, sk: `PRESENCE#sample${i}`, cell: cellCenter(near(i)), expiresAt: epochSeconds(now) + 10 * 60 });
-  }
   // 参加人数に数える分で、タイムラインには参加のお知らせとして出る。投稿と交ざるように時刻をずらし、
   // 古くなったら同じ人数を作り直す
   const members = (await ctx.store.query(pk, { prefix: "MEMBER#" })).filter((m) => m.sk.includes("-sample"));
   const latest = Math.max(0, ...members.map((m) => Number(m.sk.slice(m.sk.lastIndexOf("#") + 1).split("-")[0])));
   if (members.length !== PEOPLE || now - latest >= REFRESH_MS) {
     for (const old of members) await ctx.store.delete(pk, old.sk);
+    // 見本の位置は動かないので、デモが終わるまで残し、書き直しは参加の見本と一緒に行う
+    for (let i = 0; i < PEOPLE; i++) {
+      await ctx.store.put({ pk, sk: `PRESENCE#sample${i}`, cell: cellCenter(near(i)), expiresAt: epochSeconds(end) });
+    }
     for (let i = 0; i < PEOPLE; i++) {
       const joinedMs = now - 30_000 - i * 90_000;
       const joinedAt = slotOf(joinedMs);
@@ -59,10 +60,11 @@ export async function seedReview(ctx: Context, demo: Demo): Promise<void> {
   const samples = (await ctx.store.query(pk, { prefix: "MSG#" })).filter((m) => m.sk.endsWith("-sample"));
   const newest = Math.max(0, ...samples.map((m) => Number(m.sk.slice(4).split("-")[0])));
   const fresh = samples.length === MESSAGES.length && now - newest < REFRESH_MS;
-  if (!fresh) for (const old of samples) await ctx.store.delete(pk, old.sk);
+  // 定期処理のたびに書き直さない
+  if (fresh) return;
+  for (const old of samples) await ctx.store.delete(pk, old.sk);
   for (const [i, { category, spot: [north, east], text }] of MESSAGES.entries()) {
-    const kept = fresh ? samples.find((m) => m.accountId === `sample${i}`) : undefined;
-    const postedMs = kept ? Number(kept.sk.slice(4).split("-")[0]) : now - (MESSAGES.length - 1 - i) * 60 * 1000;
+    const postedMs = now - (MESSAGES.length - 1 - i) * 60 * 1000;
     const id = `${postedMs}-sample`;
     await ctx.store.put({
       pk,

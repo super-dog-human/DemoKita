@@ -745,6 +745,15 @@ test("審査用のデモは指定した版にだけ出し、見本を入れて�
   s.clock.now += 5 * 60_000;
   await aggregate(s.ctx);
   const posts = await s.ctx.store.query("DEMO#review", { prefix: "MSG#" });
+  // それまでは、定期処理のたびに見本を書き直さない
+  const written: string[] = [];
+  const put = s.ctx.store.put.bind(s.ctx.store);
+  s.ctx.store.put = (item, condition) => (written.push(item.sk), put(item, condition));
+  s.clock.now += 11 * 60_000;
+  await aggregate(s.ctx);
+  assert.deepEqual(written, []);
+  assert.equal((await s.ctx.store.query("DEMO#review", { prefix: "PRESENCE#" })).length, 24, "見本の位置は残る");
+  s.ctx.store.put = put;
   // 45 分を過ぎたら作り直し、件数は増えない
   s.clock.now += 50 * 60_000;
   await aggregate(s.ctx);
