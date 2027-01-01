@@ -61,7 +61,7 @@ struct MessageDetail: View {
                             blockButton
                             reportButton
                             if model.reportSent.contains(message.id) {
-                                Text(tr("通報しました")).font(.footnote).foregroundColor(Theme.green)
+                                Text(tr("通報しました")).font(.footnote).foregroundStyle(.secondary)
                             }
                         }
                     }
