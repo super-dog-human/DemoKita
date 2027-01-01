@@ -62,6 +62,8 @@ struct MessageDetail: View {
                             reportButton
                             if model.reportSent.contains(message.id) {
                                 Text(tr("通報しました")).font(.footnote).foregroundStyle(.secondary)
+                                    // 印の押せる範囲は広いので、その分を詰める
+                                    .padding(.leading, -16)
                             }
                         }
                     }
