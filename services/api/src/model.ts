@@ -16,6 +16,8 @@ export interface Demo {
   venue?: string;
   /** App Store の審査用のデモ。この版のアプリにだけ見せる。終了日を過ぎれば出なくなる */
   reviewVersion?: string;
+  /** 運営者が取り下げた。一覧に出さず、参加や投稿もできない。データは残すので戻せる */
+  withdrawn?: boolean;
   /** 確定した参加人数。開催日が終わった後に、集計が書き込む */
   total?: number;
 }
@@ -64,20 +66,34 @@ export const keys = {
 /** 開催日をまたぐデモの最大日数 */
 export const MAX_DEMO_DAYS = 7;
 
+const metaOf = async (store: Store, demoId: string) => (await store.get(keys.demo(demoId), "META"))?.demo as Demo | undefined;
+const row = (pk: "DEMOS" | "WITHDRAWN", demo: Demo) => ({ pk, sk: `${demo.startAt}#${demo.id}` });
+
+/** 取り下げたデモを保存し直すと、掲載に戻る */
 export async function saveDemo(store: Store, demo: Demo): Promise<void> {
+  const previous = await metaOf(store, demo.id);
   // 開始時刻を変えて登録し直したときは、一覧の古い行を消す
-  const previous = (await store.get(keys.demo(demo.id), "META"))?.demo as Demo | undefined;
-  if (previous && previous.startAt !== demo.startAt) await store.delete("DEMOS", `${previous.startAt}#${demo.id}`);
+  if (previous && previous.startAt !== demo.startAt) await store.delete("DEMOS", row("DEMOS", previous).sk);
+  if (previous?.withdrawn) await store.delete("WITHDRAWN", row("WITHDRAWN", previous).sk);
   // 登録し直しても、確定した人数は残す
-  const saved = { ...demo, total: demo.total ?? previous?.total };
+  const saved = { ...demo, withdrawn: undefined, total: demo.total ?? previous?.total };
   await store.put({ pk: keys.demo(demo.id), sk: "META", demo: saved });
-  await store.put({ pk: "DEMOS", sk: `${demo.startAt}#${demo.id}`, demo: saved });
+  await store.put({ ...row("DEMOS", demo), demo: saved });
 }
 
-export async function findDemo(store: Store, demoId: string): Promise<Demo> {
-  const item = await store.get(keys.demo(demoId), "META");
-  if (!item) throw new ApiError("not_found", "demo not found");
-  return item.demo as Demo;
+export async function withdrawDemo(store: Store, demoId: string): Promise<void> {
+  const demo = await findDemo(store, demoId, true);
+  const withdrawn = { ...demo, withdrawn: true };
+  await store.put({ ...row("WITHDRAWN", demo), demo: withdrawn });
+  await store.put({ pk: keys.demo(demoId), sk: "META", demo: withdrawn });
+  await store.delete("DEMOS", row("DEMOS", demo).sk);
+}
+
+/** 取り下げたデモは、参加を終える場合のほかは無いものとして扱う */
+export async function findDemo(store: Store, demoId: string, includeWithdrawn = false): Promise<Demo> {
+  const demo = await metaOf(store, demoId);
+  if (!demo || (demo.withdrawn && !includeWithdrawn)) throw new ApiError("not_found", "demo not found");
+  return demo;
 }
 
 /** 開始日（日本時間）が from〜to のデモ */

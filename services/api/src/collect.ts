@@ -1,4 +1,4 @@
-// 運営者が、告知の URL をまとめて読み取って登録するための、手元だけで使う画面。
+// 運営者が、告知の URL をまとめて読み取って登録し、登録済みのデモを直したり取り下げたりする、手元だけで使う画面。
 //   GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run collect
 // Firestore への接続には、gcloud のアプリケーションのデフォルト認証を使う。
 // Gemini の鍵は、GEMINI_API_KEY がなければ Secret Manager から読む（画面にもログにも出さない）。
@@ -12,7 +12,7 @@ import { normalize } from "./filter.ts";
 import { geminiJudge } from "./gemini.ts";
 import { gsiGeocode } from "./geocode.ts";
 import { announcementUrl, digest, prepare, published, refused } from "./handlers/submissions.ts";
-import { type Demo, saveDemo } from "./model.ts";
+import { type Demo, findDemo, saveDemo, withdrawDemo } from "./model.ts";
 import { FirestoreStore } from "./store-firestore.ts";
 import { jstDate } from "./time.ts";
 
@@ -58,6 +58,21 @@ export async function register(ctx: Context, json: string): Promise<{ saved: str
   return { saved, skipped };
 }
 
+/** 掲載中と、取り下げたデモ */
+export async function list(ctx: Context) {
+  const of = async (pk: string) => (await ctx.store.query(pk)).map((i) => i.demo as Demo);
+  return { demos: await of("DEMOS"), withdrawn: await of("WITHDRAWN") };
+}
+
+/** 登録済みのデモの内容を直す。id は変えられない */
+export async function update(ctx: Context, json: string) {
+  const [demo] = parseDemos(json);
+  if (!demo) throw new Error("デモがありません");
+  await findDemo(ctx.store, demo.id);
+  await saveDemo(ctx.store, demo);
+  return {};
+}
+
 export function collector(ctx: Context, port: number, label: string) {
   const page = readFileSync(new URL("./collect.html", import.meta.url), "utf8").replaceAll("__PROJECT__", label);
   // ほかのサイトのページから操作されないように、宛先と送り元を確かめる
@@ -77,6 +92,14 @@ export function collector(ctx: Context, port: number, label: string) {
       const body = Buffer.concat(chunks).toString("utf8");
       if (req.url === "/read") return reply(200, JSON.stringify(await read(ctx, String(JSON.parse(body).url))));
       if (req.url === "/register") return reply(200, JSON.stringify(await register(ctx, body)));
+      if (req.url === "/list") return reply(200, JSON.stringify(await list(ctx)));
+      if (req.url === "/update") return reply(200, JSON.stringify(await update(ctx, body)));
+      if (req.url === "/withdraw" || req.url === "/restore") {
+        const id = String(JSON.parse(body).id);
+        if (req.url === "/withdraw") await withdrawDemo(ctx.store, id);
+        else await saveDemo(ctx.store, await findDemo(ctx.store, id, true));
+        return reply(200, "{}");
+      }
       return reply(404, "{}");
     } catch (e) {
       return reply(400, JSON.stringify({ error: (e as Error).message }));

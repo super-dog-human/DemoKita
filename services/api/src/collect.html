@@ -2,7 +2,7 @@
 <html lang="ja">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>デモきた 一括登録（__PROJECT__）</title>
+<title>デモきた 運営（__PROJECT__）</title>
 <style>
   :root { color-scheme: light dark; }
   body { font: 14px/1.6 system-ui, sans-serif; margin: 0 auto; max-width: 900px; padding: 16px 16px 90px; }
@@ -17,13 +17,26 @@
   .demo .pick { grid-column: 1 / -1; flex-direction: row; gap: 6px; font-size: 14px; }
   .warn { color: #c2410c; }
   .done { opacity: .5; }
+  nav button[aria-pressed="true"] { font-weight: bold; border-bottom: 3px solid currentColor; }
+  .item { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .item span { flex: 1; min-width: 260px; }
+  [hidden] { display: none !important; }
   footer { position: fixed; inset: auto 0 0 0; background: Canvas; border-top: 1px solid #8886; padding: 10px; text-align: center; }
 </style>
-<h1>一括登録 <small>__PROJECT__</small></h1>
+<h1>デモきた 運営 <small>__PROJECT__</small></h1>
+<nav><button id="tab-add" aria-pressed="true">まとめて登録</button> <button id="tab-list" aria-pressed="false">登録済み</button></nav>
+<main id="add">
 <p>告知の URL を 1 行に 1 つ貼り付けて「読み取る」を押します。登録するまで、何も保存しません。</p>
 <textarea id="urls" rows="8" placeholder="https://…"></textarea>
 <p><button id="read">読み取る</button> <span id="progress"></span></p>
 <div id="results"></div>
+</main>
+<main id="listed" hidden>
+<p><input id="query" type="search" placeholder="名称・会場・主催者・ID で絞り込む" size="34">
+<label><input id="past" type="checkbox"> 終了したものも表示</label> <button id="reload">読み込み直す</button></p>
+<p id="message">変更が地図に反映されるまで、最大 5 分かかります。</p>
+<div id="demos"></div>
+</main>
 <footer><button id="register" disabled>選んだデモを登録</button> <span id="status"></span></footer>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -49,6 +62,7 @@ function update() {
   $("register").textContent = `選んだデモを登録（${picked} 件）`;
 }
 
+// usable が null なら、登録済みのデモを直すフォームにする
 function demoRow(draft, usable) {
   const field = (name, value, type = "text", wide = false) => {
     const input = el("input", { type, value: value ?? "" });
@@ -68,7 +82,7 @@ function demoRow(draft, usable) {
   point.oninput = venue.oninput = link;
   const pick = el("input", { type: "checkbox", checked: usable, onchange: update });
   const node = el("div", { className: "demo" },
-    el("label", { className: "pick" }, pick, "登録する"),
+    el("label", { className: "pick", hidden: usable === null }, pick, "登録する"),
     titleLabel, organizerLabel, venueLabel, pointLabel, startLabel, endLabel, radiusLabel, map);
   const row = {
     pick, node, done: false,
@@ -77,12 +91,12 @@ function demoRow(draft, usable) {
       return {
         id: draft.id, title: title.value.trim(), organizer: organizer.value.trim(), venue: venue.value.trim(),
         startAt: toISO(start.value), endAt: toISO(end.value), startPoint: { latitude, longitude },
-        radiusMeters: Number(radius.value), sourceUrl: draft.sourceUrl,
+        radiusMeters: Number(radius.value), sourceUrl: draft.sourceUrl, reviewVersion: draft.reviewVersion,
       };
     },
   };
-  rows.push(row);
-  return node;
+  if (usable !== null) rows.push(row);
+  return row;
 }
 
 $("read").onclick = async () => {
@@ -106,7 +120,7 @@ $("read").onclick = async () => {
       if (r.problems.length) section.append(el("div", { className: "warn" }, `確認が必要: ${r.problems.join("、")}`));
       section.append(el("div", {}, `AI の所見: ${r.reason}`), ...r.locations.map((l) => el("div", {}, l.replace(/ https:\S+$/, ""))));
       // 問題のないものだけ、最初から選んでおく
-      for (const draft of r.drafts) section.append(demoRow(draft, r.problems.length === 0));
+      for (const draft of r.drafts) section.append(demoRow(draft, r.problems.length === 0).node);
     } catch (e) {
       section.append(el("div", { className: "warn" }, `読み取れませんでした: ${e.message}`));
     }
@@ -144,5 +158,72 @@ $("register").onclick = async () => {
     failed.length ? `登録できません: ${failed.join(" / ")}` : "",
   ].filter(Boolean).join("　");
 };
+
+// ここから、登録済みのデモの一覧
+let listed = { demos: [], withdrawn: [] };
+const when = (d) => `${toLocal(d.startAt).replace("T", " ")} 〜 ${toLocal(d.endAt).slice(toLocal(d.startAt).slice(0, 10) === toLocal(d.endAt).slice(0, 10) ? 11 : 0).replace("T", " ")}`;
+const act = async (path, body, done) => {
+  try {
+    await post(path, body);
+    $("message").textContent = done;
+    await load();
+  } catch (e) {
+    $("message").textContent = `できませんでした: ${e.message.replace("1 件目: ", "")}`;
+    window.scrollTo(0, 0);
+  }
+};
+
+function card(demo, withdrawn) {
+  const source = demo.sourceUrl?.startsWith("https://")
+    ? el("a", { href: demo.sourceUrl, target: "_blank", rel: "noopener noreferrer", textContent: "告知" }) : "";
+  const head = el("div", { className: "item" }, el("span", {},
+    el("strong", {}, demo.title), el("br"),
+    `${when(demo)}　${demo.venue ?? ""}　${demo.organizer ?? ""}${demo.total === undefined ? "" : `　参加 ${demo.total} 人`}`,
+    el("br"), el("small", {}, demo.id + (demo.reviewVersion ? `（審査用 ${demo.reviewVersion}）` : ""))), source);
+  const section = el("section", { className: withdrawn ? "done" : "" }, head);
+  if (withdrawn) {
+    head.append(el("button", { textContent: "掲載に戻す", onclick: () => act("/restore", { id: demo.id }, `「${demo.title}」を掲載に戻しました`) }));
+    return section;
+  }
+  let form;
+  head.append(el("button", { textContent: "編集", onclick: () => {
+    if (form) { form.remove(); form = undefined; return; }
+    const row = demoRow(demo, null);
+    form = el("div", {}, row.node, el("button", { textContent: "保存", onclick: () => act("/update", [row.demo()], `「${row.demo().title}」を保存しました`) }));
+    section.append(form);
+  } }), el("button", { textContent: "取り下げ", onclick: () => {
+    if (confirm(`「${demo.title}」（${when(demo)}）を取り下げますか？ あとで掲載に戻せます。`)) act("/withdraw", { id: demo.id }, `「${demo.title}」を取り下げました`);
+  } }));
+  return section;
+}
+
+function show() {
+  const words = $("query").value.trim().toLowerCase();
+  const visible = (d) => ($("past").checked || Date.parse(d.endAt) > Date.now())
+    && [d.title, d.venue, d.organizer, d.id].join(" ").toLowerCase().includes(words);
+  const demos = listed.demos.filter(visible), withdrawn = listed.withdrawn.filter(visible);
+  $("demos").replaceChildren(
+    el("h2", {}, `掲載中（${demos.length} 件）`), ...demos.map((d) => card(d, false)),
+    ...(withdrawn.length ? [el("h2", {}, `取り下げた（${withdrawn.length} 件）`), ...withdrawn.map((d) => card(d, true))] : []));
+}
+
+async function load() {
+  listed = await post("/list", {});
+  show();
+}
+
+function tab(list) {
+  $("add").hidden = list;
+  $("listed").hidden = !list;
+  document.querySelector("footer").hidden = list;
+  $("tab-add").setAttribute("aria-pressed", !list);
+  $("tab-list").setAttribute("aria-pressed", list);
+  if (list) load().catch((e) => { $("message").textContent = `読み込めませんでした: ${e.message}`; });
+}
+$("tab-add").onclick = () => tab(false);
+$("tab-list").onclick = () => tab(true);
+$("reload").onclick = () => tab(true);
+$("query").oninput = show;
+$("past").onchange = show;
 </script>
 </html>

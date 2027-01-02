@@ -55,7 +55,7 @@ GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run import-demos -- demos.json
 GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run collect   # http://127.0.0.1:8790/
 ```
 
-告知の URL を何行も貼り付けて読み取り、内容と位置を直して、選んだものを登録します。判定と位置の決め方は掲載の依頼と同じで、メールは送らず、件数の上限もありません。Firestore には `gcloud auth application-default login` の認証でつなぎます。Gemini の鍵は、`GEMINI_API_KEY` がなければ Secret Manager の `Demokita-staging-gemini`（`GEMINI_SECRET` で変更）から読みます。このMac だけから使え、外部には公開しません。
+告知の URL を何行も貼り付けて読み取り、内容と位置を直して、選んだものを登録します。判定と位置の決め方は掲載の依頼と同じで、メールは送らず、件数の上限もありません。Firestore には `gcloud auth application-default login` の認証でつなぎます。Gemini の鍵は、`GEMINI_API_KEY` がなければ Secret Manager の `Demokita-staging-gemini`（`GEMINI_SECRET` で変更）から読みます。「登録済み」のタブでは、内容の修正と取り下げができます。取り下げたデモは、地図や一覧に出ず、参加や投稿もできなくなります（参加済みの人は終了できます）。データは消さないので、掲載に戻せます。このMac だけから使え、外部には公開しません。
 
 ## 掲載の依頼
 

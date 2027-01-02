@@ -167,7 +167,7 @@ export async function active(call: Call, account: string, demoId: string): Promi
 /** 参加を終わる。参加の記録と人数は残る */
 export async function leave(call: Call) {
   const account = accountId(call);
-  const demo = await findDemo(call.ctx.store, call.params.demoId);
+  const demo = await findDemo(call.ctx.store, call.params.demoId, true);
   const now = call.ctx.now();
   if (!isEventDay(demo, now)) throw new ApiError("not_event_day");
   const history = await joined(call, account, demo.id);
@@ -190,7 +190,7 @@ async function endOthers(call: Call, account: string, demoId: string, now: numbe
   for (const history of await call.ctx.store.query<History>(keys.device(account), { prefix: "HISTORY#" })) {
     // 開催期間の上限より前の参加は、もう終わったデモなので調べない
     if (history.demoId === demoId || history.leftAt || now - history.joinedMs > MAX_DEMO_DAYS * DAY_MS) continue;
-    const other = await findDemo(call.ctx.store, history.demoId);
+    const other = await findDemo(call.ctx.store, history.demoId, true);
     if (isEventDay(other, now)) await end(call, other, history, now);
   }
 }

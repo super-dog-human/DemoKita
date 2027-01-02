@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { collector, read, register } from "../src/collect.ts";
+import { collector, list, read, register, update } from "../src/collect.ts";
 import type { Context } from "../src/context.ts";
 import type { Judgement } from "../src/gemini.ts";
+import { findDemo, saveDemo, withdrawDemo } from "../src/model.ts";
 import { MemoryStore } from "../src/store.ts";
 
 const NOW = Date.parse("2027-03-01T12:00:00+09:00");
@@ -31,6 +32,26 @@ test("読み取るだけでは保存せず、登録すると保存し、重複�
   assert.match(other.problems.join(), /同じ会場と開始時刻/);
   assert.equal((await register(ctx, JSON.stringify(other.drafts))).skipped.length, 1);
   assert.equal((await ctx.store.query("DEMOS")).length, 1);
+});
+
+test("取り下げると一覧から消え、送り直しでは戻らず、掲載に戻せる。内容も直せる", async () => {
+  const ctx = context(async () => GOOD);
+  const { drafts } = await read(ctx, "https://example.org/a");
+  await register(ctx, JSON.stringify(drafts));
+  const id = drafts[0]!.id;
+
+  await withdrawDemo(ctx.store, id);
+  assert.deepEqual([(await list(ctx)).demos.length, (await list(ctx)).withdrawn.length], [0, 1]);
+  await assert.rejects(findDemo(ctx.store, id), /demo not found/);
+  assert.match((await read(ctx, "https://example.org/a")).problems.join(), /取り下げたデモと同じ内容/);
+  await assert.rejects(update(ctx, JSON.stringify(drafts)), /demo not found/);
+
+  await saveDemo(ctx.store, await findDemo(ctx.store, id, true));
+  assert.deepEqual([(await list(ctx)).demos.length, (await list(ctx)).withdrawn.length], [1, 0]);
+
+  await update(ctx, JSON.stringify([{ ...drafts[0], title: "直した名称", startAt: "2027-03-07T15:00:00+09:00" }]));
+  const after = await list(ctx);
+  assert.deepEqual(after.demos.map((d) => [d.title, d.startAt]), [["直した名称", new Date("2027-03-07T15:00:00+09:00").toISOString()]]);
 });
 
 test("掲載の許可を得られなかったサイトは読まない", async () => {

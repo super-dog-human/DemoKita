@@ -109,6 +109,8 @@ export async function prepare(ctx: Context, url: URL, id: string, j: Judgement):
   if (upcoming.some((o) => Date.parse(o.endAt) - Date.parse(o.startAt) > MAX_DEMO_DAYS * DAY_MS)) problems.add(`${MAX_DEMO_DAYS} 日を超えて続く`);
 
   const listed = await published(ctx);
+  // 取り下げたデモが、同じ告知の送り直しで自動的に戻らないようにする
+  const withdrawn = (await ctx.store.query("WITHDRAWN")).map((i) => i.demo as Demo);
   const locations = new Set<string>();
   const drafts: Draft[] = [];
   for (const o of upcoming.length > 0 && known.length === all.length ? upcoming : all) {
@@ -126,6 +128,8 @@ export async function prepare(ctx: Context, url: URL, id: string, j: Judgement):
       ? `位置（${o.venue}）: ${found.note} https://www.google.com/maps?q=${found.point.latitude},${found.point.longitude}`
       : `位置（${o.venue}）: 不明`);
     if (listed.some((d) => d.startAt === o.startAt && sameVenue(d.venue, o.venue))) problems.add("同じ会場と開始時刻のデモがある");
+    const pageWithdrawn = withdrawn.some((d) => d.sourceUrl === url.href && d.startAt === o.startAt);
+    if (pageWithdrawn || withdrawn.some((d) => d.startAt === o.startAt && sameVenue(d.venue, o.venue))) problems.add("取り下げたデモと同じ内容");
     // 複数回のデモは、日（同じ日に 2 回あれば時刻も）で区別する
     const sameDay = all.filter((other) => other.date === o.date).length > 1;
     const suffix = all.length > 1 ? `-${o.date.replaceAll("-", "")}${sameDay ? `-${drafts.length + 1}` : ""}` : "";
