@@ -177,7 +177,11 @@ async function once(call: Call, account: string, id: string, work: () => Promise
   if (profile?.restricted) return ok({ result: "review" satisfies Result });
   const key = `SUBMISSION#${id}`;
   const previous = await ctx.store.get(key, "-");
-  if (previous?.result) return ok({ result: previous.result });
+  if (previous?.result) {
+    // 判定もメールもしないので、調べられるように残す
+    console.log(JSON.stringify({ event: "submission_repeated", demoId: id, result: previous.result }));
+    return ok({ result: previous.result });
+  }
   const now = ctx.now();
   // データを削除して登録し直すと件数が戻るので、当日に登録し直した端末は受け付けない
   if (profile?.reRegisteredOn === jstDate(now)) throw new ApiError("rate_limited");
@@ -193,6 +197,7 @@ async function once(call: Call, account: string, id: string, work: () => Promise
   await ctx.store.increment(day, "all", "count", 1, expiresAt);
   try {
     const { result, remember } = await work();
+    console.log(JSON.stringify({ event: "submission_judged", demoId: id, result }));
     if (remember) await ctx.store.put({ pk: key, sk: "-", result, expiresAt: epochSeconds(now + 100 * DAY_MS) });
     else await ctx.store.delete(key, "-");
     return ok({ result });
