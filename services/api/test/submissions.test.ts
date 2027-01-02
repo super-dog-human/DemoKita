@@ -95,7 +95,7 @@ test("掲載済みの会場は位置を使い回し、同じ開始時刻は人�
   const s = await setup({}, { geocode: async () => (geocoded++ === 0 ? PLACE : undefined) });
   assert.equal((await s.submit("https://example.org/a")).result, "published");
   assert.equal((await s.submit("https://example.org/b")).result, "review");
-  assert.match(s.mails[0]!, /同じ会場と開始時刻/);
+  assert.match(s.mails[1]!, /同じ会場と開始時刻/);
   assert.equal(geocoded, 1);
 });
 
