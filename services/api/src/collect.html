@@ -26,9 +26,9 @@
   footer { position: fixed; inset: auto 0 0 0; background: Canvas; border-top: 1px solid #8886; padding: 10px; text-align: center; }
 </style>
 <h1>デモきた 運営 <small>__PROJECT__</small></h1>
-<nav><button id="tab-add" aria-pressed="true">まとめて登録</button> <button id="tab-list" aria-pressed="false">登録済み</button></nav>
+<nav><button id="tab-add" aria-pressed="true">まとめて登録</button> <button id="tab-list" aria-pressed="false">一覧</button></nav>
 <main id="add">
-<p>告知の URL を 1 行に 1 つ貼り付けて「読み取る」を押します。登録するまで、何も保存しません。</p>
+<p>告知の URL を 1 行に 1 つ貼り付けて「読み取る」を押します。登録するまで掲載しません。読み取った結果は、一覧の「未掲載」に残ります。メールは送りません。</p>
 <textarea id="urls" rows="8" placeholder="https://…"></textarea>
 <p><button id="read">読み取る</button> <span id="progress"></span></p>
 <div id="results"></div>
@@ -162,7 +162,7 @@ $("register").onclick = async () => {
 };
 
 // ここから、登録済みのデモの一覧
-let listed = { demos: [], withdrawn: [] };
+let listed = { demos: [], withdrawn: [], pending: [] };
 const seen = new Set();
 const when = (d) => `${toLocal(d.startAt).replace("T", " ")} 〜 ${toLocal(d.endAt).slice(toLocal(d.startAt).slice(0, 10) === toLocal(d.endAt).slice(0, 10) ? 11 : 0).replace("T", " ")}`;
 const act = async (path, body, done) => {
@@ -176,18 +176,54 @@ const act = async (path, body, done) => {
   }
 };
 
-function card(demo, withdrawn) {
+function openButton(url) {
   // 順に開いていけるように、右端に置く。Cmd を押しながらだと、この画面のまま後ろのタブに開く
-  const source = demo.sourceUrl?.startsWith("https://")
-    ? el("a", { className: "open", href: demo.sourceUrl, target: "_blank", rel: "noopener noreferrer", textContent: "開く ↗", title: demo.sourceUrl })
+  const source = url?.startsWith("https://")
+    ? el("a", { className: "open", href: url, target: "_blank", rel: "noopener noreferrer", textContent: "開く ↗", title: url })
     : el("span", { className: "open", textContent: "開く ↗", style: "visibility: hidden; flex: none; min-width: 0" });
-  if (seen.has(demo.sourceUrl)) source.classList.add("seen");
+  if (seen.has(url)) source.classList.add("seen");
   // 同じ告知から登録した日ごとのデモは、まとめて開いた扱いにする
   source.onclick = source.onauxclick = () => {
-    if (!demo.sourceUrl) return;
-    seen.add(demo.sourceUrl);
-    for (const a of document.querySelectorAll("a.open")) if (a.title === demo.sourceUrl) a.classList.add("seen");
+    if (!url) return;
+    seen.add(url);
+    for (const a of document.querySelectorAll("a.open")) if (a.title === url) a.classList.add("seen");
   };
+  return source;
+}
+
+// 掲載していない告知。下書きを直して登録できる。読み取れなかったものは、手で入力して登録できる
+function pendingCard(p) {
+  const head = el("div", { className: "item" }, el("span", {},
+    el("strong", {}, p.drafts[0]?.title || p.url), el("br"),
+    ...p.drafts.filter((d) => d.startAt).map((d) => el("div", {}, `${when(d)}　${d.venue ?? ""}`)),
+    el("div", { className: "warn" }, p.verdict === "reject" ? `掲載しない: ${p.reason}`
+      : p.problems.length ? `確認が必要: ${p.problems.join("、")}` : p.drafts.length ? "問題なし（まだ登録していません）" : p.reason),
+    el("small", {}, `${p.source === "share" ? "共有からの依頼" : "この画面で読み取り"}　${toLocal(new Date(p.at).toISOString()).replace("T", " ")}${p.drafts.length ? `　AI の所見: ${p.reason}` : ""}`)));
+  const section = el("section", {}, head);
+  let form;
+  head.append(el("button", { textContent: "編集して登録", onclick: () => {
+    if (form) { form.remove(); form = undefined; return; }
+    const drafts = p.drafts.length ? p.drafts : [{ id: p.id, sourceUrl: p.url }];
+    form = el("div", {}, ...drafts.flatMap((draft) => {
+      const row = demoRow(draft, null);
+      return [row.node, el("button", { textContent: "登録", onclick: async () => {
+        try {
+          const demo = row.demo();
+          const result = await post("/register", [demo]);
+          $("message").textContent = result.saved.length ? `「${demo.title}」を登録しました` : "同じ会場と開始時刻のデモがあるため、登録していません";
+          await load();
+        } catch (e) {
+          alert(`登録できません: ${e.message.replace("1 件目: ", "")}`);
+        }
+      } })];
+    }));
+    section.append(form);
+  } }), el("button", { textContent: "消す", onclick: () => act("/dismiss", { id: p.id }, "未掲載の一覧から消しました") }), openButton(p.url));
+  return section;
+}
+
+function card(demo, withdrawn) {
+  const source = openButton(demo.sourceUrl);
   const head = el("div", { className: "item" }, el("span", {},
     el("strong", {}, demo.title), el("br"),
     `${when(demo)}　${demo.venue ?? ""}　${demo.organizer ?? ""}${demo.total === undefined ? "" : `　参加 ${demo.total} 人`}`,
@@ -214,7 +250,11 @@ function show() {
   const visible = (d) => ($("past").checked || Date.parse(d.endAt) > Date.now())
     && [d.title, d.venue, d.organizer, d.id].join(" ").toLowerCase().includes(words);
   const demos = listed.demos.filter(visible), withdrawn = listed.withdrawn.filter(visible);
+  // 日時が分からないものは、いつも出す
+  const pending = listed.pending.filter((p) => ($("past").checked || p.drafts.every((d) => !d.endAt) || p.drafts.some((d) => Date.parse(d.endAt) > Date.now()))
+    && [p.url, p.id, ...p.drafts.flatMap((d) => [d.title, d.venue, d.organizer])].join(" ").toLowerCase().includes(words));
   $("demos").replaceChildren(
+    el("h2", {}, `未掲載（${pending.length} 件）`), ...pending.map(pendingCard),
     el("h2", {}, `掲載中（${demos.length} 件）`), ...demos.map((d) => card(d, false)),
     ...(withdrawn.length ? [el("h2", {}, `取り下げた（${withdrawn.length} 件）`), ...withdrawn.map((d) => card(d, true))] : []));
 }

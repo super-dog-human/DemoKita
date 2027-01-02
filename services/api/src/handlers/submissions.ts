@@ -7,6 +7,7 @@ import type { Judgement, Session } from "../gemini.ts";
 import { distanceMeters, type Point } from "../geo.ts";
 import { accountId, type Call, ok } from "../http.ts";
 import { invalid, type Json, parseJson, str } from "../input.ts";
+import { type Draft, type Pending, removePending, savePending } from "../pending.ts";
 import { type Demo, findDemo, keys, MAX_DEMO_DAYS, type Profile, saveDemo } from "../model.ts";
 import { DAY_MS, epochSeconds, jstDate } from "../time.ts";
 import { profileOf } from "./auth.ts";
@@ -90,8 +91,6 @@ async function locate(ctx: Context, demos: Demo[], { venue, address, point }: Se
   };
 }
 
-export type Draft = Omit<Demo, "startPoint"> & { startPoint?: Point };
-
 /** 自動で掲載できないときは、人が確認する理由を返す */
 export async function prepare(ctx: Context, url: URL, id: string, j: Judgement): Promise<{ drafts: Draft[]; problems: string[]; locations: string[] }> {
   const problems = new Set<string>();
@@ -147,7 +146,11 @@ async function decide(call: Call, account: string, url: URL, id: string): Promis
   const { ctx } = call;
   // 件名が同じだと、メールの画面で前のものにまとまって見落とすので、依頼ごとに変える
   const mail = (subject: string, lines: string[]) => ctx.notify(`${subject} [${id.slice(-6)}]`, [`URL: ${url.href}`, `依頼した人のアカウントID: ${account}`, ...lines].join("\n"));
+  // 掲載しなかったものは、運営の画面の一覧に出す
+  const keep = (verdict: Pending["verdict"], reason: string, problems: string[] = [], drafts: Draft[] = []) =>
+    savePending(ctx.store, { id, url: url.href, source: "share", verdict, reason, problems, drafts, at: ctx.now() });
   if (refused(url)) {
+    await keep("reject", "掲載の許可を得られなかったサイト");
     await mail("掲載の依頼を断りました", ["理由: 掲載の許可を得られなかったサイト"]);
     return { result: "rejected", remember: true };
   }
@@ -158,11 +161,13 @@ async function decide(call: Call, account: string, url: URL, id: string): Promis
     console.error(JSON.stringify({ severity: "ERROR", event: "judge_failed", message: (e as Error).message }));
   }
   if (!judgement) {
+    await keep("review", "AI の判定ができなかった");
     await mail("掲載の依頼を確認してください", ["理由: AI の判定ができなかった"]);
     return { result: "review", remember: false };
   }
   // ページを読めずに下した reject は信用しない
   if (judgement.verdict === "reject" && judgement.fetched) {
+    await keep("reject", judgement.reason);
     await mail("掲載の依頼を断りました", [`理由: ${judgement.reason}`, ...(judgement.title ? [`名称: ${judgement.title}`] : [])]);
     return { result: "rejected", remember: true };
   }
@@ -171,11 +176,13 @@ async function decide(call: Call, account: string, url: URL, id: string): Promis
     // 問題がなければ、どの回にも位置がある
     const demos = drafts as Demo[];
     for (const demo of demos) await saveDemo(ctx.store, demo);
+    await removePending(ctx.store, id);
     console.log(JSON.stringify({ event: "demo_published", demoId: id, count: demos.length }));
     // 誤りに気づいて直せるように知らせる。送れなくても掲載は済んでいる
     await mail("デモを自動で掲載しました", [`AI の所見: ${judgement.reason}`, ...locations, "", JSON.stringify(demos, null, 2)]).catch(() => {});
     return { result: "published", remember: true };
   }
+  await keep("review", judgement.reason, problems, drafts);
   const unknownPoint = { latitude: "要入力", longitude: "要入力" };
   await mail("掲載の依頼を確認してください", [
     `人の確認が必要な理由: ${problems.join("、")}`,

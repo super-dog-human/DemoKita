@@ -169,6 +169,15 @@ test("夜通し続くデモは 1 件にまとめる", async () => {
   assert.deepEqual(saved.map((d) => d.endAt), [new Date("2027-03-08T09:00:00+09:00").toISOString()]);
 });
 
+test("共有の依頼で掲載しなかったものは、依頼した人の情報なしで一覧に残る", async () => {
+  const s = await setup({ verdict: "review" });
+  await s.submit("https://example.org/a");
+  const items = await s.ctx.store.query("PENDING");
+  const pending = items[0]!.pending as { source: string; drafts: unknown[] };
+  assert.deepEqual([items.length, pending.source, pending.drafts.length], [1, "share", 1]);
+  assert.doesNotMatch(JSON.stringify(items), /share-0f8fad5b/);
+});
+
 test("端末の確認ができない依頼は受け付けない", async () => {
   const s = await setup();
   assert.equal((await s.submit("https://example.org/a", shareId(1), "fake")).status, 401);

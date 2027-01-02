@@ -54,6 +54,21 @@ test("取り下げると一覧から消え、送り直しでは戻らず、掲�
   assert.deepEqual(after.demos.map((d) => [d.title, d.startAt]), [["直した名称", new Date("2027-03-07T15:00:00+09:00").toISOString()]]);
 });
 
+test("掲載していないものは一覧に残り、登録すると消える。読み取れなかったものも残る", async () => {
+  const ctx = context(async () => GOOD);
+  const { drafts } = await read(ctx, "https://example.org/a");
+  assert.deepEqual((await list(ctx)).pending.map((p) => [p.url, p.source, p.drafts.length]), [["https://example.org/a", "local", 1]]);
+  await register(ctx, JSON.stringify(drafts));
+  assert.equal((await list(ctx)).pending.length, 0);
+  // 登録済みのものを読み直しても、未掲載には出ない
+  await read(ctx, "https://example.org/a");
+  assert.equal((await list(ctx)).pending.length, 0);
+
+  ctx.judge = async () => { throw new Error("Gemini 500"); };
+  await assert.rejects(read(ctx, "https://example.org/c"), /500/);
+  assert.match((await list(ctx)).pending[0]!.reason, /読み取れませんでした/);
+});
+
 test("掲載の許可を得られなかったサイトは読まない", async () => {
   const ctx = context(async () => assert.fail("読んではいけない"));
   assert.equal((await read(ctx, "https://democalendar.jp/x")).verdict, "reject");

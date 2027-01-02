@@ -12,6 +12,7 @@ import { normalize } from "./filter.ts";
 import { geminiJudge } from "./gemini.ts";
 import { gsiGeocode } from "./geocode.ts";
 import { announcementUrl, digest, prepare, published, refused } from "./handlers/submissions.ts";
+import { type Draft, listPending, type Pending, removePending, savePending } from "./pending.ts";
 import { type Demo, findDemo, saveDemo, withdrawDemo } from "./model.ts";
 import { FirestoreStore } from "./store-firestore.ts";
 import { jstDate } from "./time.ts";
@@ -19,21 +20,30 @@ import { jstDate } from "./time.ts";
 /** 無料枠の回数の上限に当たったときに、待ってやり直す時間 */
 const RETRY_AFTER_MS = [20_000, 40_000];
 
-/** 1 件の URL を読んで、登録の下書きを作る。保存はしない */
+/** 1 件の URL を読んで、登録の下書きを作る。掲載はせず、結果を未掲載の一覧に残す。メールは送らない */
 export async function read(ctx: Context, value: string, wait = (ms: number) => new Promise((r) => setTimeout(r, ms))) {
   const url = announcementUrl(value.trim());
-  const empty = { url: url.href, drafts: [], locations: [] };
-  if (refused(url)) return { ...empty, verdict: "reject", reason: "掲載の許可を得られなかったサイトです", problems: [] };
+  const id = `s-${digest(url.href)}`;
+  const done = async (verdict: string, reason: string, problems: string[] = [], drafts: Draft[] = [], locations: string[] = []) => {
+    const kept: Pending["verdict"] = verdict === "reject" ? "reject" : "review";
+    await savePending(ctx.store, { id, url: url.href, source: "local", verdict: kept, reason, problems, drafts, at: ctx.now() });
+    return { url: url.href, verdict, reason, problems, drafts, locations };
+  };
+  if (refused(url)) return done("reject", "掲載の許可を得られなかったサイトです");
   if (!ctx.judge) throw new Error("Gemini の鍵がありません");
   for (let attempt = 0; ; attempt++) {
     try {
       const judgement = await ctx.judge(url.href, jstDate(ctx.now()));
       const { verdict, reason, fetched } = judgement;
-      if (verdict === "reject" && fetched) return { ...empty, verdict, reason, problems: [] };
-      return { url: url.href, verdict, reason, ...(await prepare(ctx, url, `s-${digest(url.href)}`, judgement)) };
+      if (verdict === "reject" && fetched) return await done(verdict, reason);
+      const { drafts, problems, locations } = await prepare(ctx, url, id, judgement);
+      return await done(verdict, reason, problems, drafts, locations);
     } catch (e) {
       const delay = RETRY_AFTER_MS[attempt];
-      if (delay === undefined || !(e as Error).message.includes("429")) throw e;
+      if (delay === undefined || !(e as Error).message.includes("429")) {
+        await done("review", `読み取れませんでした: ${(e as Error).message}`);
+        throw e;
+      }
       await wait(delay);
     }
   }
@@ -58,10 +68,12 @@ export async function register(ctx: Context, json: string): Promise<{ saved: str
   return { saved, skipped };
 }
 
-/** 掲載中と、取り下げたデモ */
+/** 掲載中、取り下げた、まだ掲載していないもの */
 export async function list(ctx: Context) {
   const of = async (pk: string) => (await ctx.store.query(pk)).map((i) => i.demo as Demo);
-  return { demos: await of("DEMOS"), withdrawn: await of("WITHDRAWN") };
+  const demos = await of("DEMOS");
+  const withdrawn = await of("WITHDRAWN");
+  return { demos, withdrawn, pending: await listPending(ctx.store, ctx.now(), [...demos, ...withdrawn]) };
 }
 
 /** 登録済みのデモの内容を直す。id は変えられない */
@@ -93,6 +105,10 @@ export function collector(ctx: Context, port: number, label: string) {
       if (req.url === "/read") return reply(200, JSON.stringify(await read(ctx, String(JSON.parse(body).url))));
       if (req.url === "/register") return reply(200, JSON.stringify(await register(ctx, body)));
       if (req.url === "/list") return reply(200, JSON.stringify(await list(ctx)));
+      if (req.url === "/dismiss") {
+        await removePending(ctx.store, String(JSON.parse(body).id));
+        return reply(200, "{}");
+      }
       if (req.url === "/update") return reply(200, JSON.stringify(await update(ctx, body)));
       if (req.url === "/withdraw" || req.url === "/restore") {
         const id = String(JSON.parse(body).id);
