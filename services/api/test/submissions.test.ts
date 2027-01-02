@@ -16,7 +16,7 @@ const NOW = Date.parse("2027-03-01T12:00:00+09:00");
 const PLACE = { latitude: 35.6759, longitude: 139.7448 };
 const GOOD: Judgement = {
   verdict: "publish", reason: "主催者の告知", title: "テストの行動", organizer: "テストの会", venue: "テスト公園",
-  address: "東京都千代田区永田町1丁目7", date: "2027-03-07", dates: [], continuous: false, startTime: "14:00", endTime: "", fetched: true,
+  address: "東京都千代田区永田町1丁目7", date: "2027-03-07", sessions: [], continuous: false, startTime: "14:00", endTime: "", fetched: true,
 };
 
 const shareId = (n: number) => `0f8fad5b-d9cb-469f-a165-7086772895${String(n).padStart(2, "0")}`;
@@ -138,23 +138,32 @@ test("住所で引けなければ AI の推定した位置を使い、住所と�
   assert.match(far.mails[0]!, /住所と離れている/);
 });
 
-test("複数の日に開くデモは日ごとに掲載し、過ぎた日は除く", async () => {
-  const s = await setup({ date: "2027-02-28", dates: ["2027-02-28", "2027-03-07", "2027-03-08"], endTime: "17:00" });
+const session = (date: string, extra = {}) => ({ date, startTime: "14:00", endTime: "17:00", venue: "テスト公園", address: GOOD.address, ...extra });
+
+test("複数の日に開くデモは、日ごとの時刻と会場で掲載し、過ぎた日は除く", async () => {
+  const s = await setup({
+    sessions: [session("2027-02-28"), session("2027-03-07"), session("2027-03-08", { startTime: "10:00", endTime: "", venue: "駅前広場" })],
+  });
   assert.equal((await s.submit("https://example.org/a")).result, "published");
-  const saved = (await s.ctx.store.query("DEMOS")).map((i) => i.demo as { id: string; startAt: string; endAt: string });
-  assert.deepEqual(saved.map((d) => [d.id.slice(-9), d.startAt, d.endAt]), [
-    ["-20270307", new Date("2027-03-07T14:00:00+09:00").toISOString(), new Date("2027-03-07T17:00:00+09:00").toISOString()],
-    ["-20270308", new Date("2027-03-08T14:00:00+09:00").toISOString(), new Date("2027-03-08T17:00:00+09:00").toISOString()],
+  const saved = (await s.ctx.store.query("DEMOS")).map((i) => i.demo as { id: string; venue: string; startAt: string; endAt: string });
+  assert.deepEqual(saved.map((d) => [d.id.slice(-9), d.venue, d.startAt, d.endAt]), [
+    ["-20270307", "テスト公園", new Date("2027-03-07T14:00:00+09:00").toISOString(), new Date("2027-03-07T17:00:00+09:00").toISOString()],
+    ["-20270308", "駅前広場", new Date("2027-03-08T10:00:00+09:00").toISOString(), new Date("2027-03-08T12:00:00+09:00").toISOString()],
   ]);
   assert.equal(s.mails.length, 1);
 
-  const many = await setup({ dates: Array.from({ length: 8 }, (_, i) => `2027-03-${10 + i}`) });
+  const many = await setup({ sessions: Array.from({ length: 8 }, (_, i) => session(`2027-03-${10 + i}`)) });
   assert.equal((await many.submit("https://example.org/a")).result, "review");
-  assert.match(many.mails[0]!, /7 日を超える/);
+  assert.match(many.mails[0]!, /7 回を超える/);
+
+  const vague = await setup({ sessions: [session("2027-03-07"), session("2027-03-08", { startTime: "" })] });
+  assert.equal((await vague.submit("https://example.org/a")).result, "review");
+  assert.match(vague.mails[0]!, /開始時刻がわからない/);
+  assert.equal(await demos(vague.ctx), 0);
 });
 
 test("夜通し続くデモは 1 件にまとめる", async () => {
-  const s = await setup({ dates: ["2027-03-07", "2027-03-08"], continuous: true, endTime: "09:00" });
+  const s = await setup({ sessions: [session("2027-03-07"), session("2027-03-08")], continuous: true, endTime: "09:00" });
   assert.equal((await s.submit("https://example.org/a")).result, "published");
   const saved = (await s.ctx.store.query("DEMOS")).map((i) => i.demo as { endAt: string });
   assert.deepEqual(saved.map((d) => d.endAt), [new Date("2027-03-08T09:00:00+09:00").toISOString()]);

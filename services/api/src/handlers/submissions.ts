@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { ApiError } from "../errors.ts";
 import { assertAllowed, normalize } from "../filter.ts";
-import type { Judgement } from "../gemini.ts";
+import type { Judgement, Session } from "../gemini.ts";
 import { distanceMeters, type Point } from "../geo.ts";
 import { accountId, type Call, ok } from "../http.ts";
 import { invalid, type Json, parseJson, str } from "../input.ts";
@@ -47,70 +47,95 @@ const refused = (url: URL) => REFUSED_HOSTS.some((h) => url.hostname === h || ur
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-/** 開催の期間。同じ時間帯で複数の日に開くものは、日ごとに分ける */
-function periods(j: Judgement): { date: string; startAt: string; endAt: string }[] {
+/** 開催の 1 回ずつ。夜通し続くものは 1 件にまとめる。期間が分からない回は startAt が空 */
+function occurrences(j: Judgement): (Session & { startAt: string; endAt: string })[] {
   const at = (date: string, time: string) => (DATE_PATTERN.test(date) && /^\d{1,2}:\d{2}$/.test(time)
     ? Date.parse(`${date}T${time.padStart(5, "0")}:00+09:00`) : NaN);
-  const dates = [...new Set([j.date, ...j.dates].filter((d) => DATE_PATTERN.test(d)))].sort();
-  const span = (date: string, lastDay: string) => {
-    const start = at(date, j.startTime);
-    const given = at(lastDay, j.endTime);
+  const span = (s: Session, lastDay = s.date) => {
+    const start = at(s.date, s.startTime);
+    const given = at(lastDay, s.endTime);
     // 終了時刻がなければ、開始時刻から 2 時間
-    const end = given > start ? given : at(lastDay, j.startTime) + DEFAULT_HOURS * 3_600_000;
-    return Number.isNaN(start) || Number.isNaN(end) ? [] : [{ date, startAt: new Date(start).toISOString(), endAt: new Date(end).toISOString() }];
+    const end = given > start ? given : at(lastDay, s.startTime) + DEFAULT_HOURS * 3_600_000;
+    return Number.isNaN(start) || Number.isNaN(end)
+      ? { ...s, startAt: "", endAt: "" }
+      : { ...s, startAt: new Date(start).toISOString(), endAt: new Date(end).toISOString() };
   };
-  if (dates.length === 0) return [];
-  return j.continuous ? span(dates[0]!, dates.at(-1)!) : dates.flatMap((d) => span(d, d));
+  const whole: Session = { date: j.date, startTime: j.startTime, endTime: j.endTime, venue: j.venue, address: j.address, point: j.point };
+  if (j.continuous) {
+    const days = [j.date, ...j.sessions.map((s) => s.date)].filter((d) => DATE_PATTERN.test(d)).sort();
+    return [span({ ...whole, date: days[0] ?? "" }, days.at(-1) ?? "")];
+  }
+  const sessions = j.sessions.length > 0 ? j.sessions.map((s) => ({ ...s, venue: s.venue || j.venue })) : [whole];
+  const unique = new Map(sessions.map((s) => [`${s.date} ${s.startTime} ${s.venue}`, span(s)]));
+  return [...unique.values()].sort((a, b) => a.startAt.localeCompare(b.startAt));
 }
 
 /** 掲載中のデモ。同じ会場の位置を使い回し、重複を見つける */
 const published = async (call: Call): Promise<Demo[]> =>
   (await call.ctx.store.query("DEMOS")).map((i) => i.demo as Demo).filter((d) => !d.reviewVersion);
 
+const sameVenue = (a: string | undefined, b: string) => !!a && normalize(a) === normalize(b);
+
+/** 会場の位置。掲載済みの同じ会場、番地まである住所、AI の推定の順で決める */
+async function locate(call: Call, demos: Demo[], { venue, address, point }: Session): Promise<{ point?: Point; note: string; far?: boolean }> {
+  const lookUp = async (rough: boolean) => (address ? await call.ctx.geocode?.(address, rough).catch(() => undefined) : undefined);
+  const exact = demos.findLast((d) => sameVenue(d.venue, venue))?.startPoint ?? (await lookUp(false));
+  if (exact) return { point: exact, note: "掲載済みの会場か、住所の検索" };
+  if (!point) return { note: "不明" };
+  const near = await lookUp(true);
+  return {
+    point, far: !!near && distanceMeters(near, point) > MAX_ESTIMATE_GAP_METERS,
+    note: near ? "AI の推定（住所の周辺であることは確認）" : "AI の推定（照らす住所がなく、未確認）",
+  };
+}
+
+type Draft = Omit<Demo, "startPoint"> & { startPoint?: Point };
+
 /** 自動で掲載できないときは、人が確認する理由を返す */
-async function prepare(call: Call, url: URL, id: string, j: Judgement): Promise<{ demos: Demo[]; problems: string[]; point?: Point; location: string }> {
+async function prepare(call: Call, url: URL, id: string, j: Judgement): Promise<{ drafts: Draft[]; problems: string[]; locations: string[] }> {
   const { ctx } = call;
-  const problems: string[] = [];
-  if (j.verdict !== "publish") problems.push("AI が人の確認を求めた");
-  if (!j.fetched) problems.push("ページを読めたことを確かめられない");
-  if (!j.title || !j.organizer || !j.venue) problems.push("名称、主催者、会場のどれかがない");
-  try {
-    for (const value of [j.title, j.organizer, j.venue]) assertAllowed(value);
-  } catch {
-    problems.push("禁止語か連絡先が含まれる");
-  }
-  const all = periods(j);
-  // 過ぎた日は除いて、これからの分だけを載せる
-  const upcoming = all.filter((p) => Date.parse(p.endAt) > ctx.now());
-  if (all.length === 0) problems.push("開催日か開始時刻がわからない");
-  else if (upcoming.length === 0) problems.push("終了した日時");
-  else if (Date.parse(upcoming.at(-1)!.startAt) > ctx.now() + MAX_DAYS_AHEAD * DAY_MS) problems.push(`${MAX_DAYS_AHEAD} 日より先`);
-  if (upcoming.length > MAX_DEMO_DAYS) problems.push(`開催日が ${MAX_DEMO_DAYS} 日を超える`);
-  if (upcoming.some((p) => Date.parse(p.endAt) - Date.parse(p.startAt) > MAX_DEMO_DAYS * DAY_MS)) problems.push(`${MAX_DEMO_DAYS} 日を超えて続く`);
+  const problems = new Set<string>();
+  if (j.verdict !== "publish") problems.add("AI が人の確認を求めた");
+  if (!j.fetched) problems.add("ページを読めたことを確かめられない");
 
-  const demos = await published(call);
-  const sameVenue = demos.filter((d) => d.venue && normalize(d.venue) === normalize(j.venue));
-  const lookUp = async (rough: boolean) => (j.address ? await ctx.geocode?.(j.address, rough).catch(() => undefined) : undefined);
-  let point = sameVenue.at(-1)?.startPoint ?? (await lookUp(false));
-  let location = "掲載済みの会場か、住所の検索";
-  if (!point && j.point) {
-    const near = await lookUp(true);
-    if (near && distanceMeters(near, j.point) > MAX_ESTIMATE_GAP_METERS) problems.push("AI の推定した位置が、住所と離れている");
-    point = j.point;
-    location = near ? "AI の推定（住所の周辺であることは確認）" : "AI の推定（照らす住所がなく、未確認）";
-  }
-  if (!point) problems.push("会場の位置が確定できない");
-  if (upcoming.some((p) => sameVenue.some((d) => d.startAt === p.startAt))) problems.push("同じ会場と開始時刻のデモがある");
-  if (ctx.autoPublish === false) problems.push("自動掲載を止めている");
+  const all = occurrences(j);
+  // 過ぎた回は除いて、これからの分だけを載せる。人が確認する下書きには、分からない回も残す
+  const known = all.filter((o) => o.startAt);
+  const upcoming = known.filter((o) => Date.parse(o.endAt) > ctx.now());
+  if (known.length < all.length) problems.add("開催日か開始時刻がわからない");
+  else if (upcoming.length === 0) problems.add("終了した日時");
+  if (upcoming.some((o) => Date.parse(o.startAt) > ctx.now() + MAX_DAYS_AHEAD * DAY_MS)) problems.add(`${MAX_DAYS_AHEAD} 日より先`);
+  if (upcoming.length > MAX_DEMO_DAYS) problems.add(`開催が ${MAX_DEMO_DAYS} 回を超える`);
+  if (upcoming.some((o) => Date.parse(o.endAt) - Date.parse(o.startAt) > MAX_DEMO_DAYS * DAY_MS)) problems.add(`${MAX_DEMO_DAYS} 日を超えて続く`);
 
-  // 人が確認する場合の下書きには、過ぎた日も残す
-  const wanted = upcoming.length > 0 ? upcoming : all;
-  const built = wanted.map((p) => ({
-    id: all.length > 1 && !j.continuous ? `${id}-${p.date.replaceAll("-", "")}` : id,
-    title: j.title, startAt: p.startAt, endAt: p.endAt, startPoint: point ?? { latitude: 0, longitude: 0 },
-    radiusMeters: 500, sourceUrl: url.href, organizer: j.organizer, venue: j.venue,
-  }));
-  return { demos: built, problems, point, location };
+  const listed = await published(call);
+  const locations = new Set<string>();
+  const drafts: Draft[] = [];
+  for (const o of upcoming.length > 0 && known.length === all.length ? upcoming : all) {
+    if (!j.title || !j.organizer || !o.venue) problems.add("名称、主催者、会場のどれかがない");
+    try {
+      for (const value of [j.title, j.organizer, o.venue]) assertAllowed(value);
+    } catch {
+      problems.add("禁止語か連絡先が含まれる");
+    }
+    // 回ごとの住所の検索は、件数の多いページでは行わない（人が確認する）
+    const found = drafts.length <= MAX_DEMO_DAYS ? await locate(call, listed, o) : { note: "不明" };
+    if (!found.point) problems.add("会場の位置が確定できない");
+    if ("far" in found && found.far) problems.add("AI の推定した位置が、住所と離れている");
+    locations.add(found.point
+      ? `位置（${o.venue}）: ${found.note} https://www.google.com/maps?q=${found.point.latitude},${found.point.longitude}`
+      : `位置（${o.venue}）: 不明`);
+    if (listed.some((d) => d.startAt === o.startAt && sameVenue(d.venue, o.venue))) problems.add("同じ会場と開始時刻のデモがある");
+    // 複数回のデモは、日（同じ日に 2 回あれば時刻も）で区別する
+    const sameDay = all.filter((other) => other.date === o.date).length > 1;
+    const suffix = all.length > 1 ? `-${o.date.replaceAll("-", "")}${sameDay ? `-${drafts.length + 1}` : ""}` : "";
+    drafts.push({
+      id: `${id}${suffix}`, title: j.title, startAt: o.startAt, endAt: o.endAt, startPoint: found.point,
+      radiusMeters: 500, sourceUrl: url.href, organizer: j.organizer, venue: o.venue,
+    });
+  }
+  if (ctx.autoPublish === false) problems.add("自動掲載を止めている");
+  return { drafts, problems: [...problems], locations: [...locations] };
 }
 
 /** remember が false の結果は覚えず、あとで出し直せば判定し直す */
@@ -137,28 +162,25 @@ async function decide(call: Call, account: string, url: URL, id: string): Promis
     await mail("掲載の依頼を断りました", [`理由: ${judgement.reason}`, ...(judgement.title ? [`名称: ${judgement.title}`] : [])]);
     return { result: "rejected", remember: true };
   }
-  const { demos, problems, point, location } = await prepare(call, url, id, judgement);
-  const map = point ? `位置: ${location} https://www.google.com/maps?q=${point.latitude},${point.longitude}` : "位置: 不明";
-  if (demos.length > 0 && problems.length === 0) {
+  const { drafts, problems, locations } = await prepare(call, url, id, judgement);
+  if (problems.length === 0) {
+    // 問題がなければ、どの回にも位置がある
+    const demos = drafts as Demo[];
     for (const demo of demos) await saveDemo(ctx.store, demo);
     console.log(JSON.stringify({ event: "demo_published", demoId: id, count: demos.length }));
     // 誤りに気づいて直せるように知らせる。送れなくても掲載は済んでいる
-    await mail("デモを自動で掲載しました", [`AI の所見: ${judgement.reason}`, map, "", JSON.stringify(demos, null, 2)]).catch(() => {});
+    await mail("デモを自動で掲載しました", [`AI の所見: ${judgement.reason}`, ...locations, "", JSON.stringify(demos, null, 2)]).catch(() => {});
     return { result: "published", remember: true };
   }
-  const startPoint = point ?? { latitude: "要入力", longitude: "要入力" };
-  const drafts = demos.length > 0 ? demos.map((d) => ({ ...d, startPoint })) : [{
-    id, title: judgement.title, startAt: "", endAt: "", startPoint, sourceUrl: url.href,
-    organizer: judgement.organizer, venue: judgement.venue,
-  }];
+  const unknownPoint = { latitude: "要入力", longitude: "要入力" };
   await mail("掲載の依頼を確認してください", [
     `人の確認が必要な理由: ${problems.join("、")}`,
     `AI の所見: ${judgement.reason}`,
     `住所: ${judgement.address || "記載なし"}`,
-    map,
+    ...locations,
     "",
     "掲載するときは、内容と位置を直して、次の JSON をファイルに保存し、import-demos で登録してください。",
-    JSON.stringify(drafts, null, 2),
+    JSON.stringify(drafts.map((d) => ({ ...d, startPoint: d.startPoint ?? unknownPoint })), null, 2),
   ]);
   return { result: "review", remember: true };
 }
