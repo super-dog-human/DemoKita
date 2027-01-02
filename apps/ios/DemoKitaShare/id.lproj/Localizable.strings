@@ -1,7 +1,6 @@
 "このページは送れません。" = "Halaman ini tidak dapat dikirim.";
 "デモ情報を「デモきた」に登録しました。" = "Informasi demo telah didaftarkan di DemoKita.";
-"デモ情報を運営者が確認します。掲載まで時間がかかることがあります。" = "Operator akan memeriksa informasi demo. Penayangan mungkin memerlukan waktu.";
-"デモ情報が確認できないか、掲載基準に合致しませんでした。" = "Informasi demo tidak dapat dipastikan atau tidak memenuhi kriteria penayangan.";
+"デモ情報を確認します。掲載まで時間がかかることがあります。" = "Kami akan memeriksa informasi demo. Penayangan mungkin memerlukan waktu.";
 "今日はこれ以上送れません。" = "Hari ini tidak dapat mengirim lagi.";
 "送れませんでした。時間をおいて、もう一度お試しください。" = "Gagal mengirim. Coba lagi nanti.";
 "デモの掲載を依頼する" = "Ajukan demo untuk ditampilkan";

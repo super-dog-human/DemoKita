@@ -1,7 +1,6 @@
 "このページは送れません。" = "Không thể gửi trang này.";
 "デモ情報を「デモきた」に登録しました。" = "Thông tin biểu tình đã được đăng ký trên DemoKita.";
-"デモ情報を運営者が確認します。掲載まで時間がかかることがあります。" = "Người vận hành sẽ kiểm tra thông tin. Việc đăng có thể mất một thời gian.";
-"デモ情報が確認できないか、掲載基準に合致しませんでした。" = "Không xác nhận được thông tin biểu tình hoặc không đáp ứng tiêu chí đăng.";
+"デモ情報を確認します。掲載まで時間がかかることがあります。" = "Chúng tôi sẽ kiểm tra thông tin biểu tình. Việc đăng có thể mất một thời gian.";
 "今日はこれ以上送れません。" = "Hôm nay không thể gửi thêm.";
 "送れませんでした。時間をおいて、もう一度お試しください。" = "Không gửi được. Vui lòng thử lại sau.";
 "デモの掲載を依頼する" = "Đề nghị đăng cuộc biểu tình";
