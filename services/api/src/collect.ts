@@ -74,7 +74,7 @@ export async function update(ctx: Context, json: string) {
 }
 
 export function collector(ctx: Context, port: number, label: string) {
-  const page = readFileSync(new URL("./collect.html", import.meta.url), "utf8").replaceAll("__PROJECT__", label);
+  const page = () => readFileSync(new URL("./collect.html", import.meta.url), "utf8").replaceAll("__PROJECT__", label);
   // ほかのサイトのページから操作されないように、宛先と送り元を確かめる
   const hosts = [`127.0.0.1:${port}`, `localhost:${port}`];
   return createServer(async (req, res) => {
@@ -83,7 +83,7 @@ export function collector(ctx: Context, port: number, label: string) {
       res.end(body);
     };
     if (!hosts.includes(req.headers.host ?? "")) return reply(403, "{}");
-    if (req.method === "GET" && req.url === "/") return reply(200, page, "text/html");
+    if (req.method === "GET" && req.url === "/") return reply(200, page(), "text/html");
     const ours = req.headers.origin === `http://${req.headers.host}` && req.headers["content-type"] === "application/json";
     if (req.method !== "POST" || !ours) return reply(404, "{}");
     try {

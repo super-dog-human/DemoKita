@@ -21,6 +21,8 @@
   .item { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .item span { flex: 1; min-width: 260px; }
   [hidden] { display: none !important; }
+  .open { border: 1px solid #8888; border-radius: 6px; padding: 6px 16px; text-decoration: none; color: inherit; white-space: nowrap; }
+  .open.seen { opacity: .45; }
   footer { position: fixed; inset: auto 0 0 0; background: Canvas; border-top: 1px solid #8886; padding: 10px; text-align: center; }
 </style>
 <h1>デモきた 運営 <small>__PROJECT__</small></h1>
@@ -161,6 +163,7 @@ $("register").onclick = async () => {
 
 // ここから、登録済みのデモの一覧
 let listed = { demos: [], withdrawn: [] };
+const seen = new Set();
 const when = (d) => `${toLocal(d.startAt).replace("T", " ")} 〜 ${toLocal(d.endAt).slice(toLocal(d.startAt).slice(0, 10) === toLocal(d.endAt).slice(0, 10) ? 11 : 0).replace("T", " ")}`;
 const act = async (path, body, done) => {
   try {
@@ -174,15 +177,24 @@ const act = async (path, body, done) => {
 };
 
 function card(demo, withdrawn) {
+  // 順に開いていけるように、右端に置く。Cmd を押しながらだと、この画面のまま後ろのタブに開く
   const source = demo.sourceUrl?.startsWith("https://")
-    ? el("a", { href: demo.sourceUrl, target: "_blank", rel: "noopener noreferrer", textContent: "告知" }) : "";
+    ? el("a", { className: "open", href: demo.sourceUrl, target: "_blank", rel: "noopener noreferrer", textContent: "開く ↗", title: demo.sourceUrl })
+    : el("span", { className: "open seen", textContent: "URL なし", style: "flex: 0; min-width: 0" });
+  if (seen.has(demo.sourceUrl)) source.classList.add("seen");
+  // 同じ告知から登録した日ごとのデモは、まとめて開いた扱いにする
+  source.onclick = source.onauxclick = () => {
+    if (!demo.sourceUrl) return;
+    seen.add(demo.sourceUrl);
+    for (const a of document.querySelectorAll("a.open")) if (a.title === demo.sourceUrl) a.classList.add("seen");
+  };
   const head = el("div", { className: "item" }, el("span", {},
     el("strong", {}, demo.title), el("br"),
     `${when(demo)}　${demo.venue ?? ""}　${demo.organizer ?? ""}${demo.total === undefined ? "" : `　参加 ${demo.total} 人`}`,
-    el("br"), el("small", {}, demo.id + (demo.reviewVersion ? `（審査用 ${demo.reviewVersion}）` : ""))), source);
+    el("br"), el("small", {}, demo.id + (demo.reviewVersion ? `（審査用 ${demo.reviewVersion}）` : ""))));
   const section = el("section", { className: withdrawn ? "done" : "" }, head);
   if (withdrawn) {
-    head.append(el("button", { textContent: "掲載に戻す", onclick: () => act("/restore", { id: demo.id }, `「${demo.title}」を掲載に戻しました`) }));
+    head.append(el("button", { textContent: "掲載に戻す", onclick: () => act("/restore", { id: demo.id }, `「${demo.title}」を掲載に戻しました`) }), source);
     return section;
   }
   let form;
@@ -193,7 +205,7 @@ function card(demo, withdrawn) {
     section.append(form);
   } }), el("button", { textContent: "取り下げ", onclick: () => {
     if (confirm(`「${demo.title}」（${when(demo)}）を取り下げますか？ あとで掲載に戻せます。`)) act("/withdraw", { id: demo.id }, `「${demo.title}」を取り下げました`);
-  } }));
+  } }), source);
   return section;
 }
 
