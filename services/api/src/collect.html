@@ -180,7 +180,7 @@ function card(demo, withdrawn) {
   // 順に開いていけるように、右端に置く。Cmd を押しながらだと、この画面のまま後ろのタブに開く
   const source = demo.sourceUrl?.startsWith("https://")
     ? el("a", { className: "open", href: demo.sourceUrl, target: "_blank", rel: "noopener noreferrer", textContent: "開く ↗", title: demo.sourceUrl })
-    : el("span", { className: "open seen", textContent: "URL なし", style: "flex: 0; min-width: 0" });
+    : el("span", { className: "open", textContent: "開く ↗", style: "visibility: hidden; flex: none; min-width: 0" });
   if (seen.has(demo.sourceUrl)) source.classList.add("seen");
   // 同じ告知から登録した日ごとのデモは、まとめて開いた扱いにする
   source.onclick = source.onauxclick = () => {
