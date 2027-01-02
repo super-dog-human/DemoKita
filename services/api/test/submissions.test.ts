@@ -51,7 +51,8 @@ test("条件がそろえば掲載し、同じ URL はもう一度判定しない
   assert.equal((await s.submit("https://example.org/a?utm_source=x")).result, "published");
   assert.equal((await s.submit("https://example.org/a")).result, "published");
   assert.equal(s.judged(), 1);
-  assert.equal(s.mails.length, 0);
+  assert.equal(s.mails.length, 1);
+  assert.match(s.mails[0]!, /自動で掲載しました/);
   const item = (await s.ctx.store.query("DEMOS"))[0]!;
   const demo = await findDemo(s.ctx.store, (item.demo as { id: string }).id);
   assert.equal(demo.endAt, new Date("2027-03-07T16:00:00+09:00").toISOString());

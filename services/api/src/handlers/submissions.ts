@@ -114,6 +114,8 @@ async function decide(call: Call, url: URL, id: string): Promise<{ result: Resul
   if (demo && problems.length === 0) {
     await saveDemo(ctx.store, demo);
     console.log(JSON.stringify({ event: "demo_published", demoId: id }));
+    // 誤りに気づいて直せるように知らせる。送れなくても掲載は済んでいる
+    await mail("デモを自動で掲載しました", [`AI の所見: ${judgement.reason}`, "", JSON.stringify([demo], null, 2)]).catch(() => {});
     return { result: "published", remember: true };
   }
   const draft = {

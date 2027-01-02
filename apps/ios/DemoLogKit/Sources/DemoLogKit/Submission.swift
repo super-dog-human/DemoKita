@@ -16,7 +16,7 @@ public enum SubmissionResult: Equatable, Sendable {
 }
 
 /// 共有シート（Share Extension）から、デモの告知の URL を送る。
-/// 端末の本物確認は拡張機能ではできないので、アプリが取ったトークンをキーチェーンから借りる（30 日使える）
+/// 端末の本物確認は拡張機能ではできないので、アプリが取ったトークンをキーチェーンから借りる（1 年使える）
 public struct Submitter: Sendable {
     private let baseURL: URL
     private let store: SecretStore
