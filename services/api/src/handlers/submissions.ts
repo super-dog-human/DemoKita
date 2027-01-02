@@ -146,11 +146,14 @@ type Outcome = { result: Result; remember: boolean };
 async function once(call: Call, account: string, id: string, work: () => Promise<Outcome>) {
   const { ctx } = call;
   // 制限した利用者には、受け付けたように見せて何もしない（投稿の制限と同じ扱い）
-  if ((await profileOf(call, account)).restricted) return ok({ result: "review" satisfies Result });
+  const profile = await profileOf(call, account);
+  if (profile.restricted) return ok({ result: "review" satisfies Result });
   const key = `SUBMISSION#${id}`;
   const previous = await ctx.store.get(key, "-");
   if (previous?.result) return ok({ result: previous.result });
   const now = ctx.now();
+  // データを削除して登録し直すと件数が戻るので、当日に登録し直した端末は受け付けない
+  if (profile.reRegisteredOn === jstDate(now)) throw new ApiError("rate_limited");
   const day = `SUBMITTED#${jstDate(now)}`;
   const count = async (sk: string) => ((await ctx.store.get(day, sk))?.count as number | undefined) ?? 0;
   if ((await count(account)) >= PER_ACCOUNT || (await count("all")) >= PER_DAY) throw new ApiError("rate_limited");

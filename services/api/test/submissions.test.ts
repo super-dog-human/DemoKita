@@ -108,6 +108,13 @@ test("1 日の件数を超えると断る。制限した利用者の依頼は処
   assert.equal(s.judged(), 5);
 });
 
+test("当日に登録し直した端末の依頼は受け付けない", async () => {
+  const s = await setup();
+  await s.ctx.store.put({ pk: "DEVICE#a3", sk: "PROFILE", reRegisteredOn: "2027-03-01" });
+  assert.equal((await s.submit("https://example.org/a", "a3")).status, 429);
+  assert.equal(s.judged(), 0);
+});
+
 test("メールを送れなければ失敗にして、出し直せる", async () => {
   let fail = true;
   const s = await setup({ verdict: "review" }, { notify: async () => { if (fail) throw new Error("mail"); } });
