@@ -4,29 +4,52 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>デモきた 運営（__PROJECT__）</title>
 <style>
-  :root { color-scheme: light dark; }
-  body { font: 14px/1.6 system-ui, sans-serif; margin: 0 auto; max-width: 900px; padding: 16px 16px 90px; }
-  textarea { width: 100%; box-sizing: border-box; font: 13px ui-monospace, monospace; }
-  button { font: inherit; padding: 6px 16px; }
-  section { border: 1px solid #8886; border-radius: 8px; padding: 10px 12px; margin: 12px 0; }
+  :root { color-scheme: light dark; --line: color-mix(in srgb, CanvasText 16%, transparent); --soft: color-mix(in srgb, CanvasText 5%, transparent); --accent: #2563eb; }
+  body { font: 15px/1.6 system-ui, sans-serif; margin: 0 auto; max-width: 960px; padding: 16px 16px 100px; }
+
+  /* 入力欄とボタンは高さをそろえる */
+  input:not([type=checkbox]), textarea {
+    box-sizing: border-box; height: 44px; min-width: 0; padding: 0 12px; font: inherit; color: FieldText; background: Field;
+    border: 1px solid var(--line); border-radius: 10px; transition: border-color .15s, box-shadow .15s;
+  }
+  textarea { width: 100%; height: auto; padding: 12px; font: 14px/1.7 ui-monospace, monospace; }
+  input:focus, textarea:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+  input[type=checkbox] { width: 18px; height: 18px; margin: 0 2px; vertical-align: -3px; accent-color: var(--accent); }
+  button, .open {
+    display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 18px; font: inherit; font-weight: 500;
+    white-space: nowrap; color: inherit; background: Canvas; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; cursor: pointer;
+  }
+  button:hover:not(:disabled), .open:hover { background: var(--soft); }
+  button:focus-visible, .open:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+  button:disabled { opacity: .45; cursor: default; }
+  #read, #register, .demo + button { color: #fff; background: var(--accent); border-color: var(--accent); }
+  #read:hover:not(:disabled), #register:hover:not(:disabled), .demo + button:hover { background: #1d4ed8; }
+
+  nav { display: inline-flex; gap: 4px; padding: 4px; background: var(--soft); border-radius: 12px; }
+  nav button { border-color: transparent; background: transparent; }
+  nav button[aria-pressed="true"] { background: Canvas; font-weight: 700; box-shadow: 0 1px 3px #0003; }
+
+  section { border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 12px 0; box-shadow: 0 1px 2px #0000000d; }
   section > a { word-break: break-all; }
-  .demo { border-top: 1px solid #8884; margin-top: 8px; padding-top: 8px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 8px; }
-  .demo label { display: flex; flex-direction: column; font-size: 12px; }
-  .demo input { font: inherit; min-width: 0; }
+  .demo { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .demo label { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12px; font-weight: 600; }
+  .demo input { font-size: 15px; font-weight: 400; }
   .demo .wide { grid-column: span 2; }
-  .demo .pick { grid-column: 1 / -1; flex-direction: row; gap: 6px; font-size: 14px; }
+  .demo .pick { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 8px; font-size: 14px; }
+  .demo > a { align-self: end; line-height: 44px; }
+  .demo + button { margin-top: 12px; min-width: 120px; }
+  @media (max-width: 640px) { .demo { grid-template-columns: 1fr 1fr; } }
+
   .warn { color: #c2410c; }
   .done { opacity: .5; }
-  nav button[aria-pressed="true"] { font-weight: bold; border-bottom: 3px solid currentColor; }
   .item { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .item span { flex: 1; min-width: 260px; }
-  [hidden] { display: none !important; }
-  .open { border: 1px solid #8888; border-radius: 6px; padding: 6px 16px; text-decoration: none; color: inherit; white-space: nowrap; }
+  .item > span:first-child { flex: 1; min-width: 260px; }
   .open.seen { opacity: .45; }
+  [hidden] { display: none !important; }
   #env { position: sticky; top: 0; z-index: 1; margin: -16px -16px 0; padding: 6px 16px; color: #fff; background: #2563eb; font-weight: bold; text-align: center; }
   #env.production { background: #dc2626; }
   body.production { border: 4px solid #dc2626; border-top: 0; min-height: 100vh; box-sizing: border-box; }
-  footer { position: fixed; inset: auto 0 0 0; background: Canvas; border-top: 1px solid #8886; padding: 10px; text-align: center; }
+  footer { position: fixed; inset: auto 0 0 0; background: Canvas; border-top: 1px solid var(--line); padding: 12px; text-align: center; }
 </style>
 <div id="env"></div>
 <h1>デモきた 運営</h1>
