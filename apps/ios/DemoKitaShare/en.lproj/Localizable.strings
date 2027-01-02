@@ -9,3 +9,4 @@
 "このページの内容を確認して、デモきたに掲載します。確認には AI（Google の Gemini）を使います。" = "We check this page and list it in DemoKita. AI (Google Gemini) is used for the check.";
 "送る" = "Send";
 "閉じる" = "Close";
+"このサイトは掲載の許可がないため、送れません。" = "This site hasn’t permitted listing, so it can’t be sent.";

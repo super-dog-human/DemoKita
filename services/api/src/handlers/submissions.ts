@@ -1,19 +1,20 @@
-// 告知の URL の投稿。Gemini の判定と、ここでの確認の両方を通ったものだけを自動で掲載する
+// 掲載と訂正の依頼。Gemini の判定と、ここでの確認の両方を通ったものだけを自動で反映する
 import { createHash } from "node:crypto";
 import { ApiError } from "../errors.ts";
 import { assertAllowed, normalize } from "../filter.ts";
 import type { Judgement } from "../gemini.ts";
 import type { Point } from "../geo.ts";
 import { accountId, type Call, ok } from "../http.ts";
-import { parseJson, str } from "../input.ts";
-import { type Demo, saveDemo } from "../model.ts";
+import { invalid, type Json, parseJson, str } from "../input.ts";
+import { type Demo, findDemo, MAX_DEMO_DAYS, saveDemo } from "../model.ts";
+import { readToken } from "../token.ts";
 import { DAY_MS, epochSeconds, jstDate } from "../time.ts";
-import { profileOf } from "./auth.ts";
+import { profileOf, submitSecret } from "./auth.ts";
 
 const PER_ACCOUNT = 5;
 /** 全体の上限。Gemini の費用とメールの量を抑える */
 const PER_DAY = 100;
-const MAX_DAYS_AHEAD = 90;
+const MAX_DAYS_AHEAD = 366;
 const DEFAULT_HOURS = 2;
 /** 掲載の許可を得られなかったサイト */
 const REFUSED_HOSTS = ["democalendar.jp"];
@@ -131,17 +132,20 @@ async function decide(call: Call, url: URL, id: string): Promise<{ result: Resul
   return { result: "review", remember: true };
 }
 
-export async function submitDemo(call: Call) {
-  const { ctx } = call;
-  const account = accountId(call);
-  const { restricted } = await profileOf(call, account);
-  const url = announcementUrl(str(parseJson(call.body).url, "url", 500));
-  // 制限した利用者には、受け付けたように見せて何もしない（投稿の制限と同じ扱い）
-  if (restricted) return ok({ result: "review" satisfies Result });
-  const id = `s-${createHash("sha256").update(url.href).digest("hex").slice(0, 24)}`;
-  const key = `SUBMISSION#${id}`;
+/** 共有シート用のトークンか、アプリのトークン */
+function submitter(call: Call): string {
+  const token = call.headers.authorization?.replace(/^Bearer /, "") ?? "";
+  return readToken(token, submitSecret(call.ctx.tokenSecret), call.ctx.now()) ?? accountId(call);
+}
 
-  // 同じ URL は 1 回だけ判定する
+type Outcome = { result: Result; remember: boolean };
+
+/** 同じ依頼は 1 回だけ判定し、1 日の件数を制限する */
+async function once(call: Call, account: string, id: string, work: () => Promise<Outcome>) {
+  const { ctx } = call;
+  // 制限した利用者には、受け付けたように見せて何もしない（投稿の制限と同じ扱い）
+  if ((await profileOf(call, account)).restricted) return ok({ result: "review" satisfies Result });
+  const key = `SUBMISSION#${id}`;
   const previous = await ctx.store.get(key, "-");
   if (previous?.result) return ok({ result: previous.result });
   const now = ctx.now();
@@ -156,7 +160,7 @@ export async function submitDemo(call: Call) {
   await ctx.store.increment(day, account, "count", 1, expiresAt);
   await ctx.store.increment(day, "all", "count", 1, expiresAt);
   try {
-    const { result, remember } = await decide(call, url, id);
+    const { result, remember } = await work();
     if (remember) await ctx.store.put({ pk: key, sk: "-", result, expiresAt: epochSeconds(now + 100 * DAY_MS) });
     else await ctx.store.delete(key, "-");
     return ok({ result });
@@ -164,4 +168,133 @@ export async function submitDemo(call: Call) {
     await ctx.store.delete(key, "-");
     throw e;
   }
+}
+
+const digest = (value: string) => createHash("sha256").update(value).digest("hex").slice(0, 24);
+
+export async function submitDemo(call: Call) {
+  const account = submitter(call);
+  const url = announcementUrl(str(parseJson(call.body).url, "url", 500));
+  const id = `s-${digest(url.href)}`;
+  return once(call, account, id, () => decide(call, url, id));
+}
+
+// MARK: 訂正
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+const FIELDS = { title: "名称", date: "開催日", startTime: "開始時刻", endTime: "終了時刻", venue: "会場", organizer: "主催者" };
+type Field = keyof typeof FIELDS;
+export type Changes = Partial<Record<Field, string>>;
+
+/** 決まった項目だけを、決まった形で受け付ける */
+export function parseChanges(value: unknown): Changes {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return invalid("changes is required");
+  const entries = Object.entries(value as Json).map(([name, raw]) => {
+    if (!(name in FIELDS)) invalid(`unknown field: ${name}`);
+    const text = str(raw, name, 100).trim();
+    if (!text) invalid(`invalid ${name}`);
+    if (name === "date" && (!DATE_PATTERN.test(text) || Number.isNaN(Date.parse(`${text}T00:00:00+09:00`)))) invalid("invalid date");
+    if ((name === "startTime" || name === "endTime") && !TIME_PATTERN.test(text)) invalid(`invalid ${name}`);
+    if (name === "title" || name === "venue" || name === "organizer") assertAllowed(text);
+    return [name, text] as const;
+  });
+  if (entries.length === 0) invalid("no changes");
+  return Object.fromEntries(entries);
+}
+
+const jstTime = (iso: string) => new Date(Date.parse(iso) + 9 * 3_600_000).toISOString().slice(11, 16);
+
+/** 訂正を反映した内容。日時の指定がなければ、元の開催の長さを保つ */
+function corrected(demo: Demo, c: Changes): Demo {
+  const start = Date.parse(demo.startAt);
+  const end = Date.parse(demo.endAt);
+  const at = (date: string, time: string) => Date.parse(`${date}T${time}:00+09:00`);
+  const newStart = at(c.date ?? jstDate(start), c.startTime ?? jstTime(demo.startAt));
+  const shifted = end + newStart - start;
+  const newEnd = c.endTime ? at(jstDate(shifted), c.endTime) : shifted;
+  if (newEnd <= newStart || newEnd - newStart > MAX_DEMO_DAYS * DAY_MS) invalid("invalid period");
+  return {
+    ...demo,
+    title: c.title ?? demo.title,
+    venue: c.venue ?? demo.venue,
+    organizer: c.organizer ?? demo.organizer,
+    startAt: new Date(newStart).toISOString(),
+    endAt: new Date(newEnd).toISOString(),
+  };
+}
+
+/** 依頼された値が、ページから読み取った値と違う項目 */
+const unconfirmed = (c: Changes, j: Judgement): string[] => (Object.keys(c) as Field[]).filter((name) => {
+  const found = name === "startTime" || name === "endTime" ? j[name].padStart(5, "0") : j[name];
+  return normalize(found) !== normalize(c[name]!);
+}).map((name) => FIELDS[name]);
+
+async function review(call: Call, demo: Demo, url: URL, changes: Changes): Promise<Outcome> {
+  const { ctx } = call;
+  const next = corrected(demo, changes);
+  const requested = (Object.keys(changes) as Field[]).map((n) => `${FIELDS[n]}: ${changes[n]}`).join("\n");
+  const mail = (subject: string, lines: string[]) =>
+    ctx.notify(subject, [`デモ: ${demo.title}（${demo.id}）`, `根拠の URL: ${url.href}`, "", requested, "", ...lines].join("\n"));
+  const draft = (point: unknown) => JSON.stringify([{ ...next, startPoint: point, total: undefined }], null, 2);
+  const ask = async (problems: string[], point: unknown, remember = true): Promise<Outcome> => {
+    await mail("デモの修正依頼を確認してください", [
+      `人の確認が必要な理由: ${problems.join("、")}`,
+      "",
+      "反映するときは、内容と位置を直して、次の JSON をファイルに保存し、import-demos で登録してください。",
+      draft(point),
+    ]);
+    return { result: "review", remember };
+  };
+  const moved = !!changes.venue && normalize(changes.venue) !== normalize(demo.venue ?? "");
+  const unknownPoint = { latitude: "要入力", longitude: "要入力" };
+  const keptPoint = moved ? unknownPoint : demo.startPoint;
+
+  // 自動の読み取りを許していないサイトは、AI に読ませず、人が確認する
+  if (refused(url)) return ask(["自動で読み取らないサイト"], keptPoint);
+  let j: Judgement | undefined;
+  try {
+    j = await ctx.judge?.(url.href, jstDate(ctx.now()), `「${demo.title}」 ${jstDate(Date.parse(demo.startAt))} ${demo.venue ?? ""}`);
+  } catch (e) {
+    console.error(JSON.stringify({ severity: "ERROR", event: "judge_failed", message: (e as Error).message }));
+  }
+  if (!j) return ask(["AI の判定ができなかった"], keptPoint, false);
+  if (j.verdict === "reject" && j.fetched) {
+    await mail("デモの修正依頼を断りました", [`理由: ${j.reason}`]);
+    return { result: "rejected", remember: true };
+  }
+
+  const problems: string[] = [];
+  if (j.verdict !== "publish") problems.push(`AI が人の確認を求めた（${j.reason}）`);
+  if (!j.fetched) problems.push("ページを読めたことを確かめられない");
+  const different = unconfirmed(changes, j);
+  if (different.length > 0) problems.push(`ページの記載と一致しない（${different.join("・")}）`);
+  if (Date.parse(next.endAt) <= ctx.now()) problems.push("終了した日時");
+  else if (Date.parse(next.startAt) > ctx.now() + MAX_DAYS_AHEAD * DAY_MS) problems.push(`${MAX_DAYS_AHEAD} 日より先`);
+  let point: Demo["startPoint"] | undefined = demo.startPoint;
+  if (moved) {
+    const known = (await published(call)).filter((d) => d.venue && normalize(d.venue) === normalize(changes.venue!));
+    point = known.at(-1)?.startPoint ?? (j.address ? await ctx.geocode?.(j.address).catch(() => undefined) : undefined);
+    if (!point) problems.push("新しい会場の位置が確定できない");
+  }
+  if (ctx.autoPublish === false) problems.push("自動掲載を止めている");
+  if (problems.length > 0) return ask(problems, point ?? unknownPoint);
+
+  await saveDemo(ctx.store, { ...next, startPoint: point! });
+  console.log(JSON.stringify({ event: "demo_corrected", demoId: demo.id }));
+  // 誤りに気づいて戻せるように、直す前の内容を知らせる。送れなくても反映は済んでいる
+  await mail("デモを修正しました", ["直す前の内容:", JSON.stringify([{ ...demo, total: undefined }], null, 2)]).catch(() => {});
+  return { result: "published", remember: true };
+}
+
+export async function correctDemo(call: Call) {
+  const account = accountId(call);
+  const demo = await findDemo(call.ctx.store, call.params.demoId!);
+  if (demo.reviewVersion) throw new ApiError("not_found", "demo not found");
+  const body = parseJson(call.body);
+  const url = announcementUrl(str(body.url, "url", 500));
+  const changes = parseChanges(body.changes);
+  corrected(demo, changes); // 期間がおかしければ、数える前に断る
+  const id = `c-${digest(JSON.stringify([demo, url.href, changes]))}`;
+  return once(call, account, id, () => review(call, demo, url, changes));
 }

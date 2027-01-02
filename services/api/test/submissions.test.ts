@@ -4,7 +4,7 @@ import type { Context } from "../src/context.ts";
 import { geminiJudge, type Judgement } from "../src/gemini.ts";
 import { gsiGeocode } from "../src/geocode.ts";
 import { announcementUrl } from "../src/handlers/submissions.ts";
-import { findDemo } from "../src/model.ts";
+import { findDemo, saveDemo } from "../src/model.ts";
 import { MemoryObjects } from "../src/objects.ts";
 import { handle } from "../src/router.ts";
 import { MemoryStore } from "../src/store.ts";
@@ -63,7 +63,7 @@ test("確かめられないものは掲載せず、人に知らせる", async ()
     [{ fetched: false }],
     [{ fetched: false, verdict: "reject" }],
     [{ date: "2027-02-01" }],
-    [{ date: "2027-12-01" }],
+    [{ date: "2028-12-01" }],
     [{ startTime: "" }],
     [{ organizer: "" }],
     [{ title: "連絡は 090-1234-5678" }],
@@ -120,6 +120,64 @@ test("AI が判定できなかった URL は、出し直すと判定し直す", 
   await s.submit("https://example.org/a");
   await s.submit("https://example.org/a");
   assert.equal(s.judged(), 2);
+});
+
+const listed = {
+  id: "d1", title: "テストの行動", venue: "テスト公園", organizer: "テストの会", startPoint: PLACE, radiusMeters: 500,
+  startAt: new Date("2027-03-07T14:00:00+09:00").toISOString(), endAt: new Date("2027-03-07T16:00:00+09:00").toISOString(),
+};
+
+async function correction(judgement: Partial<Judgement> | Error, changes: unknown, url = "https://example.org/change", overrides: Partial<Context> = {}) {
+  const s = await setup(judgement, overrides);
+  await saveDemo(s.ctx.store, listed);
+  const response = await handle(s.ctx, {
+    method: "POST", path: "/v1/demos/d1/corrections", query: {},
+    headers: { authorization: `Bearer ${signToken("a1", NOW + 60_000, "test")}` },
+    body: Buffer.from(JSON.stringify({ url, changes })),
+  });
+  return { ...s, status: response.status, result: (response.body as { result?: string }).result, demo: await findDemo(s.ctx.store, "d1") };
+}
+
+test("修正は、依頼の値がページと一致すれば反映し、直す前の内容を知らせる", async () => {
+  const s = await correction({ startTime: "15:00" }, { startTime: "15:00" });
+  assert.equal(s.result, "published");
+  assert.equal(s.demo.startAt, new Date("2027-03-07T15:00:00+09:00").toISOString());
+  assert.equal(s.demo.endAt, new Date("2027-03-07T17:00:00+09:00").toISOString());
+  assert.equal((await s.ctx.store.query("DEMOS")).length, 1);
+  assert.match(s.mails[0]!, /直す前の内容/);
+});
+
+test("修正がページと違う、会場の位置がわからない、読ませないサイトは、人が確認する", async () => {
+  const cases = [
+    await correction({}, { startTime: "15:00" }),
+    await correction({ venue: "別の広場" }, { venue: "別の広場" }, undefined, { geocode: async () => undefined }),
+    await correction({}, { title: "テストの行動" }, "https://democalendar.jp/demo-1"),
+    await correction({ verdict: "review" }, { title: "テストの行動" }),
+  ];
+  for (const s of cases) {
+    assert.equal(s.result, "review");
+    assert.deepEqual(s.demo.startAt, listed.startAt);
+    assert.equal(s.demo.venue, "テスト公園");
+    assert.equal(s.mails.length, 1);
+  }
+  assert.equal(cases[2]!.judged(), 0);
+});
+
+test("修正は、決まった項目と形だけを受け付ける", async () => {
+  for (const changes of [{}, { radiusMeters: "900" }, { date: "3月7日" }, { startTime: "25:00" }, { endTime: "13:00" }, { title: 1 }, "x"]) {
+    assert.equal((await correction({}, changes)).status, 400, JSON.stringify(changes));
+  }
+});
+
+test("共有シート用のトークンは、掲載の依頼にだけ使える", async () => {
+  const s = await setup();
+  const token = signToken("a1", NOW + 60_000, "test:submit");
+  const send = (method: string, path: string) => handle(s.ctx, {
+    method, path, query: {}, headers: { authorization: `Bearer ${token}` },
+    body: Buffer.from(JSON.stringify({ url: "https://example.org/a" })),
+  });
+  assert.equal((await send("POST", "/v1/submissions")).status, 200);
+  assert.equal((await send("GET", "/v1/me")).status, 401);
 });
 
 test("公開されたページの https の URL だけを受け付ける", () => {

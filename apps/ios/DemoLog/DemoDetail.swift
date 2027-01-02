@@ -18,6 +18,8 @@ struct DemoDetail: View {
     /// iPod touch などの小さい画面
     private var compact: Bool { UIScreen.main.bounds.height < 600 }
 
+    @State private var correcting = false
+
     /// 参加できないときの理由。参加できるときは出さない
     private var note: String? {
         guard demo.isEventDay() else { return tr("参加できるのは開催日だけです。") }
@@ -39,6 +41,14 @@ struct DemoDetail: View {
                 row("clock", demo.hours)
                 row("mappin", demo.venue)
                 row("person.2.fill", demo.organizer)
+                if !demo.isReview {
+                    Button { correcting = true } label: {
+                        Label(tr("修正を依頼"), systemImage: "square.and.pencil")
+                            .font(.subheadline)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                }
                 Rule()
                 if let headcount {
                     VStack(spacing: 8) {
@@ -79,6 +89,10 @@ struct DemoDetail: View {
         }
         // ほかのシートと同じく、下に引いて閉じる
         .dragIndicator()
+        .sheet(isPresented: $correcting) {
+            // 入力の途中で、下に引いて閉じないようにする
+            CorrectionView(demo: demo).sheetContent().environmentObject(model).interactiveDismissDisabled()
+        }
         // 主な操作は、親指が届く下の端に置く
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 8) {

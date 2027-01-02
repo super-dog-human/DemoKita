@@ -461,6 +461,47 @@ paths:
                   result: { type: string, enum: [published, review, rejected] }
         default: { $ref: "#/components/responses/Error" }
 
+  /demos/{demoId}/corrections:
+    post:
+      tags: [demos]
+      operationId: correctDemo
+      summary: 掲載内容の修正を依頼する
+      description: 直したい項目だけと、根拠のページの URL を送る。判定の流れと件数の制限は、掲載の依頼と同じ
+      parameters:
+        - $ref: "#/components/parameters/Platform"
+        - $ref: "#/components/parameters/AppVersion"
+        - { name: demoId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url, changes]
+              properties:
+                url: { type: string, format: uri, maxLength: 500 }
+                changes:
+                  type: object
+                  additionalProperties: false
+                  minProperties: 1
+                  properties:
+                    title: { type: string, maxLength: 100 }
+                    date: { type: string, format: date }
+                    startTime: { type: string, pattern: "^([01]\\d|2[0-3]):[0-5]\\d$" }
+                    endTime: { type: string, pattern: "^([01]\\d|2[0-3]):[0-5]\\d$" }
+                    venue: { type: string, maxLength: 100 }
+                    organizer: { type: string, maxLength: 100 }
+      responses:
+        "200":
+          description: published は反映した、review は運営者が確認する、rejected は反映しない
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result: { type: string, enum: [published, review, rejected] }
+        default: { $ref: "#/components/responses/Error" }
+
   /me:
     parameters:
       - $ref: "#/components/parameters/Platform"

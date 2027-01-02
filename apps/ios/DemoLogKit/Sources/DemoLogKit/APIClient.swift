@@ -37,6 +37,8 @@ private struct Credentials: Codable {
 private struct Token: Codable {
     var token: String
     var expiresAt: Date
+    /// 共有シートから掲載を依頼するためのトークン。長く使える
+    var submitToken: String?
 }
 
 /// 端末の登録とトークンの更新は、必要になったときに自動で行う
@@ -190,6 +192,21 @@ public actor APIClient {
         _ = try await send("DELETE", "blocks", token: currentToken())
     }
 
+    /// 掲載内容の修正を依頼する。changes は直したい項目だけ
+    public func requestCorrection(demoId: String, url: String, changes: [String: String]) async throws -> SubmissionResult {
+        struct Body: Encodable {
+            var url: String
+            var changes: [String: String]
+        }
+        struct Response: Decodable { var result: String }
+        let body = try Self.encoder.encode(Body(url: url, changes: changes))
+        // サーバーがページを読んで判定するので、長めに待つ
+        let data = try await withFreshToken {
+            try await self.send("POST", "demos/\(demoId)/corrections", body: body, token: $0, timeout: 60)
+        }
+        return SubmissionResult(server: try Self.decoder.decode(Response.self, from: data).result)
+    }
+
     public func profile() async throws -> Profile {
         try await authorized("GET", "me")
     }
@@ -209,6 +226,7 @@ public actor APIClient {
     public func deleteAccount() async throws {
         _ = try await send("DELETE", "me", token: currentToken())
         store.set(nil, for: "credentials")
+        store.set(nil, for: "submitToken")
         synced.set(nil, for: "account")
         forgetToken()
     }
@@ -252,6 +270,7 @@ public actor APIClient {
         let new = try await task.value
         token = new
         store.set(try Self.encoder.encode(new), for: "token")
+        if let submit = new.submitToken { store.set(try Self.encoder.encode(["token": submit]), for: "submitToken") }
         return new.token
     }
 
@@ -355,8 +374,8 @@ public actor APIClient {
         }
     }
 
-    private func send(_ method: String, _ path: String, body: Data? = nil, token: String? = nil, proof: String? = nil) async throws -> Data {
-        var request = URLRequest(url: URL(string: "\(baseURL.absoluteString)/\(path)")!, timeoutInterval: 15)
+    private func send(_ method: String, _ path: String, body: Data? = nil, token: String? = nil, proof: String? = nil, timeout: TimeInterval = 15) async throws -> Data {
+        var request = URLRequest(url: URL(string: "\(baseURL.absoluteString)/\(path)")!, timeoutInterval: timeout)
         request.httpMethod = method
         request.httpBody = body
         request.setValue("ios", forHTTPHeaderField: "X-Platform")

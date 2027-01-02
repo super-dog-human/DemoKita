@@ -59,6 +59,10 @@ GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run import-demos -- demos.json
 
 動かすには、Gemini の API キーを Secret Manager の `demolog-gemini-key` に登録し、`terraform.tfvars` に `gemini = true` を足して適用します。登録しなければ、すべて人の確認になります。無料枠は、送った内容が Google の製品改善に使われます（送るのは公開ページの URL だけです）。`auto_publish = false` にすると、自動では掲載しません。
 
+### 修正の依頼
+
+アプリのデモの詳細から、`POST /v1/demos/{demoId}/corrections` に、直す項目（名称・開催日・開始時刻・終了時刻・会場・主催者）と根拠の URL を送ります。すべての項目がページの記載と一致し、会場を変える場合は位置も確定できたときだけ自動で反映し、直す前の内容をメールで知らせます。democalendar.jp の URL は Gemini に読ませず、人が確認します。
+
 ## Web 版
 
 `apps/web/public` を、API と同じ場所（`/`）で配信する。地図にデモとヒートマップを表示するだけで、

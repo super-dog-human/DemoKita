@@ -32,7 +32,13 @@ final class ShareViewController: UIViewController {
         state.url = await withCheckedContinuation { continuation in
             _ = provider.loadObject(ofClass: URL.self) { url, _ in continuation.resume(returning: url) }
         }
-        if state.url == nil { state.message = String(localized: "このページは送れません。") }
+        if state.url == nil {
+            state.message = String(localized: "このページは送れません。")
+        } else if let host = state.url?.host?.lowercased(), host == "democalendar.jp" || host.hasSuffix(".democalendar.jp") {
+            // 共有シートの項目はサイトごとに隠せないので、送るボタンを出さない
+            state.message = String(localized: "このサイトは掲載の許可がないため、送れません。")
+            state.done = true
+        }
     }
 
     private func send() {

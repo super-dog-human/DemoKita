@@ -5,10 +5,18 @@ public enum SubmissionResult: Equatable, Sendable {
     /// アプリを開いてログインし直す必要がある
     case signInNeeded
     case tooMany, failed
+
+    init(server result: String) {
+        switch result {
+        case "published": self = .published
+        case "rejected": self = .rejected
+        default: self = .review
+        }
+    }
 }
 
 /// 共有シート（Share Extension）から、デモの告知の URL を送る。
-/// 端末の本物確認は拡張機能ではできないので、アプリが取ったトークンをキーチェーンから借りる
+/// 端末の本物確認は拡張機能ではできないので、アプリが取ったトークンをキーチェーンから借りる（30 日使える）
 public struct Submitter: Sendable {
     private let baseURL: URL
     private let store: SecretStore
@@ -27,7 +35,7 @@ public struct Submitter: Sendable {
     public func submit(_ url: URL) async -> SubmissionResult {
         struct Token: Decodable { var token: String }
         struct Response: Decodable { var result: String }
-        guard let data = store.data(for: "token"), let token = try? JSONDecoder().decode(Token.self, from: data) else {
+        guard let data = store.data(for: "submitToken") ?? store.data(for: "token"), let token = try? JSONDecoder().decode(Token.self, from: data) else {
             return .signInNeeded
         }
         // サーバーがページを読んで判定するので、長めに待つ
@@ -44,10 +52,6 @@ public struct Submitter: Sendable {
         if status == 401 { return .signInNeeded }
         if status == 429 { return .tooMany }
         guard (200..<300).contains(status), let result = try? JSONDecoder().decode(Response.self, from: body).result else { return .failed }
-        switch result {
-        case "published": return .published
-        case "rejected": return .rejected
-        default: return .review
-        }
+        return SubmissionResult(server: result)
     }
 }
