@@ -29,7 +29,7 @@ export function deviceCheckRegistry(options: DeviceCheckOptions): DeviceRegistry
       signal: AbortSignal.timeout(5000),
     });
     const text = await response.text();
-    if (response.status === 400) throw new ApiError("invalid_proof", "device token rejected");
+    if (response.status === 400) throw new ApiError("invalid_proof", `device token rejected: ${text.slice(0, 100)}`);
     if (!response.ok) throw new Error(`DeviceCheck ${path}: ${response.status} ${text}`);
     return text;
   };

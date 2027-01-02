@@ -5,7 +5,7 @@
 "今日はこれ以上送れません。" = "Hôm nay không thể gửi thêm.";
 "送れませんでした。時間をおいて、もう一度お試しください。" = "Không gửi được. Vui lòng thử lại sau.";
 "デモの掲載を依頼する" = "Đề nghị đăng cuộc biểu tình";
-"このページの内容を確認して、デモきたに掲載します。確認には AI（Google の Gemini）を使います。" = "Chúng tôi kiểm tra trang này rồi đăng lên デモきた. Việc kiểm tra dùng AI (Gemini của Google).";
+"このページの内容を確認し、問題がなければ「デモきた」に掲載します。掲載まで時間がかかることがあります。" = "Chúng tôi sẽ kiểm tra trang này và đăng lên DemoKita nếu không có vấn đề. Việc đăng có thể mất một thời gian.";
 "送る" = "Gửi";
 "閉じる" = "Đóng";
 "このサイトは掲載の許可がないため、送れません。" = "Trang web này chưa cho phép đăng nên không thể gửi.";

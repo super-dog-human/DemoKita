@@ -5,7 +5,7 @@
 "今日はこれ以上送れません。" = "You can’t send any more today.";
 "送れませんでした。時間をおいて、もう一度お試しください。" = "Couldn’t send. Please try again later.";
 "デモの掲載を依頼する" = "Request a demo listing";
-"このページの内容を確認して、デモきたに掲載します。確認には AI（Google の Gemini）を使います。" = "We check this page and list it in DemoKita. AI (Google Gemini) is used for the check.";
+"このページの内容を確認し、問題がなければ「デモきた」に掲載します。掲載まで時間がかかることがあります。" = "We’ll check this page and, if there’s no problem, list it in DemoKita. Listing may take some time.";
 "送る" = "Send";
 "閉じる" = "Close";
 "このサイトは掲載の許可がないため、送れません。" = "This site hasn’t permitted listing, so it can’t be sent.";

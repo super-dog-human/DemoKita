@@ -5,7 +5,7 @@
 "今日はこれ以上送れません。" = "Hari ini tidak dapat mengirim lagi.";
 "送れませんでした。時間をおいて、もう一度お試しください。" = "Gagal mengirim. Coba lagi nanti.";
 "デモの掲載を依頼する" = "Ajukan demo untuk ditampilkan";
-"このページの内容を確認して、デモきたに掲載します。確認には AI（Google の Gemini）を使います。" = "Halaman ini diperiksa lalu ditampilkan di デモきた. Pemeriksaan memakai AI (Gemini dari Google).";
+"このページの内容を確認し、問題がなければ「デモきた」に掲載します。掲載まで時間がかかることがあります。" = "Kami akan memeriksa halaman ini dan, jika tidak ada masalah, menampilkannya di DemoKita. Penayangan mungkin memerlukan waktu.";
 "送る" = "Kirim";
 "閉じる" = "Tutup";
 "このサイトは掲載の許可がないため、送れません。" = "Situs ini tidak mengizinkan pencantuman, sehingga tidak dapat dikirim.";

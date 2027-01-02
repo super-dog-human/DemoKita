@@ -90,7 +90,7 @@ private struct ShareView: View {
             if let message = state.message {
                 Text(message).multilineTextAlignment(.center)
             } else {
-                Text("このページの内容を確認して、デモきたに掲載します。確認には AI（Google の Gemini）を使います。")
+                Text("このページの内容を確認し、問題がなければ「デモきた」に掲載します。掲載まで時間がかかることがあります。")
                     .font(.subheadline).multilineTextAlignment(.center)
             }
             Spacer()

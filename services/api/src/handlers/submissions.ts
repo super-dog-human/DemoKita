@@ -187,7 +187,11 @@ async function once(call: Call, account: string, id: string, work: () => Promise
 const digest = (value: string) => createHash("sha256").update(value).digest("hex").slice(0, 24);
 
 export async function submitDemo(call: Call) {
-  const account = await sharer(call);
+  // 個別のリクエストは記録しないので、端末の確認で断った理由だけを残す
+  const account = await sharer(call).catch((e) => {
+    console.warn(JSON.stringify({ severity: "WARNING", event: "submission_refused", message: (e as Error).message }));
+    throw e;
+  });
   const url = announcementUrl(str(parseJson(call.body).url, "url", 500));
   const id = `s-${digest(url.href)}`;
   return once(call, account, id, () => decide(call, account, url, id));
