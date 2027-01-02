@@ -1,13 +1,13 @@
 import XCTest
-@testable import DemoLogKit
+@testable import DemoKitaKit
 
 /// ローカル開発サーバーを相手にした結合テスト。
 ///   cd services/api && ALLOW_SIMULATED=1 DEMOS=<今日のデモ> npm run dev
-///   DEMOLOG_URL=http://127.0.0.1:8787/v1 swift test
+///   DEMOKITA_URL=http://127.0.0.1:8787/v1 swift test
 final class IntegrationTests: XCTestCase {
     func testJoinPostReportAndDelete() async throws {
-        guard let text = ProcessInfo.processInfo.environment["DEMOLOG_URL"], let url = URL(string: text) else {
-            throw XCTSkip("DEMOLOG_URL がないので省略")
+        guard let text = ProcessInfo.processInfo.environment["DEMOKITA_URL"], let url = URL(string: text) else {
+            throw XCTSkip("DEMOKITA_URL がないので省略")
         }
         func client() -> APIClient {
             let store = MemorySecretStore()
@@ -62,8 +62,8 @@ final class IntegrationTests: XCTestCase {
 
     /// iCloud キーチェーンの同期は、同じ保存先を 2 台で使うことで代える
     func testAccountMovesBetweenDevices() async throws {
-        guard let text = ProcessInfo.processInfo.environment["DEMOLOG_URL"], let url = URL(string: text) else {
-            throw XCTSkip("DEMOLOG_URL がないので省略")
+        guard let text = ProcessInfo.processInfo.environment["DEMOKITA_URL"], let url = URL(string: text) else {
+            throw XCTSkip("DEMOKITA_URL がないので省略")
         }
         let synced = MemorySecretStore()
         func device() -> APIClient {

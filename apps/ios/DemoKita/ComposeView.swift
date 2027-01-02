@@ -1,4 +1,4 @@
-import DemoLogKit
+import DemoKitaKit
 import SwiftUI
 
 /// 地図の右上の鉛筆から開く投稿の画面

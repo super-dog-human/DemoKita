@@ -23,4 +23,4 @@ for (const name of Object.keys(dependencies)) {
 }
 // functions-framework はクラウド側でだけ使う
 exact["@google-cloud/functions-framework"] = "^4.0.0";
-await writeFile("dist/package.json", JSON.stringify({ name: "demolog-api", private: true, type: "module", main: "index.mjs", dependencies: exact }, null, 2) + "\n");
+await writeFile("dist/package.json", JSON.stringify({ name: "demokita-api", private: true, type: "module", main: "index.mjs", dependencies: exact }, null, 2) + "\n");

@@ -1,5 +1,5 @@
 import XCTest
-@testable import DemoLogKit
+@testable import DemoKitaKit
 
 final class CellTests: XCTestCase {
     private let here = Point(latitude: 35.675888, longitude: 139.744858)

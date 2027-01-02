@@ -1,4 +1,4 @@
-import DemoLogKit
+import DemoKitaKit
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers

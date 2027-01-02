@@ -1,4 +1,4 @@
-import DemoLogKit
+import DemoKitaKit
 import SwiftUI
 
 /// ハートと件数。誰が押したかは出さない。参加していなければ件数を見るだけ

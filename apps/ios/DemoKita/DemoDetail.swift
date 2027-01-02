@@ -1,4 +1,4 @@
-import DemoLogKit
+import DemoKitaKit
 import SwiftUI
 
 struct DemoDetail: View {

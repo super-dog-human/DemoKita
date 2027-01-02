@@ -1,4 +1,4 @@
-import DemoLogKit
+import DemoKitaKit
 import SwiftUI
 
 /// 参加履歴を見るだけの画面。参加は地図のピンから行う

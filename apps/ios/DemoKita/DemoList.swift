@@ -1,4 +1,4 @@
-import DemoLogKit
+import DemoKitaKit
 import SwiftUI
 
 /// 今日のデモを近い順に並べる。地図のピンを探さなくても選べるようにする

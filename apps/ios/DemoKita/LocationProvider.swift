@@ -1,5 +1,5 @@
 import CoreLocation
-import DemoLogKit
+import DemoKitaKit
 
 enum LocationError: LocalizedError {
     case denied, unavailable

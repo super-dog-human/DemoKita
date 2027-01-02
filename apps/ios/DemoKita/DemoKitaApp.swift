@@ -1,8 +1,8 @@
-import DemoLogKit
+import DemoKitaKit
 import SwiftUI
 
 @main
-struct DemoLogApp: App {
+struct DemoKitaApp: App {
     init() {
         // iOS 15 の一覧は、地の色を画面ごとに指定できない
         if #unavailable(iOS 16) {

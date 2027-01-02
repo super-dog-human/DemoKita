@@ -1,4 +1,4 @@
-import DemoLogKit
+import DemoKitaKit
 import SwiftUI
 
 /// 掲載内容の修正の依頼。直した項目だけを、根拠のページの URL と一緒に送る

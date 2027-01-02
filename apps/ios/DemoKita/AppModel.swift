@@ -1,4 +1,4 @@
-import DemoLogKit
+import DemoKitaKit
 import Foundation
 
 /// 投稿画面の書きかけ。別のデモには持ち越さない

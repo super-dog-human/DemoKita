@@ -6,7 +6,7 @@ API_BASE_URL[config=Release] = https:/$()/api.demokita.jp/v1
 
 // Debug は開発用の署名方式。有料の Apple Developer Program があれば appattest にできる
 ATTESTATION = dev
-CODE_SIGN_ENTITLEMENTS[config=Release] = DemoLog.entitlements
+CODE_SIGN_ENTITLEMENTS[config=Release] = DemoKita.entitlements
 // App Attest の環境。Debug は開発用（staging が受け付けるもの）
 APPATTEST_ENVIRONMENT = production
 APPATTEST_ENVIRONMENT[config=Debug] = development
