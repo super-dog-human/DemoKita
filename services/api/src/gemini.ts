@@ -1,4 +1,5 @@
-// 共有された URL の告知を Gemini に読ませる。ページの取得は Gemini の url_context が行い、このサーバーは取りに行かない
+// 共有された URL の告知を Gemini に読ませる。ページの取得は Gemini の url_context が行い、このサーバーは取りに行かない。
+// X の投稿はページに本文がないので、X の埋め込み用の公開 API（oEmbed）で本文だけを取って渡す
 
 export interface Judgement {
   verdict: "publish" | "review" | "reject";
@@ -68,6 +69,26 @@ verdict の基準:
 - review: それ以外のすべて。迷ったら review。中止の告知、転載やまとめも review。
 政治的な主張の内容では判定を変えないでください。`;
 
+const X_POST = /^https:\/\/(www\.|mobile\.)?(x|twitter)\.com\/\w+\/status\/\d+/;
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", mdash: "—", nbsp: " " };
+
+/** 投稿の本文、投稿者、投稿日。画像の中の文字は含まれない */
+async function xPost(url: string, send: typeof fetch): Promise<string> {
+  const response = await send(`https://publish.x.com/oembed?omit_script=1&dnt=1&lang=ja&url=${encodeURIComponent(url)}`, {
+    signal: AbortSignal.timeout(8000),
+  });
+  // 非公開や削除された投稿は取れない
+  if (!response.ok) throw new Error(`X oEmbed ${response.status}`);
+  const { html } = (await response.json()) as { html?: string };
+  const text = (html ?? "")
+    .replace(/<br\s*\/?>/g, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&(amp|lt|gt|quot|#39|mdash|nbsp);/g, (_, name: string) => ENTITIES[name]!)
+    .trim();
+  if (!text) throw new Error("X oEmbed: empty");
+  return text.slice(0, 5000);
+}
+
 /** url_context_result の中の status を、入れ子の形を問わず集める */
 function statuses(value: unknown): string[] {
   if (Array.isArray(value)) return value.flatMap(statuses);
@@ -77,14 +98,18 @@ function statuses(value: unknown): string[] {
 
 export function geminiJudge(apiKey: string, model = DEFAULT_MODEL, send: typeof fetch = fetch): Judge {
   return async (url, today, listed) => {
+    const post = X_POST.test(url) ? await xPost(url, send) : undefined;
+    const source = post === undefined
+      ? `次のページを読んでください。\n${url}`
+      : `次は X の投稿 ${url} の本文、投稿者、投稿日です。これをページの内容として読んでください。画像に書かれたことは含まれないので、本文にない項目は空にしてください。\n<投稿>\n${post}\n</投稿>`;
     const response = await send("https://generativelanguage.googleapis.com/v1beta/interactions", {
       method: "POST",
       headers: { "x-goog-api-key": apiKey, "content-type": "application/json", "api-revision": "2026-05-20" },
       body: JSON.stringify({
         model,
         system_instruction: listed ? CORRECTION_INSTRUCTION : INSTRUCTION,
-        input: `今日は ${today}（日本時間）です。${listed ? `掲載中のデモ: ${listed}\n` : ""}次のページを読んでください。\n${url}`,
-        tools: [{ type: "url_context" }],
+        input: `今日は ${today}（日本時間）です。${listed ? `掲載中のデモ: ${listed}\n` : ""}${source}`,
+        ...(post === undefined ? { tools: [{ type: "url_context" }] } : {}),
         response_format: { type: "text", mime_type: "application/json", schema: SCHEMA },
         store: false,
       }),
@@ -113,7 +138,7 @@ export function geminiJudge(apiKey: string, model = DEFAULT_MODEL, send: typeof 
       startTime: field("startTime"),
       endTime: field("endTime"),
       point: inJapan ? { latitude, longitude } : undefined,
-      fetched: fetches.length > 0 && fetches.every((s) => s.toLowerCase() === "success"),
+      fetched: post !== undefined || (fetches.length > 0 && fetches.every((s) => s.toLowerCase() === "success")),
     };
   };
 }

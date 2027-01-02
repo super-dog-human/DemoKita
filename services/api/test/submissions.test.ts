@@ -269,6 +269,24 @@ test("Gemini の応答は、ページの取得が成功したときだけ読め�
   assert.equal((await geminiJudge("k", "m", answer(["success", "unsafe"]))("u", "d")).fetched, false);
 });
 
+test("X の投稿は、公開 API で取った本文を Gemini に渡す", async () => {
+  const sent: string[] = [];
+  const send = (async (input: string | URL | Request, init?: RequestInit) => {
+    if (String(input).startsWith("https://publish.x.com/oembed")) {
+      return Response.json({ html: '<blockquote><p>3月7日 14時<br>テスト公園 &amp; 周辺</p>&mdash; テストの会 (@test) <a href="x">2027年3月1日</a></blockquote>' });
+    }
+    sent.push(String(init?.body));
+    return Response.json({ steps: [{ type: "model_output", content: [{ type: "text", text: JSON.stringify(GOOD) }] }] });
+  }) as typeof fetch;
+  assert.equal((await geminiJudge("k", "m", send)("https://x.com/test/status/1", "d")).fetched, true);
+  const body = JSON.parse(sent[0]!) as { input: string; tools?: unknown };
+  assert.match(body.input, /3月7日 14時\nテスト公園 & 周辺— テストの会 \(@test\) 2027年3月1日/);
+  assert.equal(body.tools, undefined);
+  assert.equal(announcementUrl("https://x.com/test/status/1?s=46&t=abc").href, "https://x.com/test/status/1");
+  const missing = (async () => new Response("", { status: 404 })) as typeof fetch;
+  await assert.rejects(geminiJudge("k", "m", missing)("https://x.com/test/status/2", "d"), /oEmbed 404/);
+});
+
 test("番地まで一致した住所だけを位置にする", async () => {
   const found = (title: string) => (async () => new Response(JSON.stringify([{ geometry: { coordinates: [139.7, 35.6] }, properties: { title } }]))) as typeof fetch;
   assert.deepEqual(await gsiGeocode(found("東京都千代田区永田町一丁目7番"))("永田町1丁目7"), { latitude: 35.6, longitude: 139.7 });

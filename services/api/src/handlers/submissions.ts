@@ -36,7 +36,9 @@ export function announcementUrl(value: string): URL {
   }
   url.hash = "";
   for (const name of [...url.searchParams.keys()]) {
-    if (/^(utm_|fbclid$|gclid$|igsh$)/.test(name)) url.searchParams.delete(name);
+    // X の s と t は、共有したアプリや利用者を表す
+    const fromX = /(^|\.)(x|twitter)\.com$/.test(url.hostname) && (name === "s" || name === "t");
+    if (fromX || /^(utm_|fbclid$|gclid$|igsh$)/.test(name)) url.searchParams.delete(name);
   }
   return url;
 }
