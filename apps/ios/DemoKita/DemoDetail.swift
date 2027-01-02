@@ -18,7 +18,21 @@ struct DemoDetail: View {
     /// iPod touch などの小さい画面
     private var compact: Bool { UIScreen.main.bounds.height < 600 }
 
-    @State private var correcting = false
+    private enum Request: String, Identifiable {
+        case correction, report
+        var id: String { rawValue }
+    }
+
+    @State private var requesting: Request?
+
+    private func link(_ request: Request, _ title: String, _ icon: String) -> some View {
+        Button { requesting = request } label: {
+            Label(title, systemImage: icon)
+                .font(.subheadline)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+    }
 
     /// 参加できないときの理由。参加できるときは出さない
     private var note: String? {
@@ -42,11 +56,9 @@ struct DemoDetail: View {
                 row("mappin", demo.venue)
                 row("person.2.fill", demo.organizer)
                 if !demo.isReview {
-                    Button { correcting = true } label: {
-                        Label(tr("修正を依頼"), systemImage: "square.and.pencil")
-                            .font(.subheadline)
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
+                    HStack(spacing: 20) {
+                        link(.correction, tr("修正を依頼"), "square.and.pencil")
+                        link(.report, tr("このデモを報告"), "flag")
                     }
                 }
                 Rule()
@@ -89,9 +101,15 @@ struct DemoDetail: View {
         }
         // ほかのシートと同じく、下に引いて閉じる
         .dragIndicator()
-        .sheet(isPresented: $correcting) {
+        .sheet(item: $requesting) { request in
             // 入力の途中で、下に引いて閉じないようにする
-            CorrectionView(demo: demo).sheetContent().environmentObject(model).interactiveDismissDisabled()
+            Group {
+                switch request {
+                case .correction: CorrectionView(demo: demo)
+                case .report: ReportDemoView(demo: demo)
+                }
+            }
+            .sheetContent().environmentObject(model).interactiveDismissDisabled()
         }
         // 主な操作は、親指が届く下の端に置く
         .safeAreaInset(edge: .bottom) {

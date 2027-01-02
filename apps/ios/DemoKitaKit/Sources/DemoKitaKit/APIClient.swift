@@ -200,9 +200,21 @@ public actor APIClient {
         let body = try Self.encoder.encode(Body(url: url, changes: changes))
         // サーバーがページを読んで判定するので、長めに待つ
         let data = try await withFreshToken {
-            try await self.send("POST", "demos/\(demoId)/corrections", body: body, token: $0, timeout: 60)
+            try await self.send("POST", "demos/\(demoId)/corrections", body: body, token: $0, timeout: 75)
         }
         return SubmissionResult(server: try Self.decoder.decode(Response.self, from: data).result)
+    }
+
+    /// 掲載中のデモを運営者に報告する
+    public func reportDemo(demoId: String, reason: String, detail: String?) async throws {
+        struct Body: Encodable {
+            var reason: String
+            var detail: String?
+        }
+        let body = try Self.encoder.encode(Body(reason: reason, detail: detail))
+        _ = try await withFreshToken {
+            try await self.send("POST", "demos/\(demoId)/reports", body: body, token: $0)
+        }
     }
 
     public func profile() async throws -> Profile {

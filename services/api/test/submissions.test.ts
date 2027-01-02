@@ -231,6 +231,25 @@ test("修正は、決まった項目と形だけを受け付ける", async () =>
   }
 });
 
+test("デモの報告はメールで知らせ、同じ報告は繰り返さない", async () => {
+  const s = await setup();
+  await saveDemo(s.ctx.store, listed);
+  await s.ctx.store.put({ pk: "DEVICE#a1", sk: "PROFILE", restricted: false });
+  const report = async (body: unknown) => (await handle(s.ctx, {
+    method: "POST", path: "/v1/demos/d1/reports", query: {},
+    headers: { authorization: `Bearer ${signToken("a1", NOW + 60_000, "test")}` },
+    body: Buffer.from(JSON.stringify(body)),
+  })).status;
+  assert.equal(await report({ reason: "ended" }), 202);
+  assert.equal(await report({ reason: "ended" }), 202);
+  assert.equal(await report({ reason: "other" }), 400);
+  assert.equal(await report({ reason: "toString" }), 400);
+  assert.equal(await report({ reason: "other", detail: "場所が違う" }), 202);
+  assert.equal(s.mails.length, 2);
+  assert.match(s.mails[1]!, /理由: その他\n詳細: 場所が違う/);
+  assert.equal((await s.ctx.store.query("DEMOS")).length, 1);
+});
+
 test("公開されたページの https の URL だけを受け付ける", () => {
   for (const url of ["http://example.org/", "https://localhost/", "https://127.0.0.1/", "https://[::1]/", "https://a.internal/", "https://u:p@example.org/", "https://example.org:8443/", "text"]) {
     assert.throws(() => announcementUrl(url), url);

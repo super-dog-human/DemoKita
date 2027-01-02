@@ -1,6 +1,7 @@
 import type { Context } from "./context.ts";
 import { ApiError } from "./errors.ts";
 import { createChallenge, createSession, registerDevice } from "./handlers/auth.ts";
+import { reportDemo } from "./handlers/demo-reports.ts";
 import { checkIn, heatmap, leave, listDemos, ping } from "./handlers/demos.ts";
 import { deleteAccount, getProfile, listHistory, updateProfile } from "./handlers/me.ts";
 import { blockAuthor, deleteMessage, likeMessage, listMessages, postMessage, reportMessage, timeline, unblockAll, unlikeMessage } from "./handlers/messages.ts";
@@ -33,6 +34,7 @@ const routes: [string, string, Handler][] = [
   ["POST", "/reports", reportMessage],
   ["POST", "/submissions", submitDemo],
   ["POST", "/demos/{demoId}/corrections", correctDemo],
+  ["POST", "/demos/{demoId}/reports", reportDemo],
   ["POST", "/blocks", blockAuthor],
   ["DELETE", "/blocks", unblockAll],
   ["GET", "/me", getProfile],

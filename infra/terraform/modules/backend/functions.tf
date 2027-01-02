@@ -21,7 +21,7 @@ locals {
   functions = {
     api = {
       # 掲載の依頼は、AI がページを読むのを待つ
-      timeout       = 60
+      timeout       = 90
       max_instances = var.max_instances
       concurrency   = 80
       secrets       = local.secrets

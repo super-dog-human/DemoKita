@@ -196,6 +196,18 @@ final class AppModel: ObservableObject {
         if refreshed.map({ -$0.timeIntervalSinceNow > 3600 || !japan.isDate($0, inSameDayAs: .now) }) ?? true { await refresh() }
     }
 
+    /// 送れたら nil、送れなければ理由
+    func reportDemo(_ demo: Demo, reason: String, detail: String?) async -> SubmissionResult? {
+        do {
+            try await api.reportDemo(demoId: demo.id, reason: reason, detail: detail)
+            return nil
+        } catch let error as APIError where error.code == "rate_limited" {
+            return .tooMany
+        } catch {
+            return .failed
+        }
+    }
+
     func requestCorrection(_ demo: Demo, url: String, changes: [String: String]) async -> SubmissionResult {
         do {
             let result = try await api.requestCorrection(demoId: demo.id, url: url, changes: changes)

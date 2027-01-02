@@ -133,3 +133,13 @@
 "この内容では修正できません。" = "Không thể sửa theo nội dung này.";
 "今日はこれ以上送れません。" = "Hôm nay không thể gửi thêm.";
 "送れませんでした。入力内容を確かめて、時間をおいてもう一度お試しください。" = "Không gửi được. Hãy kiểm tra nội dung và thử lại sau.";
+"このデモを報告" = "Báo cáo cuộc biểu tình này";
+"報告する理由" = "Lý do";
+"中止または終了している" = "Đã hủy hoặc đã kết thúc";
+"予定が変更されている" = "Lịch đã thay đổi";
+"暴力的・差別的なデモである" = "Mang tính bạo lực hoặc phân biệt đối xử";
+"詳しい内容" = "Chi tiết";
+"内容を入力してください" = "Vui lòng mô tả";
+"任意" = "Không bắt buộc";
+"正しい日時や場所が分かるページがあれば、「修正を依頼」から送ってください。" = "Nếu có trang ghi đúng thời gian hoặc địa điểm, hãy gửi qua yêu cầu chỉnh sửa.";
+"送れませんでした。時間をおいて、もう一度お試しください。" = "Không gửi được. Vui lòng thử lại sau.";

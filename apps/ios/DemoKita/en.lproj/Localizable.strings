@@ -133,3 +133,13 @@
 "この内容では修正できません。" = "This correction can’t be made.";
 "今日はこれ以上送れません。" = "You can’t send any more today.";
 "送れませんでした。入力内容を確かめて、時間をおいてもう一度お試しください。" = "Couldn’t send. Check your entries and try again later.";
+"このデモを報告" = "Report this demo";
+"報告する理由" = "Reason";
+"中止または終了している" = "Cancelled or already over";
+"予定が変更されている" = "The schedule has changed";
+"暴力的・差別的なデモである" = "It is violent or discriminatory";
+"詳しい内容" = "Details";
+"内容を入力してください" = "Please describe";
+"任意" = "Optional";
+"正しい日時や場所が分かるページがあれば、「修正を依頼」から送ってください。" = "If a page shows the correct date or place, send it from “Request a correction”.";
+"送れませんでした。時間をおいて、もう一度お試しください。" = "Couldn’t send. Please try again later.";

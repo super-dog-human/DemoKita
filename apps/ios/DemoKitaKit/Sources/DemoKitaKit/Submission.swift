@@ -49,7 +49,7 @@ public struct Submitter: Sendable {
     private func send(_ url: URL, headers: [String: String]) async -> SubmissionResult {
         struct Response: Decodable { var result: String }
         // サーバーがページを読んで判定するので、長めに待つ
-        var request = URLRequest(url: URL(string: "\(baseURL.absoluteString)/submissions")!, timeoutInterval: 60)
+        var request = URLRequest(url: URL(string: "\(baseURL.absoluteString)/submissions")!, timeoutInterval: 75)
         request.httpMethod = "POST"
         request.httpBody = try? JSONEncoder().encode(["url": url.absoluteString])
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
