@@ -23,9 +23,13 @@
   [hidden] { display: none !important; }
   .open { border: 1px solid #8888; border-radius: 6px; padding: 6px 16px; text-decoration: none; color: inherit; white-space: nowrap; }
   .open.seen { opacity: .45; }
+  #env { position: sticky; top: 0; z-index: 1; margin: -16px -16px 0; padding: 6px 16px; color: #fff; background: #2563eb; font-weight: bold; text-align: center; }
+  #env.production { background: #dc2626; }
+  body.production { border: 4px solid #dc2626; border-top: 0; }
   footer { position: fixed; inset: auto 0 0 0; background: Canvas; border-top: 1px solid #8886; padding: 10px; text-align: center; }
 </style>
-<h1>デモきた 運営 <small>__PROJECT__</small></h1>
+<div id="env"></div>
+<h1>デモきた 運営</h1>
 <nav><button id="tab-add" aria-pressed="true">まとめて登録</button> <button id="tab-list" aria-pressed="false">一覧</button></nav>
 <main id="add">
 <p>告知の URL を 1 行に 1 つ貼り付けて「読み取る」を押します。登録するまで掲載しません。読み取った結果は、一覧の「未掲載」に残ります。メールは送りません。</p>
@@ -58,6 +62,12 @@ const post = async (path, body) => {
 const toLocal = (iso) => (iso ? new Date(Date.parse(iso) + 9 * 3600000).toISOString().slice(0, 16) : "");
 const toISO = (local) => (local ? `${local}:00+09:00` : "");
 let rows = [];
+// 名前が -staging で終わるプロジェクトのほかは、すべて本番として赤で示す（見落とさない側に倒す）
+const project = "__PROJECT__";
+const environment = project.endsWith("-staging") ? "staging" : "本番（production）";
+$("env").textContent = `${environment}　${project}`;
+for (const node of [$("env"), document.body]) node.classList.toggle("production", !project.endsWith("-staging"));
+document.title = `【${environment}】デモきた 運営`;
 
 function update() {
   const picked = rows.filter((r) => !r.done && r.pick.checked).length;
