@@ -49,6 +49,14 @@ GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run import-demos -- demos.json
 
 形式は [`demos.example.json`](demos.example.json) を参照。開催期間は最長 7 日。登録や修正は、反映まで最大 5 分かかる。参加できる範囲 `radiusMeters` は 100〜1000（省略すると 500）。 `id` は運営者が付ける（英数字と `-` `_`、64 文字まで）。Web の URL の `demo=` にも出る。デモの情報は、主催者の許可を得たものだけを登録する。
 
+## まとめて登録する（運営者の手元の画面）
+
+```sh
+GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run collect   # http://127.0.0.1:8790/
+```
+
+告知の URL を何行も貼り付けて読み取り、内容と位置を直して、選んだものを登録します。判定と位置の決め方は掲載の依頼と同じで、メールは送らず、件数の上限もありません。Firestore には `gcloud auth application-default login` の認証でつなぎます。Gemini の鍵は、`GEMINI_API_KEY` がなければ Secret Manager の `Demokita-staging-gemini`（`GEMINI_SECRET` で変更）から読みます。このMac だけから使え、外部には公開しません。
+
 ## 掲載の依頼
 
 アプリの共有シートから告知の URL を送ると、`POST /v1/submissions` が Gemini（url_context と構造化出力）でページを読みます。

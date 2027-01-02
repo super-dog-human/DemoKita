@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>デモきた 一括登録（__PROJECT__）</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 14px/1.6 system-ui, sans-serif; margin: 0 auto; max-width: 900px; padding: 16px 16px 90px; }
+  textarea { width: 100%; box-sizing: border-box; font: 13px ui-monospace, monospace; }
+  button { font: inherit; padding: 6px 16px; }
+  section { border: 1px solid #8886; border-radius: 8px; padding: 10px 12px; margin: 12px 0; }
+  section > a { word-break: break-all; }
+  .demo { border-top: 1px solid #8884; margin-top: 8px; padding-top: 8px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 8px; }
+  .demo label { display: flex; flex-direction: column; font-size: 12px; }
+  .demo input { font: inherit; min-width: 0; }
+  .demo .wide { grid-column: span 2; }
+  .demo .pick { grid-column: 1 / -1; flex-direction: row; gap: 6px; font-size: 14px; }
+  .warn { color: #c2410c; }
+  .done { opacity: .5; }
+  footer { position: fixed; inset: auto 0 0 0; background: Canvas; border-top: 1px solid #8886; padding: 10px; text-align: center; }
+</style>
+<h1>一括登録 <small>__PROJECT__</small></h1>
+<p>告知の URL を 1 行に 1 つ貼り付けて「読み取る」を押します。登録するまで、何も保存しません。</p>
+<textarea id="urls" rows="8" placeholder="https://…"></textarea>
+<p><button id="read">読み取る</button> <span id="progress"></span></p>
+<div id="results"></div>
+<footer><button id="register" disabled>選んだデモを登録</button> <span id="status"></span></footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+const post = async (path, body) => {
+  const response = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const json = await response.json();
+  if (!response.ok) throw new Error(json.error || response.status);
+  return json;
+};
+// 日時は、パソコンの設定によらず日本時間で表示し、日本時間として読み取る
+const toLocal = (iso) => (iso ? new Date(Date.parse(iso) + 9 * 3600000).toISOString().slice(0, 16) : "");
+const toISO = (local) => (local ? `${local}:00+09:00` : "");
+let rows = [];
+
+function update() {
+  const picked = rows.filter((r) => !r.done && r.pick.checked).length;
+  $("register").disabled = picked === 0;
+  $("register").textContent = `選んだデモを登録（${picked} 件）`;
+}
+
+function demoRow(draft, usable) {
+  const field = (name, value, type = "text", wide = false) => {
+    const input = el("input", { type, value: value ?? "" });
+    return [input, el("label", { className: wide ? "wide" : "" }, name, input)];
+  };
+  const p = draft.startPoint;
+  const [title, titleLabel] = field("名称", draft.title, "text", true);
+  const [organizer, organizerLabel] = field("主催者", draft.organizer, "text", true);
+  const [venue, venueLabel] = field("会場", draft.venue, "text", true);
+  const [point, pointLabel] = field("緯度, 経度（地図からコピーして貼れます）", p ? `${p.latitude}, ${p.longitude}` : "", "text", true);
+  const [start, startLabel] = field("開始", toLocal(draft.startAt), "datetime-local");
+  const [end, endLabel] = field("終了", toLocal(draft.endAt), "datetime-local");
+  const [radius, radiusLabel] = field("範囲（m）", draft.radiusMeters ?? 500, "number");
+  const map = el("a", { target: "_blank", rel: "noopener", textContent: "地図で確認" });
+  const link = () => { map.href = `https://www.google.com/maps?q=${encodeURIComponent(point.value || venue.value)}`; };
+  link();
+  point.oninput = venue.oninput = link;
+  const pick = el("input", { type: "checkbox", checked: usable, onchange: update });
+  const node = el("div", { className: "demo" },
+    el("label", { className: "pick" }, pick, "登録する"),
+    titleLabel, organizerLabel, venueLabel, pointLabel, startLabel, endLabel, radiusLabel, map);
+  const row = {
+    pick, node, done: false,
+    demo: () => {
+      const [latitude, longitude] = point.value.split(/[,、\s]+/).filter(Boolean).map(Number);
+      return {
+        id: draft.id, title: title.value.trim(), organizer: organizer.value.trim(), venue: venue.value.trim(),
+        startAt: toISO(start.value), endAt: toISO(end.value), startPoint: { latitude, longitude },
+        radiusMeters: Number(radius.value), sourceUrl: draft.sourceUrl,
+      };
+    },
+  };
+  rows.push(row);
+  return node;
+}
+
+$("read").onclick = async () => {
+  const urls = [...new Set($("urls").value.split(/\s+/).filter((u) => u.startsWith("http")))];
+  if (rows.some((r) => !r.done) && !confirm("登録していない下書きは消えます。よろしいですか？")) return;
+  rows = [];
+  $("results").replaceChildren();
+  $("status").textContent = "";
+  $("read").disabled = true;
+  update();
+  for (const [i, url] of urls.entries()) {
+    $("progress").textContent = `${i + 1} / ${urls.length} 件目を読み取り中…`;
+    const section = el("section", {}, el("a", { textContent: url, target: "_blank", rel: "noopener noreferrer", href: url.startsWith("https://") ? url : "#" }));
+    $("results").append(section);
+    try {
+      const r = await post("/read", { url });
+      if (r.verdict === "reject" && r.drafts.length === 0) {
+        section.append(el("div", { className: "warn" }, `掲載しない: ${r.reason}`));
+        continue;
+      }
+      if (r.problems.length) section.append(el("div", { className: "warn" }, `確認が必要: ${r.problems.join("、")}`));
+      section.append(el("div", {}, `AI の所見: ${r.reason}`), ...r.locations.map((l) => el("div", {}, l.replace(/ https:\S+$/, ""))));
+      // 問題のないものだけ、最初から選んでおく
+      for (const draft of r.drafts) section.append(demoRow(draft, r.problems.length === 0));
+    } catch (e) {
+      section.append(el("div", { className: "warn" }, `読み取れませんでした: ${e.message}`));
+    }
+    update();
+  }
+  $("progress").textContent = `${urls.length} 件を読み取りました`;
+  $("read").disabled = false;
+};
+
+$("register").onclick = async () => {
+  const targets = rows.filter((r) => !r.done && r.pick.checked);
+  $("register").disabled = true;
+  const saved = [], skipped = [], failed = [];
+  // 1 件ずつ送り、入力に誤りがあるものだけを残す
+  for (const row of targets) {
+    const demo = row.demo();
+    try {
+      const result = await post("/register", [demo]);
+      if (result.saved.length) {
+        saved.push(demo.title);
+        row.done = true;
+        row.node.classList.add("done");
+        row.pick.disabled = true;
+      } else {
+        skipped.push(demo.title);
+      }
+    } catch (e) {
+      failed.push(`${demo.title || "（名称なし）"}: ${e.message.replace("1 件目: ", "")}`);
+    }
+  }
+  update();
+  $("status").textContent = [
+    `${saved.length} 件を登録しました（地図への反映は最大 5 分）`,
+    skipped.length ? `同じ会場と開始時刻があるため見送り: ${skipped.join("、")}` : "",
+    failed.length ? `登録できません: ${failed.join(" / ")}` : "",
+  ].filter(Boolean).join("　");
+};
+</script>
+</html>

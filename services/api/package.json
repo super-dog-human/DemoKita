@@ -9,7 +9,8 @@
     "build": "node scripts/build.mjs",
     "dev": "tsx src/local.ts",
     "moderate": "tsx src/moderate.ts",
-    "import-demos": "tsx src/import-demos.ts"
+    "import-demos": "tsx src/import-demos.ts",
+    "collect": "tsx src/collect.ts"
   },
   "dependencies": {
     "@google-cloud/firestore": "^9.4.1",

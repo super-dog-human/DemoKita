@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { ApiError } from "../errors.ts";
 import { assertAllowed, normalize } from "../filter.ts";
+import type { Context } from "../context.ts";
 import type { Judgement, Session } from "../gemini.ts";
 import { distanceMeters, type Point } from "../geo.ts";
 import { accountId, type Call, ok } from "../http.ts";
@@ -43,7 +44,7 @@ export function announcementUrl(value: string): URL {
   return url;
 }
 
-const refused = (url: URL) => REFUSED_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith(`.${h}`));
+export const refused = (url: URL) => REFUSED_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith(`.${h}`));
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -71,14 +72,14 @@ function occurrences(j: Judgement): (Session & { startAt: string; endAt: string 
 }
 
 /** 掲載中のデモ。同じ会場の位置を使い回し、重複を見つける */
-const published = async (call: Call): Promise<Demo[]> =>
-  (await call.ctx.store.query("DEMOS")).map((i) => i.demo as Demo).filter((d) => !d.reviewVersion);
+export const published = async (ctx: Context): Promise<Demo[]> =>
+  (await ctx.store.query("DEMOS")).map((i) => i.demo as Demo).filter((d) => !d.reviewVersion);
 
 const sameVenue = (a: string | undefined, b: string) => !!a && normalize(a) === normalize(b);
 
 /** 会場の位置。掲載済みの同じ会場、番地まである住所、AI の推定の順で決める */
-async function locate(call: Call, demos: Demo[], { venue, address, point }: Session): Promise<{ point?: Point; note: string; far?: boolean }> {
-  const lookUp = async (rough: boolean) => (address ? await call.ctx.geocode?.(address, rough).catch(() => undefined) : undefined);
+async function locate(ctx: Context, demos: Demo[], { venue, address, point }: Session): Promise<{ point?: Point; note: string; far?: boolean }> {
+  const lookUp = async (rough: boolean) => (address ? await ctx.geocode?.(address, rough).catch(() => undefined) : undefined);
   const exact = demos.findLast((d) => sameVenue(d.venue, venue))?.startPoint ?? (await lookUp(false));
   if (exact) return { point: exact, note: "掲載済みの会場か、住所の検索" };
   if (!point) return { note: "不明" };
@@ -89,11 +90,10 @@ async function locate(call: Call, demos: Demo[], { venue, address, point }: Sess
   };
 }
 
-type Draft = Omit<Demo, "startPoint"> & { startPoint?: Point };
+export type Draft = Omit<Demo, "startPoint"> & { startPoint?: Point };
 
 /** 自動で掲載できないときは、人が確認する理由を返す */
-async function prepare(call: Call, url: URL, id: string, j: Judgement): Promise<{ drafts: Draft[]; problems: string[]; locations: string[] }> {
-  const { ctx } = call;
+export async function prepare(ctx: Context, url: URL, id: string, j: Judgement): Promise<{ drafts: Draft[]; problems: string[]; locations: string[] }> {
   const problems = new Set<string>();
   if (j.verdict !== "publish") problems.add("AI が人の確認を求めた");
   if (!j.fetched) problems.add("ページを読めたことを確かめられない");
@@ -108,7 +108,7 @@ async function prepare(call: Call, url: URL, id: string, j: Judgement): Promise<
   if (upcoming.length > MAX_DEMO_DAYS) problems.add(`開催が ${MAX_DEMO_DAYS} 回を超える`);
   if (upcoming.some((o) => Date.parse(o.endAt) - Date.parse(o.startAt) > MAX_DEMO_DAYS * DAY_MS)) problems.add(`${MAX_DEMO_DAYS} 日を超えて続く`);
 
-  const listed = await published(call);
+  const listed = await published(ctx);
   const locations = new Set<string>();
   const drafts: Draft[] = [];
   for (const o of upcoming.length > 0 && known.length === all.length ? upcoming : all) {
@@ -119,7 +119,7 @@ async function prepare(call: Call, url: URL, id: string, j: Judgement): Promise<
       problems.add("禁止語か連絡先が含まれる");
     }
     // 回ごとの住所の検索は、件数の多いページでは行わない（人が確認する）
-    const found = drafts.length <= MAX_DEMO_DAYS ? await locate(call, listed, o) : { note: "不明" };
+    const found = drafts.length <= MAX_DEMO_DAYS ? await locate(ctx, listed, o) : { note: "不明" };
     if (!found.point) problems.add("会場の位置が確定できない");
     if ("far" in found && found.far) problems.add("AI の推定した位置が、住所と離れている");
     locations.add(found.point
@@ -162,7 +162,7 @@ async function decide(call: Call, account: string, url: URL, id: string): Promis
     await mail("掲載の依頼を断りました", [`理由: ${judgement.reason}`, ...(judgement.title ? [`名称: ${judgement.title}`] : [])]);
     return { result: "rejected", remember: true };
   }
-  const { drafts, problems, locations } = await prepare(call, url, id, judgement);
+  const { drafts, problems, locations } = await prepare(ctx, url, id, judgement);
   if (problems.length === 0) {
     // 問題がなければ、どの回にも位置がある
     const demos = drafts as Demo[];
@@ -241,7 +241,7 @@ async function once(call: Call, account: string, id: string, work: () => Promise
   }
 }
 
-const digest = (value: string) => createHash("sha256").update(value).digest("hex").slice(0, 24);
+export const digest = (value: string) => createHash("sha256").update(value).digest("hex").slice(0, 24);
 
 export async function submitDemo(call: Call) {
   // 個別のリクエストは記録しないので、端末の確認で断った理由だけを残す
@@ -347,7 +347,7 @@ async function review(call: Call, account: string, demo: Demo, url: URL, changes
   else if (Date.parse(next.startAt) > ctx.now() + MAX_DAYS_AHEAD * DAY_MS) problems.push(`${MAX_DAYS_AHEAD} 日より先`);
   let point: Demo["startPoint"] | undefined = demo.startPoint;
   if (moved) {
-    const known = (await published(call)).filter((d) => d.venue && normalize(d.venue) === normalize(changes.venue!));
+    const known = (await published(ctx)).filter((d) => d.venue && normalize(d.venue) === normalize(changes.venue!));
     point = known.at(-1)?.startPoint ?? (j.address ? await ctx.geocode?.(j.address).catch(() => undefined) : undefined);
     if (!point) problems.push("新しい会場の位置が確定できない");
   }
