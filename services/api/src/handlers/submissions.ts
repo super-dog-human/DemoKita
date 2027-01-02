@@ -45,17 +45,22 @@ export function announcementUrl(value: string): URL {
 
 const refused = (url: URL) => REFUSED_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith(`.${h}`));
 
-function period(j: Judgement): { startAt: string; endAt: string } | undefined {
-  const at = (date: string, time: string) => (/^\d{4}-\d{2}-\d{2}$/.test(date) && /^\d{1,2}:\d{2}$/.test(time)
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/** 開催の期間。同じ時間帯で複数の日に開くものは、日ごとに分ける */
+function periods(j: Judgement): { date: string; startAt: string; endAt: string }[] {
+  const at = (date: string, time: string) => (DATE_PATTERN.test(date) && /^\d{1,2}:\d{2}$/.test(time)
     ? Date.parse(`${date}T${time.padStart(5, "0")}:00+09:00`) : NaN);
-  const start = at(j.date, j.startTime);
-  if (Number.isNaN(start)) return undefined;
-  const lastDay = j.endDate > j.date ? j.endDate : j.date;
-  const given = at(lastDay, j.endTime);
-  // 終了時刻がなければ、最終日の開始時刻から 2 時間
-  const end = given > start ? given : at(lastDay, j.startTime) + DEFAULT_HOURS * 3_600_000;
-  if (Number.isNaN(end)) return undefined;
-  return { startAt: new Date(start).toISOString(), endAt: new Date(end).toISOString() };
+  const dates = [...new Set([j.date, ...j.dates].filter((d) => DATE_PATTERN.test(d)))].sort();
+  const span = (date: string, lastDay: string) => {
+    const start = at(date, j.startTime);
+    const given = at(lastDay, j.endTime);
+    // 終了時刻がなければ、開始時刻から 2 時間
+    const end = given > start ? given : at(lastDay, j.startTime) + DEFAULT_HOURS * 3_600_000;
+    return Number.isNaN(start) || Number.isNaN(end) ? [] : [{ date, startAt: new Date(start).toISOString(), endAt: new Date(end).toISOString() }];
+  };
+  if (dates.length === 0) return [];
+  return j.continuous ? span(dates[0]!, dates.at(-1)!) : dates.flatMap((d) => span(d, d));
 }
 
 /** 掲載中のデモ。同じ会場の位置を使い回し、重複を見つける */
@@ -63,7 +68,7 @@ const published = async (call: Call): Promise<Demo[]> =>
   (await call.ctx.store.query("DEMOS")).map((i) => i.demo as Demo).filter((d) => !d.reviewVersion);
 
 /** 自動で掲載できないときは、人が確認する理由を返す */
-async function prepare(call: Call, url: URL, id: string, j: Judgement): Promise<{ demo?: Demo; problems: string[]; point?: Point; location: string }> {
+async function prepare(call: Call, url: URL, id: string, j: Judgement): Promise<{ demos: Demo[]; problems: string[]; point?: Point; location: string }> {
   const { ctx } = call;
   const problems: string[] = [];
   if (j.verdict !== "publish") problems.push("AI が人の確認を求めた");
@@ -74,10 +79,14 @@ async function prepare(call: Call, url: URL, id: string, j: Judgement): Promise<
   } catch {
     problems.push("禁止語か連絡先が含まれる");
   }
-  const when = period(j);
-  if (!when) problems.push("開催日か開始時刻がわからない");
-  else if (Date.parse(when.endAt) <= ctx.now()) problems.push("終了した日時");
-  else if (Date.parse(when.startAt) > ctx.now() + MAX_DAYS_AHEAD * DAY_MS) problems.push(`${MAX_DAYS_AHEAD} 日より先`);
+  const all = periods(j);
+  // 過ぎた日は除いて、これからの分だけを載せる
+  const upcoming = all.filter((p) => Date.parse(p.endAt) > ctx.now());
+  if (all.length === 0) problems.push("開催日か開始時刻がわからない");
+  else if (upcoming.length === 0) problems.push("終了した日時");
+  else if (Date.parse(upcoming.at(-1)!.startAt) > ctx.now() + MAX_DAYS_AHEAD * DAY_MS) problems.push(`${MAX_DAYS_AHEAD} 日より先`);
+  if (upcoming.length > MAX_DEMO_DAYS) problems.push(`開催日が ${MAX_DEMO_DAYS} 日を超える`);
+  if (upcoming.some((p) => Date.parse(p.endAt) - Date.parse(p.startAt) > MAX_DEMO_DAYS * DAY_MS)) problems.push(`${MAX_DEMO_DAYS} 日を超えて続く`);
 
   const demos = await published(call);
   const sameVenue = demos.filter((d) => d.venue && normalize(d.venue) === normalize(j.venue));
@@ -91,21 +100,24 @@ async function prepare(call: Call, url: URL, id: string, j: Judgement): Promise<
     location = near ? "AI の推定（住所の周辺であることは確認）" : "AI の推定（照らす住所がなく、未確認）";
   }
   if (!point) problems.push("会場の位置が確定できない");
-  if (when && Date.parse(when.endAt) - Date.parse(when.startAt) > MAX_DEMO_DAYS * DAY_MS) problems.push(`${MAX_DEMO_DAYS} 日を超える`);
-  if (when && sameVenue.some((d) => d.startAt === when.startAt)) problems.push("同じ会場と開始時刻のデモがある");
+  if (upcoming.some((p) => sameVenue.some((d) => d.startAt === p.startAt))) problems.push("同じ会場と開始時刻のデモがある");
   if (ctx.autoPublish === false) problems.push("自動掲載を止めている");
 
-  const demo = when && {
-    id, title: j.title, ...when, startPoint: point ?? { latitude: 0, longitude: 0 },
+  // 人が確認する場合の下書きには、過ぎた日も残す
+  const wanted = upcoming.length > 0 ? upcoming : all;
+  const built = wanted.map((p) => ({
+    id: all.length > 1 && !j.continuous ? `${id}-${p.date.replaceAll("-", "")}` : id,
+    title: j.title, startAt: p.startAt, endAt: p.endAt, startPoint: point ?? { latitude: 0, longitude: 0 },
     radiusMeters: 500, sourceUrl: url.href, organizer: j.organizer, venue: j.venue,
-  };
-  return { demo, problems, point, location };
+  }));
+  return { demos: built, problems, point, location };
 }
 
 /** remember が false の結果は覚えず、あとで出し直せば判定し直す */
 async function decide(call: Call, account: string, url: URL, id: string): Promise<{ result: Result; remember: boolean }> {
   const { ctx } = call;
-  const mail = (subject: string, lines: string[]) => ctx.notify(subject, [`URL: ${url.href}`, `依頼した人のアカウントID: ${account}`, ...lines].join("\n"));
+  // 件名が同じだと、メールの画面で前のものにまとまって見落とすので、依頼ごとに変える
+  const mail = (subject: string, lines: string[]) => ctx.notify(`${subject} [${id.slice(-6)}]`, [`URL: ${url.href}`, `依頼した人のアカウントID: ${account}`, ...lines].join("\n"));
   if (refused(url)) {
     await mail("掲載の依頼を断りました", ["理由: 掲載の許可を得られなかったサイト"]);
     return { result: "rejected", remember: true };
@@ -125,20 +137,20 @@ async function decide(call: Call, account: string, url: URL, id: string): Promis
     await mail("掲載の依頼を断りました", [`理由: ${judgement.reason}`, ...(judgement.title ? [`名称: ${judgement.title}`] : [])]);
     return { result: "rejected", remember: true };
   }
-  const { demo, problems, point, location } = await prepare(call, url, id, judgement);
+  const { demos, problems, point, location } = await prepare(call, url, id, judgement);
   const map = point ? `位置: ${location} https://www.google.com/maps?q=${point.latitude},${point.longitude}` : "位置: 不明";
-  if (demo && problems.length === 0) {
-    await saveDemo(ctx.store, demo);
-    console.log(JSON.stringify({ event: "demo_published", demoId: id }));
+  if (demos.length > 0 && problems.length === 0) {
+    for (const demo of demos) await saveDemo(ctx.store, demo);
+    console.log(JSON.stringify({ event: "demo_published", demoId: id, count: demos.length }));
     // 誤りに気づいて直せるように知らせる。送れなくても掲載は済んでいる
-    await mail("デモを自動で掲載しました", [`AI の所見: ${judgement.reason}`, map, "", JSON.stringify([demo], null, 2)]).catch(() => {});
+    await mail("デモを自動で掲載しました", [`AI の所見: ${judgement.reason}`, map, "", JSON.stringify(demos, null, 2)]).catch(() => {});
     return { result: "published", remember: true };
   }
-  const draft = {
-    id, title: judgement.title, startAt: demo?.startAt ?? "", endAt: demo?.endAt ?? "",
-    startPoint: point ?? { latitude: "要入力", longitude: "要入力" }, sourceUrl: url.href,
+  const startPoint = point ?? { latitude: "要入力", longitude: "要入力" };
+  const drafts = demos.length > 0 ? demos.map((d) => ({ ...d, startPoint })) : [{
+    id, title: judgement.title, startAt: "", endAt: "", startPoint, sourceUrl: url.href,
     organizer: judgement.organizer, venue: judgement.venue,
-  };
+  }];
   await mail("掲載の依頼を確認してください", [
     `人の確認が必要な理由: ${problems.join("、")}`,
     `AI の所見: ${judgement.reason}`,
@@ -146,7 +158,7 @@ async function decide(call: Call, account: string, url: URL, id: string): Promis
     map,
     "",
     "掲載するときは、内容と位置を直して、次の JSON をファイルに保存し、import-demos で登録してください。",
-    JSON.stringify([draft], null, 2),
+    JSON.stringify(drafts, null, 2),
   ]);
   return { result: "review", remember: true };
 }
@@ -222,7 +234,6 @@ export async function submitDemo(call: Call) {
 
 // MARK: 訂正
 
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const FIELDS = { title: "名称", date: "開催日", startTime: "開始時刻", endTime: "終了時刻", venue: "会場", organizer: "主催者" };
 type Field = keyof typeof FIELDS;

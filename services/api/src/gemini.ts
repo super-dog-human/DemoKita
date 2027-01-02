@@ -11,8 +11,10 @@ export interface Judgement {
   address: string;
   /** YYYY-MM-DD（日本時間） */
   date: string;
-  /** 複数日にわたる場合の最終日。1 日だけなら空か date と同じ */
-  endDate: string;
+  /** 複数の日に開く場合の、すべての開催日。1 日だけなら空でもよい */
+  dates: string[];
+  /** 夜通しなど、日をまたいで途切れず続く */
+  continuous: boolean;
   /** HH:MM。わからなければ空 */
   startTime: string;
   endTime: string;
@@ -37,14 +39,15 @@ const SCHEMA = {
     organizer: text("主催者の名前"),
     venue: text("会場や集合場所の名前"),
     address: text("会場の住所（都道府県から番地まで）。ページに書かれていなければ空"),
-    date: text("開催日 YYYY-MM-DD。わからなければ空"),
-    endDate: text("複数日にわたるデモの最終日 YYYY-MM-DD。1 日だけなら空"),
+    date: text("開催日（複数なら初日）YYYY-MM-DD。わからなければ空"),
+    dates: { type: "array", items: { type: "string" }, description: "すべての開催日 YYYY-MM-DD。期間で書かれていれば 1 日ずつ並べる" },
+    continuous: { type: "boolean", description: "夜通しの座り込みなど、日をまたいで途切れず続くなら true" },
     startTime: text("開始時刻 HH:MM。わからなければ空"),
-    endTime: text("終了時刻 HH:MM（複数日なら最終日の終了時刻）。わからなければ空"),
+    endTime: text("終了時刻 HH:MM。わからなければ空"),
     latitude: number("会場や集合場所の緯度。場所を正確に知らなければ 0"),
     longitude: number("会場や集合場所の経度。場所を正確に知らなければ 0"),
   },
-  required: ["verdict", "reason", "title", "organizer", "venue", "address", "date", "endDate", "startTime", "endTime", "latitude", "longitude"],
+  required: ["verdict", "reason", "title", "organizer", "venue", "address", "date", "dates", "continuous", "startTime", "endTime", "latitude", "longitude"],
 };
 
 const INSTRUCTION = `あなたは、デモ（街頭での意思表示の集まり）の告知を掲載できるかを下読みします。
@@ -56,7 +59,7 @@ verdict の基準:
 - publish: 主催者自身が出した告知で、日時、場所、主催者がはっきり書かれた、日本国内の平穏な集会・行進・スタンディング。
 - reject: デモの告知ではない。営利の宣伝。暴力や違法行為の呼びかけ。人種などを理由にした差別。特定の個人の住居への押しかけや攻撃。
 - review: それ以外のすべて。迷ったら review。転載やまとめ、中止や変更の記載、別々の予定が並ぶページも review。
-同じデモが複数日にわたって続く告知は、date に初日、endDate に最終日を入れれば publish にできます。
+同じデモを複数の日に開く告知は、dates にすべての開催日を入れれば publish にできます。毎日の時刻と会場は同じである必要があり、日ごとに違うなら review にしてください。
 政治的な主張の内容では判定を変えないでください。`;
 
 const CORRECTION_INSTRUCTION = `あなたは、掲載中のデモ（街頭での意思表示の集まり）の訂正の根拠になるページを下読みします。
@@ -134,7 +137,8 @@ export function geminiJudge(apiKey: string, model = DEFAULT_MODEL, send: typeof 
       venue: field("venue"),
       address: field("address"),
       date: field("date"),
-      endDate: field("endDate"),
+      dates: Array.isArray(parsed.dates) ? parsed.dates.filter((d): d is string => typeof d === "string").slice(0, 31) : [],
+      continuous: parsed.continuous === true,
       startTime: field("startTime"),
       endTime: field("endTime"),
       point: inJapan ? { latitude, longitude } : undefined,
