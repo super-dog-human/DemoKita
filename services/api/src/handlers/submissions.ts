@@ -88,9 +88,9 @@ async function prepare(call: Call, url: URL, id: string, j: Judgement): Promise<
 }
 
 /** remember が false の結果は覚えず、あとで出し直せば判定し直す */
-async function decide(call: Call, url: URL, id: string): Promise<{ result: Result; remember: boolean }> {
+async function decide(call: Call, account: string, url: URL, id: string): Promise<{ result: Result; remember: boolean }> {
   const { ctx } = call;
-  const mail = (subject: string, lines: string[]) => ctx.notify(subject, [`URL: ${url.href}`, ...lines].join("\n"));
+  const mail = (subject: string, lines: string[]) => ctx.notify(subject, [`URL: ${url.href}`, `依頼した人のアカウントID: ${account}`, ...lines].join("\n"));
   if (refused(url)) {
     await mail("掲載の依頼を断りました", ["理由: 掲載の許可を得られなかったサイト"]);
     return { result: "rejected", remember: true };
@@ -181,7 +181,7 @@ export async function submitDemo(call: Call) {
   const account = submitter(call);
   const url = announcementUrl(str(parseJson(call.body).url, "url", 500));
   const id = `s-${digest(url.href)}`;
-  return once(call, account, id, () => decide(call, url, id));
+  return once(call, account, id, () => decide(call, account, url, id));
 }
 
 // MARK: 訂正
@@ -235,12 +235,12 @@ const unconfirmed = (c: Changes, j: Judgement): string[] => (Object.keys(c) as F
   return normalize(found) !== normalize(c[name]!);
 }).map((name) => FIELDS[name]);
 
-async function review(call: Call, demo: Demo, url: URL, changes: Changes): Promise<Outcome> {
+async function review(call: Call, account: string, demo: Demo, url: URL, changes: Changes): Promise<Outcome> {
   const { ctx } = call;
   const next = corrected(demo, changes);
   const requested = (Object.keys(changes) as Field[]).map((n) => `${FIELDS[n]}: ${changes[n]}`).join("\n");
   const mail = (subject: string, lines: string[]) =>
-    ctx.notify(subject, [`デモ: ${demo.title}（${demo.id}）`, `根拠の URL: ${url.href}`, "", requested, "", ...lines].join("\n"));
+    ctx.notify(subject, [`デモ: ${demo.title}（${demo.id}）`, `根拠の URL: ${url.href}`, `依頼した人のアカウントID: ${account}`, "", requested, "", ...lines].join("\n"));
   const draft = (point: unknown) => JSON.stringify([{ ...next, startPoint: point, total: undefined }], null, 2);
   const ask = async (problems: string[], point: unknown, remember = true): Promise<Outcome> => {
     await mail("デモの修正依頼を確認してください", [
@@ -301,5 +301,5 @@ export async function correctDemo(call: Call) {
   const changes = parseChanges(body.changes);
   corrected(demo, changes); // 期間がおかしければ、数える前に断る
   const id = `c-${digest(JSON.stringify([demo, url.href, changes]))}`;
-  return once(call, account, id, () => review(call, demo, url, changes));
+  return once(call, account, id, () => review(call, account, demo, url, changes));
 }

@@ -53,6 +53,7 @@ test("条件がそろえば掲載し、同じ URL はもう一度判定しない
   assert.equal(s.judged(), 1);
   assert.equal(s.mails.length, 1);
   assert.match(s.mails[0]!, /自動で掲載しました/);
+  assert.match(s.mails[0]!, /アカウントID: a1/);
   const item = (await s.ctx.store.query("DEMOS"))[0]!;
   const demo = await findDemo(s.ctx.store, (item.demo as { id: string }).id);
   assert.equal(demo.endAt, new Date("2027-03-07T16:00:00+09:00").toISOString());
@@ -153,6 +154,7 @@ test("修正は、依頼の値がページと一致すれば反映し、直す�
   assert.equal(s.demo.endAt, new Date("2027-03-07T17:00:00+09:00").toISOString());
   assert.equal((await s.ctx.store.query("DEMOS")).length, 1);
   assert.match(s.mails[0]!, /直す前の内容/);
+  assert.match(s.mails[0]!, /アカウントID: a1/);
 });
 
 test("修正がページと違う、会場の位置がわからない、読ませないサイトは、人が確認する", async () => {
