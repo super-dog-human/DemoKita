@@ -35,6 +35,7 @@
 </main>
 <main id="listed" hidden>
 <p><input id="query" type="search" placeholder="名称・会場・主催者・ID で絞り込む" size="34">
+<label>開催日 <input id="day" type="date"></label> <button id="clear-day">日付を外す</button>
 <label><input id="past" type="checkbox"> 終了したものも表示</label> <button id="reload">読み込み直す</button></p>
 <p id="message">変更が地図に反映されるまで、最大 5 分かかります。</p>
 <div id="demos"></div>
@@ -247,11 +248,15 @@ function card(demo, withdrawn) {
 
 function show() {
   const words = $("query").value.trim().toLowerCase();
-  const visible = (d) => ($("past").checked || Date.parse(d.endAt) > Date.now())
+  const day = $("day").value;
+  // 開始日から終了日までの、どの日を指定しても出る。日付を指定したら、終了したものも対象にする
+  const onDay = (d) => !!d.startAt && !!d.endAt && toLocal(d.startAt).slice(0, 10) <= day && day <= toLocal(d.endAt).slice(0, 10);
+  const visible = (d) => (day ? onDay(d) : $("past").checked || Date.parse(d.endAt) > Date.now())
     && [d.title, d.venue, d.organizer, d.id].join(" ").toLowerCase().includes(words);
   const demos = listed.demos.filter(visible), withdrawn = listed.withdrawn.filter(visible);
   // 日時が分からないものは、いつも出す
-  const pending = listed.pending.filter((p) => ($("past").checked || p.drafts.every((d) => !d.endAt) || p.drafts.some((d) => Date.parse(d.endAt) > Date.now()))
+  const pending = listed.pending.filter((p) => (day ? p.drafts.some(onDay)
+    : $("past").checked || p.drafts.every((d) => !d.endAt) || p.drafts.some((d) => Date.parse(d.endAt) > Date.now()))
     && [p.url, p.id, ...p.drafts.flatMap((d) => [d.title, d.venue, d.organizer])].join(" ").toLowerCase().includes(words));
   $("demos").replaceChildren(
     el("h2", {}, `未掲載（${pending.length} 件）`), ...pending.map(pendingCard),
@@ -277,5 +282,7 @@ $("tab-list").onclick = () => tab(true);
 $("reload").onclick = () => tab(true);
 $("query").oninput = show;
 $("past").onchange = show;
+$("day").oninput = show;
+$("clear-day").onclick = () => { $("day").value = ""; show(); };
 </script>
 </html>
