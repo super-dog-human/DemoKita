@@ -49,9 +49,9 @@ variable "devicecheck_key_id" {
   default = ""
 }
 
-variable "gemini" {
-  type    = bool
-  default = false
+variable "gemini_secret" {
+  type    = string
+  default = ""
 }
 
 module "backend" {
@@ -66,7 +66,7 @@ module "backend" {
   apple_team_id      = var.apple_team_id
   apple_bundle_id    = "jp.demokita.app.staging"
   devicecheck_key_id = var.devicecheck_key_id
-  gemini             = var.gemini
+  gemini_secret      = var.gemini_secret
   auto_publish       = true
 }
 

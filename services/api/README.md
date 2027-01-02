@@ -57,7 +57,7 @@ GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run import-demos -- demos.json
 - **人が確認**: それ以外。理由と `import-demos` 用の JSON をメールで送る
 - **掲載しない**: デモの告知ではないものなど。メールで知らせる。democalendar.jp の URL は常に断る
 
-動かすには、Gemini の API キーを Secret Manager の `demolog-gemini-key` に登録し、`terraform.tfvars` に `gemini = true` を足して適用します。登録しなければ、すべて人の確認になります。無料枠は、送った内容が Google の製品改善に使われます（送るのは公開ページの URL だけです）。`auto_publish = false` にすると、自動では掲載しません。
+動かすには、Gemini の API キーを Secret Manager に登録し、`terraform.tfvars` の `gemini_secret` にそのシークレット名を書いて適用します。登録しなければ、すべて人の確認になります。無料枠は、送った内容が Google の製品改善に使われます（送るのは公開ページの URL だけです）。`auto_publish = false` にすると、自動では掲載しません。
 
 依頼のメールには、依頼した人のアカウント ID が載ります。悪用は `npm run moderate -- restrict <accountId>` で止められます。
 
