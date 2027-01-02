@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { ApiError } from "../errors.ts";
 import { assertAllowed, normalize } from "../filter.ts";
 import type { Judgement } from "../gemini.ts";
-import type { Point } from "../geo.ts";
+import { distanceMeters, type Point } from "../geo.ts";
 import { accountId, type Call, ok } from "../http.ts";
 import { invalid, type Json, parseJson, str } from "../input.ts";
 import { type Demo, findDemo, keys, MAX_DEMO_DAYS, type Profile, saveDemo } from "../model.ts";
@@ -15,6 +15,8 @@ const PER_ACCOUNT = 5;
 const PER_DAY = 100;
 const MAX_DAYS_AHEAD = 366;
 const DEFAULT_HOURS = 2;
+/** AI の推定した位置が、住所の検索結果からこれ以上離れていれば、人が確認する */
+const MAX_ESTIMATE_GAP_METERS = 2000;
 /** 掲載の許可を得られなかったサイト */
 const REFUSED_HOSTS = ["democalendar.jp"];
 
@@ -42,12 +44,15 @@ export function announcementUrl(value: string): URL {
 const refused = (url: URL) => REFUSED_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith(`.${h}`));
 
 function period(j: Judgement): { startAt: string; endAt: string } | undefined {
-  const at = (time: string) => (/^\d{4}-\d{2}-\d{2}$/.test(j.date) && /^\d{1,2}:\d{2}$/.test(time)
-    ? Date.parse(`${j.date}T${time.padStart(5, "0")}:00+09:00`) : NaN);
-  const start = at(j.startTime);
+  const at = (date: string, time: string) => (/^\d{4}-\d{2}-\d{2}$/.test(date) && /^\d{1,2}:\d{2}$/.test(time)
+    ? Date.parse(`${date}T${time.padStart(5, "0")}:00+09:00`) : NaN);
+  const start = at(j.date, j.startTime);
   if (Number.isNaN(start)) return undefined;
-  const given = at(j.endTime);
-  const end = given > start ? given : start + DEFAULT_HOURS * 3_600_000;
+  const lastDay = j.endDate > j.date ? j.endDate : j.date;
+  const given = at(lastDay, j.endTime);
+  // 終了時刻がなければ、最終日の開始時刻から 2 時間
+  const end = given > start ? given : at(lastDay, j.startTime) + DEFAULT_HOURS * 3_600_000;
+  if (Number.isNaN(end)) return undefined;
   return { startAt: new Date(start).toISOString(), endAt: new Date(end).toISOString() };
 }
 
@@ -56,7 +61,7 @@ const published = async (call: Call): Promise<Demo[]> =>
   (await call.ctx.store.query("DEMOS")).map((i) => i.demo as Demo).filter((d) => !d.reviewVersion);
 
 /** 自動で掲載できないときは、人が確認する理由を返す */
-async function prepare(call: Call, url: URL, id: string, j: Judgement): Promise<{ demo?: Demo; problems: string[]; point?: Point }> {
+async function prepare(call: Call, url: URL, id: string, j: Judgement): Promise<{ demo?: Demo; problems: string[]; point?: Point; location: string }> {
   const { ctx } = call;
   const problems: string[] = [];
   if (j.verdict !== "publish") problems.push("AI が人の確認を求めた");
@@ -74,8 +79,17 @@ async function prepare(call: Call, url: URL, id: string, j: Judgement): Promise<
 
   const demos = await published(call);
   const sameVenue = demos.filter((d) => d.venue && normalize(d.venue) === normalize(j.venue));
-  const point = sameVenue.at(-1)?.startPoint ?? (j.address ? await ctx.geocode?.(j.address).catch(() => undefined) : undefined);
+  const lookUp = async (rough: boolean) => (j.address ? await ctx.geocode?.(j.address, rough).catch(() => undefined) : undefined);
+  let point = sameVenue.at(-1)?.startPoint ?? (await lookUp(false));
+  let location = "掲載済みの会場か、住所の検索";
+  if (!point && j.point) {
+    const near = await lookUp(true);
+    if (near && distanceMeters(near, j.point) > MAX_ESTIMATE_GAP_METERS) problems.push("AI の推定した位置が、住所と離れている");
+    point = j.point;
+    location = near ? "AI の推定（住所の周辺であることは確認）" : "AI の推定（照らす住所がなく、未確認）";
+  }
   if (!point) problems.push("会場の位置が確定できない");
+  if (when && Date.parse(when.endAt) - Date.parse(when.startAt) > MAX_DEMO_DAYS * DAY_MS) problems.push(`${MAX_DEMO_DAYS} 日を超える`);
   if (when && sameVenue.some((d) => d.startAt === when.startAt)) problems.push("同じ会場と開始時刻のデモがある");
   if (ctx.autoPublish === false) problems.push("自動掲載を止めている");
 
@@ -83,7 +97,7 @@ async function prepare(call: Call, url: URL, id: string, j: Judgement): Promise<
     id, title: j.title, ...when, startPoint: point ?? { latitude: 0, longitude: 0 },
     radiusMeters: 500, sourceUrl: url.href, organizer: j.organizer, venue: j.venue,
   };
-  return { demo, problems, point };
+  return { demo, problems, point, location };
 }
 
 /** remember が false の結果は覚えず、あとで出し直せば判定し直す */
@@ -106,15 +120,16 @@ async function decide(call: Call, account: string, url: URL, id: string): Promis
   }
   // ページを読めずに下した reject は信用しない
   if (judgement.verdict === "reject" && judgement.fetched) {
-    await mail("掲載の依頼を断りました", [`理由: ${judgement.reason}`, `名称: ${judgement.title}`]);
+    await mail("掲載の依頼を断りました", [`理由: ${judgement.reason}`, ...(judgement.title ? [`名称: ${judgement.title}`] : [])]);
     return { result: "rejected", remember: true };
   }
-  const { demo, problems, point } = await prepare(call, url, id, judgement);
+  const { demo, problems, point, location } = await prepare(call, url, id, judgement);
+  const map = point ? `位置: ${location} https://www.google.com/maps?q=${point.latitude},${point.longitude}` : "位置: 不明";
   if (demo && problems.length === 0) {
     await saveDemo(ctx.store, demo);
     console.log(JSON.stringify({ event: "demo_published", demoId: id }));
     // 誤りに気づいて直せるように知らせる。送れなくても掲載は済んでいる
-    await mail("デモを自動で掲載しました", [`AI の所見: ${judgement.reason}`, "", JSON.stringify([demo], null, 2)]).catch(() => {});
+    await mail("デモを自動で掲載しました", [`AI の所見: ${judgement.reason}`, map, "", JSON.stringify([demo], null, 2)]).catch(() => {});
     return { result: "published", remember: true };
   }
   const draft = {
@@ -126,6 +141,7 @@ async function decide(call: Call, account: string, url: URL, id: string): Promis
     `人の確認が必要な理由: ${problems.join("、")}`,
     `AI の所見: ${judgement.reason}`,
     `住所: ${judgement.address || "記載なし"}`,
+    map,
     "",
     "掲載するときは、内容と位置を直して、次の JSON をファイルに保存し、import-demos で登録してください。",
     JSON.stringify([draft], null, 2),

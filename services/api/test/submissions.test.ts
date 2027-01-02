@@ -16,7 +16,7 @@ const NOW = Date.parse("2027-03-01T12:00:00+09:00");
 const PLACE = { latitude: 35.6759, longitude: 139.7448 };
 const GOOD: Judgement = {
   verdict: "publish", reason: "主催者の告知", title: "テストの行動", organizer: "テストの会", venue: "テスト公園",
-  address: "東京都千代田区永田町1丁目7", date: "2027-03-07", startTime: "14:00", endTime: "", fetched: true,
+  address: "東京都千代田区永田町1丁目7", date: "2027-03-07", endDate: "", startTime: "14:00", endTime: "", fetched: true,
 };
 
 const shareId = (n: number) => `0f8fad5b-d9cb-469f-a165-7086772895${String(n).padStart(2, "0")}`;
@@ -121,6 +121,32 @@ test("1 日の件数を超えると断る。制限した端末の依頼は処理
     for (let j = 0; j < 5; j++) statuses.push((await s.submit(`https://example.org/${i}-${j}`, shareId(i))).status);
   }
   assert.equal(statuses.filter((v) => v === 200).length, 95);
+});
+
+test("住所で引けなければ AI の推定した位置を使い、住所と離れていれば人が確認する", async () => {
+  const noExact = (near?: typeof PLACE) => ({ geocode: async (_: string, rough?: boolean) => (rough ? near : undefined) });
+  const ok = await setup({ point: PLACE }, noExact(PLACE));
+  assert.equal((await ok.submit("https://example.org/a")).result, "published");
+  assert.match(ok.mails[0]!, /AI の推定（住所の周辺であることは確認）/);
+
+  const unchecked = await setup({ point: PLACE, address: "" }, noExact());
+  assert.equal((await unchecked.submit("https://example.org/a")).result, "published");
+  assert.match(unchecked.mails[0]!, /未確認/);
+
+  const far = await setup({ point: { latitude: 34.7, longitude: 135.5 } }, noExact(PLACE));
+  assert.equal((await far.submit("https://example.org/a")).result, "review");
+  assert.match(far.mails[0]!, /住所と離れている/);
+});
+
+test("複数日のデモは最終日までを掲載し、長すぎるものは人が確認する", async () => {
+  const s = await setup({ endDate: "2027-03-09", endTime: "17:00" });
+  assert.equal((await s.submit("https://example.org/a")).result, "published");
+  const demo = (await s.ctx.store.query("DEMOS"))[0]!.demo as { endAt: string };
+  assert.equal(demo.endAt, new Date("2027-03-09T17:00:00+09:00").toISOString());
+
+  const long = await setup({ endDate: "2027-03-20" });
+  assert.equal((await long.submit("https://example.org/a")).result, "review");
+  assert.match(long.mails[0]!, /7 日を超える/);
 });
 
 test("端末の確認ができない依頼は受け付けない", async () => {
