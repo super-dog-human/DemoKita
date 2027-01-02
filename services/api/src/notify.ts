@@ -1,4 +1,4 @@
-// 通報をメールで知らせる。送信は、お問い合わせの受け取りと同じ Apps Script（apps/contact）に任せる
+// 通報と掲載の依頼をメールで知らせる。送信は、お問い合わせの受け取りと同じ Apps Script（apps/contact）に任せる
 import type { Context } from "./context.ts";
 import type { Env } from "./environment.ts";
 
@@ -12,10 +12,10 @@ export function reportNotifier(env: Env, send: typeof fetch = fetch): Context["n
     };
   }
   return async (subject, message) => {
-    // 送れなかったら通報を失敗にして、利用者がやり直せるようにする。管理者が気づけるようにログを残すが、本文や ID は入れない
+    // 送れなかったら操作を失敗にして、利用者がやり直せるようにする。管理者が気づけるようにログを残すが、本文や ID は入れない
     const failed = (reason: string) => {
-      console.error(JSON.stringify({ severity: "ERROR", event: "report_failed", message: `通報のメールを送れません（${reason}）` }));
-      return new Error(`通報のメールを送れません（${reason}）`);
+      console.error(JSON.stringify({ severity: "ERROR", event: "report_failed", message: `通知のメールを送れません（${reason}）` }));
+      return new Error(`通知のメールを送れません（${reason}）`);
     };
     const response = await send(url, {
       method: "POST",

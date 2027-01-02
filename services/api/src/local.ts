@@ -9,6 +9,8 @@ import { aggregate } from "./aggregator.ts";
 import { devVerifier } from "./attest/dev.ts";
 import type { Context } from "./context.ts";
 import { parseDemos } from "./demo-file.ts";
+import { geminiJudge } from "./gemini.ts";
+import { gsiGeocode } from "./geocode.ts";
 import { saveDemo } from "./model.ts";
 import { MemoryObjects } from "./objects.ts";
 import { handle } from "./router.ts";
@@ -25,6 +27,9 @@ const ctx: Context = {
   now: Date.now,
   allowSimulatedLocation: process.env.ALLOW_SIMULATED === "1",
   notify: async (subject, message) => console.log(subject, message),
+  judge: process.env.GEMINI_API_KEY ? geminiJudge(process.env.GEMINI_API_KEY, process.env.GEMINI_MODEL) : undefined,
+  geocode: gsiGeocode(),
+  autoPublish: true,
 };
 
 if (process.env.DEMOS) {

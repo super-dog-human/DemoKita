@@ -66,3 +66,15 @@ variable "devicecheck_key_id" {
   type        = string
   default     = ""
 }
+
+variable "gemini" {
+  description = "掲載の依頼を Gemini で判定するか。先に Secret Manager の demolog-gemini-key に API キーを登録する。false なら人がすべて確認する"
+  type        = bool
+  default     = false
+}
+
+variable "auto_publish" {
+  description = "判定と確認を通った依頼を、人の承認なしで掲載するか"
+  type        = bool
+  default     = false
+}

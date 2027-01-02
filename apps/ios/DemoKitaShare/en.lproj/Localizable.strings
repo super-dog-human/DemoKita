@@ -1,0 +1,11 @@
+"このページは送れません。" = "This page can’t be sent.";
+"掲載しました。ありがとうございます。" = "Listed. Thank you.";
+"受け付けました。運営者が確認します。" = "Received. The operator will review it.";
+"このページは掲載できません。" = "This page can’t be listed.";
+"デモきたを一度開いてから、もう一度共有してください。" = "Open DemoKita once, then share again.";
+"今日はこれ以上送れません。" = "You can’t send any more today.";
+"送れませんでした。時間をおいて、もう一度お試しください。" = "Couldn’t send. Please try again later.";
+"デモの掲載を依頼する" = "Request a demo listing";
+"このページの内容を確認して、デモきたに掲載します。確認には AI（Google の Gemini）を使います。" = "We check this page and list it in DemoKita. AI (Google Gemini) is used for the check.";
+"送る" = "Send";
+"閉じる" = "Close";

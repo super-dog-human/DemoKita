@@ -49,6 +49,16 @@ GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run import-demos -- demos.json
 
 形式は [`demos.example.json`](demos.example.json) を参照。開催期間は最長 7 日。登録や修正は、反映まで最大 5 分かかる。参加できる範囲 `radiusMeters` は 100〜1000（省略すると 500）。 `id` は運営者が付ける（英数字と `-` `_`、64 文字まで）。Web の URL の `demo=` にも出る。デモの情報は、主催者の許可を得たものだけを登録する。
 
+## 掲載の依頼
+
+アプリの共有シートから告知の URL を送ると、`POST /v1/submissions` が Gemini（url_context と構造化出力）でページを読みます。
+
+- **自動で掲載**: Gemini が掲載可とし、ページの取得に成功し、名称・主催者・会場・開催日・開始時刻がそろい、禁止語と重複がなく、位置が確定したもの。位置は、掲載済みの同じ会場か、番地まである住所（国土地理院の住所検索）からだけ決める
+- **人が確認**: それ以外。理由と `import-demos` 用の JSON をメールで送る
+- **掲載しない**: デモの告知ではないものなど。メールで知らせる。democalendar.jp の URL は常に断る
+
+動かすには、Gemini の API キーを Secret Manager の `demolog-gemini-key` に登録し、`terraform.tfvars` に `gemini = true` を足して適用します。登録しなければ、すべて人の確認になります。無料枠は、送った内容が Google の製品改善に使われます（送るのは公開ページの URL だけです）。`auto_publish = false` にすると、自動では掲載しません。
+
 ## Web 版
 
 `apps/web/public` を、API と同じ場所（`/`）で配信する。地図にデモとヒートマップを表示するだけで、

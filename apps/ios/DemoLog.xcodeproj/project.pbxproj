@@ -4,6 +4,58 @@
 	classes = {};
 	objectVersion = 77;
 	objects = {
+		DCB000000000000000000001 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DemoKitaShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		DCB000000000000000000002 = {isa = PBXFileSystemSynchronizedBuildFileExceptionSet; membershipExceptions = (Info.plist, ); target = DCB000000000000000000003; };
+		DCB000000000000000000004 = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (DCB000000000000000000002, ); path = DemoKitaShare; sourceTree = "<group>"; };
+		DCB000000000000000000003 = {isa = PBXNativeTarget; buildConfigurationList = DCB000000000000000000005; buildPhases = (DCB000000000000000000006, DCB000000000000000000007, DCB000000000000000000008, ); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (DCB000000000000000000004, ); name = DemoKitaShare; packageProductDependencies = (DCB000000000000000000009, ); productName = DemoKitaShare; productReference = DCB000000000000000000001; productType = "com.apple.product-type.app-extension"; };
+		DCB000000000000000000009 = {isa = XCSwiftPackageProductDependency; productName = DemoLogKit; };
+		DCB000000000000000000010 = {isa = PBXBuildFile; productRef = DCB000000000000000000009; };
+		DCB000000000000000000006 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		DCB000000000000000000007 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (DCB000000000000000000010, ); runOnlyForDeploymentPostprocessing = 0; };
+		DCB000000000000000000008 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		DCB000000000000000000011 = {isa = PBXBuildFile; fileRef = DCB000000000000000000001; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		DCB000000000000000000012 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (DCB000000000000000000011, ); name = "Embed Foundation Extensions"; runOnlyForDeploymentPostprocessing = 0; };
+		DCB000000000000000000013 = {isa = PBXContainerItemProxy; containerPortal = DC0000000000000000000001; proxyType = 1; remoteGlobalIDString = DCB000000000000000000003; remoteInfo = DemoKitaShare; };
+		DCB000000000000000000014 = {isa = PBXTargetDependency; target = DCB000000000000000000003; targetProxy = DCB000000000000000000013; };
+		DCB000000000000000000005 = {isa = XCConfigurationList; buildConfigurations = (DCB000000000000000000015, DCB000000000000000000016, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		DCB000000000000000000015 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).share";
+				MARKETING_VERSION = 0.1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DemoKitaShare/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "デモきた";
+				CODE_SIGN_ENTITLEMENTS = DemoKitaShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				TARGETED_DEVICE_FAMILY = 1;
+				SKIP_INSTALL = YES;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+			};
+			name = Debug;
+		};
+		DCB000000000000000000016 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).share";
+				MARKETING_VERSION = 0.1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DemoKitaShare/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "デモきた";
+				CODE_SIGN_ENTITLEMENTS = DemoKitaShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				TARGETED_DEVICE_FAMILY = 1;
+				SKIP_INSTALL = YES;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+			};
+			name = Release;
+		};
 		DCA000000000000000000001 = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/googlemaps/ios-maps-sdk"; requirement = {kind = exactVersion; version = 9.4.0; }; };
 		DCA000000000000000000002 = {isa = XCSwiftPackageProductDependency; package = DCA000000000000000000001; productName = GoogleMaps; };
 		DCA000000000000000000003 = {isa = PBXBuildFile; productRef = DCA000000000000000000002; };
@@ -12,8 +64,8 @@
 		DC0000000000000000000011 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DemoLogUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DC0000000000000000000008 = {isa = PBXFileSystemSynchronizedRootGroup; path = DemoLog; sourceTree = "<group>"; };
 		DC0000000000000000000009 = {isa = PBXFileSystemSynchronizedRootGroup; path = DemoLogUITests; sourceTree = "<group>"; };
-		DC0000000000000000000002 = {isa = PBXGroup; children = (DC0000000000000000000004, DC0000000000000000000008, DC0000000000000000000009, DC0000000000000000000003, ); sourceTree = "<group>"; };
-		DC0000000000000000000003 = {isa = PBXGroup; children = (DC0000000000000000000005, DC0000000000000000000011, ); name = Products; sourceTree = "<group>"; };
+		DC0000000000000000000002 = {isa = PBXGroup; children = (DC0000000000000000000004, DC0000000000000000000008, DC0000000000000000000009, DCB000000000000000000004, DC0000000000000000000003, ); sourceTree = "<group>"; };
+		DC0000000000000000000003 = {isa = PBXGroup; children = (DC0000000000000000000005, DC0000000000000000000011, DCB000000000000000000001, ); name = Products; sourceTree = "<group>"; };
 		DC0000000000000000000010 = {isa = XCLocalSwiftPackageReference; relativePath = DemoLogKit; };
 		DC0000000000000000000013 = {isa = XCSwiftPackageProductDependency; productName = DemoLogKit; };
 		DC0000000000000000000012 = {isa = PBXBuildFile; productRef = DC0000000000000000000013; };
@@ -25,9 +77,9 @@
 		DC000000000000000000000F = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		DC0000000000000000000014 = {isa = PBXContainerItemProxy; containerPortal = DC0000000000000000000001; proxyType = 1; remoteGlobalIDString = DC0000000000000000000006; remoteInfo = DemoLog; };
 		DC000000000000000000001E = {isa = PBXTargetDependency; target = DC0000000000000000000006; targetProxy = DC0000000000000000000014; };
-		DC0000000000000000000006 = {isa = PBXNativeTarget; buildConfigurationList = DC0000000000000000000016; buildPhases = (DC000000000000000000000A, DC000000000000000000000B, DC000000000000000000000C, ); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (DC0000000000000000000008, ); name = DemoLog; packageProductDependencies = (DC0000000000000000000013, DCA000000000000000000002, ); productName = DemoLog; productReference = DC0000000000000000000005; productType = "com.apple.product-type.application"; };
+		DC0000000000000000000006 = {isa = PBXNativeTarget; buildConfigurationList = DC0000000000000000000016; buildPhases = (DC000000000000000000000A, DC000000000000000000000B, DC000000000000000000000C, DCB000000000000000000012, ); buildRules = (); dependencies = (DCB000000000000000000014, ); fileSystemSynchronizedGroups = (DC0000000000000000000008, ); name = DemoLog; packageProductDependencies = (DC0000000000000000000013, DCA000000000000000000002, ); productName = DemoLog; productReference = DC0000000000000000000005; productType = "com.apple.product-type.application"; };
 		DC0000000000000000000007 = {isa = PBXNativeTarget; buildConfigurationList = DC0000000000000000000017; buildPhases = (DC000000000000000000000D, DC000000000000000000000E, DC000000000000000000000F, ); buildRules = (); dependencies = (DC000000000000000000001E, ); fileSystemSynchronizedGroups = (DC0000000000000000000009, ); name = DemoLogUITests; productName = DemoLogUITests; productReference = DC0000000000000000000011; productType = "com.apple.product-type.bundle.ui-testing"; };
-		DC0000000000000000000001 = {isa = PBXProject; buildConfigurationList = DC0000000000000000000015; compatibilityVersion = "Xcode 16.0"; developmentRegion = ja; hasScannedForEncodings = 0; knownRegions = (ja, en, "zh-Hans", "zh-Hant", ko, vi, ne, id, Base, ); mainGroup = DC0000000000000000000002; minimizedProjectReferenceProxies = 1; packageReferences = (DC0000000000000000000010, DCA000000000000000000001, ); preferredProjectObjectVersion = 77; productRefGroup = DC0000000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (DC0000000000000000000006, DC0000000000000000000007, ); };
+		DC0000000000000000000001 = {isa = PBXProject; buildConfigurationList = DC0000000000000000000015; compatibilityVersion = "Xcode 16.0"; developmentRegion = ja; hasScannedForEncodings = 0; knownRegions = (ja, en, "zh-Hans", "zh-Hant", ko, vi, ne, id, Base, ); mainGroup = DC0000000000000000000002; minimizedProjectReferenceProxies = 1; packageReferences = (DC0000000000000000000010, DCA000000000000000000001, ); preferredProjectObjectVersion = 77; productRefGroup = DC0000000000000000000003; projectDirPath = ""; projectRoot = ""; targets = (DC0000000000000000000006, DC0000000000000000000007, DCB000000000000000000003, ); };
 		DC0000000000000000000018 = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = DC0000000000000000000004;

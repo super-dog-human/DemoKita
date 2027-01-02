@@ -20,7 +20,8 @@ locals {
 
   functions = {
     api = {
-      timeout       = 10
+      # 掲載の依頼は、AI がページを読むのを待つ
+      timeout       = 60
       max_instances = var.max_instances
       concurrency   = 80
       secrets       = local.secrets
@@ -29,6 +30,7 @@ locals {
         APPLE_BUNDLE_ID    = var.apple_bundle_id
         DEVICECHECK_KEY_ID = var.devicecheck_key_id
         REPORT_URL         = var.report_url
+        AUTO_PUBLISH       = tostring(var.auto_publish)
       })
     }
     aggregator = {

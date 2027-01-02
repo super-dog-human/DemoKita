@@ -5,6 +5,7 @@ import { checkIn, heatmap, leave, listDemos, ping } from "./handlers/demos.ts";
 import { deleteAccount, getProfile, listHistory, updateProfile } from "./handlers/me.ts";
 import { blockAuthor, deleteMessage, likeMessage, listMessages, postMessage, reportMessage, timeline, unblockAll, unlikeMessage } from "./handlers/messages.ts";
 import { publicCount, publicDemos, publicHeatmap } from "./handlers/public.ts";
+import { submitDemo } from "./handlers/submissions.ts";
 import { accountId, type Call, type Request, type Response } from "./http.ts";
 
 type Handler = (call: Call) => Promise<Response>;
@@ -30,6 +31,7 @@ const routes: [string, string, Handler][] = [
   ["PUT", "/demos/{demoId}/messages/{messageId}/like", likeMessage],
   ["DELETE", "/demos/{demoId}/messages/{messageId}/like", unlikeMessage],
   ["POST", "/reports", reportMessage],
+  ["POST", "/submissions", submitDemo],
   ["POST", "/blocks", blockAuthor],
   ["DELETE", "/blocks", unblockAll],
   ["GET", "/me", getProfile],

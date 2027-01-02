@@ -432,6 +432,35 @@ paths:
         "202": { description: 受け付けた }
         default: { $ref: "#/components/responses/Error" }
 
+  /submissions:
+    post:
+      tags: [demos]
+      operationId: submitDemo
+      summary: デモの告知の URL を送り、掲載を依頼する
+      description: Gemini がページを読んで判定する。応答まで数十秒かかることがある。1 アカウント 1 日 5 件まで
+      parameters:
+        - $ref: "#/components/parameters/Platform"
+        - $ref: "#/components/parameters/AppVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string, format: uri, maxLength: 500 }
+      responses:
+        "200":
+          description: published は掲載した、review は運営者が確認する、rejected は掲載しない
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result: { type: string, enum: [published, review, rejected] }
+        default: { $ref: "#/components/responses/Error" }
+
   /me:
     parameters:
       - $ref: "#/components/parameters/Platform"

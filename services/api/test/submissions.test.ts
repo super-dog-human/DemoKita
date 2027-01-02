@@ -1,0 +1,149 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { Context } from "../src/context.ts";
+import { geminiJudge, type Judgement } from "../src/gemini.ts";
+import { gsiGeocode } from "../src/geocode.ts";
+import { announcementUrl } from "../src/handlers/submissions.ts";
+import { findDemo } from "../src/model.ts";
+import { MemoryObjects } from "../src/objects.ts";
+import { handle } from "../src/router.ts";
+import { MemoryStore } from "../src/store.ts";
+import { signToken } from "../src/token.ts";
+
+const NOW = Date.parse("2027-03-01T12:00:00+09:00");
+const PLACE = { latitude: 35.6759, longitude: 139.7448 };
+const GOOD: Judgement = {
+  verdict: "publish", reason: "主催者の告知", title: "テストの行動", organizer: "テストの会", venue: "テスト公園",
+  address: "東京都千代田区永田町1丁目7", date: "2027-03-07", startTime: "14:00", endTime: "", fetched: true,
+};
+
+async function setup(judgement: Partial<Judgement> | Error = {}, overrides: Partial<Context> = {}) {
+  const mails: string[] = [];
+  let judged = 0;
+  const ctx: Context = {
+    store: new MemoryStore(() => NOW), logs: new MemoryObjects(), heatmap: new MemoryObjects(), verifiers: [],
+    tokenSecret: "test", now: () => NOW,
+    notify: async (subject, message) => void mails.push(`${subject}\n${message}`),
+    judge: async () => {
+      judged++;
+      if (judgement instanceof Error) throw judgement;
+      return { ...GOOD, ...judgement };
+    },
+    geocode: async () => PLACE,
+    ...overrides,
+  };
+  await ctx.store.put({ pk: "DEVICE#a1", sk: "PROFILE", restricted: false });
+  const submit = async (url: string, account = "a1") => {
+    const response = await handle(ctx, {
+      method: "POST", path: "/v1/submissions", query: {},
+      headers: { authorization: `Bearer ${signToken(account, NOW + 60_000, "test")}` },
+      body: Buffer.from(JSON.stringify({ url })),
+    });
+    return { status: response.status, ...(response.body as { result?: string; code?: string }) };
+  };
+  return { ctx, submit, mails, judged: () => judged };
+}
+
+const demos = async (ctx: Context) => (await ctx.store.query("DEMOS")).length;
+
+test("条件がそろえば掲載し、同じ URL はもう一度判定しない", async () => {
+  const s = await setup();
+  assert.equal((await s.submit("https://example.org/a?utm_source=x")).result, "published");
+  assert.equal((await s.submit("https://example.org/a")).result, "published");
+  assert.equal(s.judged(), 1);
+  assert.equal(s.mails.length, 0);
+  const item = (await s.ctx.store.query("DEMOS"))[0]!;
+  const demo = await findDemo(s.ctx.store, (item.demo as { id: string }).id);
+  assert.equal(demo.endAt, new Date("2027-03-07T16:00:00+09:00").toISOString());
+});
+
+test("確かめられないものは掲載せず、人に知らせる", async () => {
+  const cases: [Partial<Judgement> | Error, Partial<Context>?][] = [
+    [{ verdict: "review" }],
+    [{ fetched: false }],
+    [{ fetched: false, verdict: "reject" }],
+    [{ date: "2027-02-01" }],
+    [{ date: "2027-12-01" }],
+    [{ startTime: "" }],
+    [{ organizer: "" }],
+    [{ title: "連絡は 090-1234-5678" }],
+    [new Error("Gemini 500")],
+    [{}, { geocode: async () => undefined }],
+    [{}, { judge: undefined }],
+    [{}, { autoPublish: false }],
+  ];
+  for (const [judgement, overrides] of cases) {
+    const s = await setup(judgement, overrides);
+    assert.equal((await s.submit("https://example.org/a")).result, "review", JSON.stringify([judgement, overrides]));
+    assert.equal(await demos(s.ctx), 0);
+    assert.equal(s.mails.length, 1);
+  }
+});
+
+test("断る場合もメールで知らせる。断ったサイトは AI に送らない", async () => {
+  const s = await setup({ verdict: "reject" });
+  assert.equal((await s.submit("https://example.org/a")).result, "rejected");
+  assert.equal((await s.submit("https://democalendar.jp/demo-1")).result, "rejected");
+  assert.equal(s.judged(), 1);
+  assert.equal(s.mails.length, 2);
+  assert.equal(await demos(s.ctx), 0);
+});
+
+test("掲載済みの会場は位置を使い回し、同じ開始時刻は人が確認する", async () => {
+  let geocoded = 0;
+  const s = await setup({}, { geocode: async () => (geocoded++ === 0 ? PLACE : undefined) });
+  assert.equal((await s.submit("https://example.org/a")).result, "published");
+  assert.equal((await s.submit("https://example.org/b")).result, "review");
+  assert.match(s.mails[0]!, /同じ会場と開始時刻/);
+  assert.equal(geocoded, 1);
+});
+
+test("1 日の件数を超えると断る。制限した利用者の依頼は処理しない", async () => {
+  const s = await setup({ verdict: "reject" });
+  for (let i = 0; i < 5; i++) assert.equal((await s.submit(`https://example.org/${i}`)).status, 200);
+  assert.equal((await s.submit("https://example.org/6")).status, 429);
+  await s.ctx.store.put({ pk: "DEVICE#a2", sk: "PROFILE", restricted: true });
+  assert.equal((await s.submit("https://example.org/7", "a2")).result, "review");
+  assert.equal(s.judged(), 5);
+});
+
+test("メールを送れなければ失敗にして、出し直せる", async () => {
+  let fail = true;
+  const s = await setup({ verdict: "review" }, { notify: async () => { if (fail) throw new Error("mail"); } });
+  assert.equal((await s.submit("https://example.org/a")).status, 500);
+  fail = false;
+  assert.equal((await s.submit("https://example.org/a")).result, "review");
+});
+
+test("AI が判定できなかった URL は、出し直すと判定し直す", async () => {
+  const s = await setup(new Error("Gemini 500"));
+  await s.submit("https://example.org/a");
+  await s.submit("https://example.org/a");
+  assert.equal(s.judged(), 2);
+});
+
+test("公開されたページの https の URL だけを受け付ける", () => {
+  for (const url of ["http://example.org/", "https://localhost/", "https://127.0.0.1/", "https://[::1]/", "https://a.internal/", "https://u:p@example.org/", "https://example.org:8443/", "text"]) {
+    assert.throws(() => announcementUrl(url), url);
+  }
+  assert.equal(announcementUrl("https://example.org/p?id=1&fbclid=x#top").href, "https://example.org/p?id=1");
+});
+
+test("Gemini の応答は、ページの取得が成功したときだけ読めたとみなす", async () => {
+  const answer = (status: string[]) => (async () => new Response(JSON.stringify({
+    steps: [
+      ...status.map((s) => ({ type: "url_context_result", result: [{ url: "x", status: s }] })),
+      { type: "model_output", content: [{ type: "text", text: JSON.stringify({ ...GOOD, verdict: "publish" }) }] },
+    ],
+  }))) as typeof fetch;
+  assert.equal((await geminiJudge("k", "m", answer(["success"]))("u", "d")).fetched, true);
+  assert.equal((await geminiJudge("k", "m", answer([]))("u", "d")).fetched, false);
+  assert.equal((await geminiJudge("k", "m", answer(["success", "unsafe"]))("u", "d")).fetched, false);
+});
+
+test("番地まで一致した住所だけを位置にする", async () => {
+  const found = (title: string) => (async () => new Response(JSON.stringify([{ geometry: { coordinates: [139.7, 35.6] }, properties: { title } }]))) as typeof fetch;
+  assert.deepEqual(await gsiGeocode(found("東京都千代田区永田町一丁目7番"))("永田町1丁目7"), { latitude: 35.6, longitude: 139.7 });
+  assert.equal(await gsiGeocode(found("東京都千代田区永田町"))("永田町1丁目7"), undefined);
+  assert.equal(await gsiGeocode(found("東京都千代田区永田町一丁目"))("国会正門前"), undefined);
+});

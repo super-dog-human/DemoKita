@@ -1,4 +1,6 @@
 import type { Context } from "./context.ts";
+import { geminiJudge } from "./gemini.ts";
+import { gsiGeocode } from "./geocode.ts";
 import { type Env, required } from "./environment.ts";
 import { reportNotifier } from "./notify.ts";
 import { GcsObjects } from "./objects-gcs.ts";
@@ -13,5 +15,8 @@ export function baseContext(env: Env): Omit<Context, "verifiers" | "devices" | "
     now: Date.now,
     minAppVersion: env.MIN_APP_VERSION,
     notify: reportNotifier(env),
+    judge: env.GEMINI_API_KEY ? geminiJudge(env.GEMINI_API_KEY, env.GEMINI_MODEL) : undefined,
+    geocode: gsiGeocode(),
+    autoPublish: env.AUTO_PUBLISH === "true",
   };
 }
