@@ -20,7 +20,7 @@ API_BASE_URL[config=Debug][sdk=iphoneos*] = http:/$()/（Mac の名前）.local:
 
 ```
 API_BASE_URL[config=Debug] = https:/$()/（terraform output の api_url のホスト）/v1
-DEV_ACCESS_KEY[config=Debug] = （demolog-dev-access-key に登録した値）
+DEV_ACCESS_KEY[config=Debug] = （demokita-dev-access-key に登録した値）
 ```
 
 有料の Apple Developer Program があれば、staging で App Attest と DeviceCheck も試せる。`Local.xcconfig` に次を足し、Terraform の `terraform.tfvars` に `apple_team_id` と `devicecheck_key_id` を書く。

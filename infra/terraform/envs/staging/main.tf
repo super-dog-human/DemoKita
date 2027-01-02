@@ -20,7 +20,7 @@ provider "google" {
   region  = "asia-northeast1"
 
   default_labels = {
-    project = "demolog"
+    project = "demokita"
     env     = "staging"
   }
 }

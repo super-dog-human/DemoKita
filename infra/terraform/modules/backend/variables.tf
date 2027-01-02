@@ -29,7 +29,7 @@ variable "report_email" {
 }
 
 variable "report_url" {
-  description = "通報のメールを送る Apps Script の URL（apps/contact）。合言葉は Secret Manager の demolog-report-token。空ならログのアラートで知らせる"
+  description = "通報のメールを送る Apps Script の URL（apps/contact）。合言葉は Secret Manager の demokita-report-token。空ならログのアラートで知らせる"
   type        = string
   default     = ""
 }

@@ -1,2 +1,2 @@
 bucket = "REPLACE_WITH_STATE_BUCKET"
-prefix = "demolog/staging"
+prefix = "demokita/staging"
