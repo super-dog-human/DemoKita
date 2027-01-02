@@ -13,6 +13,8 @@ export interface Verifier {
 }
 
 export interface DeviceRegistry {
+  /** 本物の端末の、このアプリ（と拡張機能）が作ったトークンでなければ例外にする */
+  validate(deviceToken: string): Promise<void>;
   /** この端末が登録済みだったかを返し、登録済みの印を付ける */
   markRegistered(deviceToken: string): Promise<{ wasRegistered: boolean }>;
 }

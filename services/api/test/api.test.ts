@@ -245,6 +245,7 @@ test("同じ鍵で別のアカウントは作れない。復旧は秘密値が�
 test("再登録した端末は、主な人数から除いて別に数える", async () => {
   const registered = new Set<string>();
   const s = setup({
+    async validate() {},
     async markRegistered(token) {
       const wasRegistered = registered.has(token);
       registered.add(token);

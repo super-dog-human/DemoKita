@@ -35,6 +35,10 @@ export function deviceCheckRegistry(options: DeviceCheckOptions): DeviceRegistry
   };
 
   return {
+    async validate(deviceToken) {
+      await call("validate_device_token", { device_token: deviceToken });
+    },
+
     async markRegistered(deviceToken) {
       const text = await call("query_two_bits", { device_token: deviceToken });
       // 一度も書いていない端末は、JSON ではなく "Failed to find bit state" などの文字列が返る

@@ -3,7 +3,9 @@ import { test } from "node:test";
 import type { Context } from "../src/context.ts";
 import { geminiJudge, type Judgement } from "../src/gemini.ts";
 import { gsiGeocode } from "../src/geocode.ts";
+import { ApiError } from "../src/errors.ts";
 import { announcementUrl } from "../src/handlers/submissions.ts";
+import { setRestricted } from "../src/moderation.ts";
 import { findDemo, saveDemo } from "../src/model.ts";
 import { MemoryObjects } from "../src/objects.ts";
 import { handle } from "../src/router.ts";
@@ -107,6 +109,29 @@ test("1 日の件数を超えると断る。制限した利用者の依頼は処
   await s.ctx.store.put({ pk: "DEVICE#a2", sk: "PROFILE", restricted: true });
   assert.equal((await s.submit("https://example.org/7", "a2")).result, "review");
   assert.equal(s.judged(), 5);
+});
+
+test("アプリを開いていなくても、端末の確認ができれば受け付ける", async () => {
+  const devices = {
+    validate: async (token: string) => { if (token !== "real") throw new ApiError("invalid_proof"); },
+    markRegistered: async () => ({ wasRegistered: false }),
+  };
+  const s = await setup({ verdict: "review" }, { devices });
+  const shared = async (url: string, token: string, id = "0f8fad5b-d9cb-469f-a165-70867728950e") => (await handle(s.ctx, {
+    method: "POST", path: "/v1/submissions", query: {}, headers: { "x-device-token": token, "x-share-id": id },
+    body: Buffer.from(JSON.stringify({ url })),
+  })).status;
+  assert.equal(await shared("https://example.org/a", "fake"), 401);
+  assert.equal(await shared("https://example.org/a", "real", "a1"), 401);
+  assert.equal(await shared("https://example.org/a", "real"), 200);
+  assert.match(s.mails[0]!, /アカウントID: share-0f8fad5b/);
+  await setRestricted(s.ctx.store, "share-0f8fad5b-d9cb-469f-a165-70867728950e", true);
+  assert.equal(await shared("https://example.org/b", "real"), 200);
+  assert.equal(s.judged(), 1);
+  // 識別子を変えても、まとめた上限を超えられない
+  const statuses = [];
+  for (let i = 0; i < 31; i++) statuses.push(await shared(`https://example.org/${i}`, "real", `0f8fad5b-d9cb-469f-a165-7086772895${String(i).padStart(2, "0")}`));
+  assert.equal(statuses.filter((v) => v === 200).length, 29);
 });
 
 test("当日に登録し直した端末の依頼は受け付けない", async () => {

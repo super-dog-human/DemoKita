@@ -6,8 +6,10 @@ import type { Store } from "./store.ts";
 /** 投稿済みのメッセージと参加者の一覧にも反映する */
 export async function setRestricted(store: Store, accountId: string, restricted: boolean): Promise<void> {
   const profile = await store.get<Profile>(keys.device(accountId), "PROFILE");
-  if (!profile) throw new Error("アカウントがありません（退会済みの可能性があります）");
-  await store.put({ ...profile, restricted });
+  // share- は、アプリを開かずに掲載を依頼した端末。プロフィールがないので、制限のためだけに作る
+  const share = accountId.startsWith("share-");
+  if (!profile && !share) throw new Error("アカウントがありません（退会済みの可能性があります）");
+  await store.put({ ...(profile ?? { pk: keys.device(accountId), sk: "PROFILE" }), restricted });
   await countLikes(store, accountId, !restricted);
   for (const history of await participations(store, accountId)) {
     const pk = keys.demo(history.demoId);

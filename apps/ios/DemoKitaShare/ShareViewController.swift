@@ -1,4 +1,5 @@
 import DemoKitaKit
+import DeviceCheck
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -49,7 +50,8 @@ final class ShareViewController: UIViewController {
         let submitter = Submitter(
             baseURL: base, store: KeychainStore(service: service),
             appVersion: info["CFBundleShortVersionString"] as? String ?? "0",
-            devAccessKey: key?.isEmpty == false ? key : nil)
+            devAccessKey: key?.isEmpty == false ? key : nil,
+            deviceToken: { DCDevice.current.isSupported ? try? await DCDevice.current.generateToken() : nil })
         state.sending = true
         Task {
             let result = await submitter.submit(url)
