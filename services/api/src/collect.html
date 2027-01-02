@@ -265,11 +265,11 @@ function show() {
     && [d.title, d.venue, d.organizer, d.id].join(" ").toLowerCase().includes(words);
   const demos = listed.demos.filter(visible), withdrawn = listed.withdrawn.filter(visible);
   // 日時が分からないものは、いつも出す
-  const pending = listed.pending.filter((p) => (day ? p.drafts.some(onDay)
+  const pending = listed.pending.filter((p) => (day ? p.drafts.every((d) => !d.startAt) || p.drafts.some(onDay)
     : $("past").checked || p.drafts.every((d) => !d.endAt) || p.drafts.some((d) => Date.parse(d.endAt) > Date.now()))
     && [p.url, p.id, ...p.drafts.flatMap((d) => [d.title, d.venue, d.organizer])].join(" ").toLowerCase().includes(words));
   $("demos").replaceChildren(
-    el("h2", {}, `未掲載（${pending.length} 件）`), ...pending.map(pendingCard),
+    el("h2", {}, `未掲載（${pending.length} 件${day && listed.pending.length > pending.length ? `、ほかの日に ${listed.pending.length - pending.length} 件` : ""}）`), ...pending.map(pendingCard),
     el("h2", {}, `掲載中（${demos.length} 件）`), ...demos.map((d) => card(d, false)),
     ...(withdrawn.length ? [el("h2", {}, `取り下げた（${withdrawn.length} 件）`), ...withdrawn.map((d) => card(d, true))] : []));
 }
@@ -292,6 +292,8 @@ $("tab-list").onclick = () => tab(true);
 $("reload").onclick = () => tab(true);
 $("query").oninput = show;
 $("past").onchange = show;
+// 最初は今日（日本時間）の分を出す
+$("day").value = toLocal(new Date().toISOString()).slice(0, 10);
 $("day").oninput = show;
 $("clear-day").onclick = () => { $("day").value = ""; show(); };
 </script>
