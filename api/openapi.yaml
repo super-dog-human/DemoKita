@@ -438,8 +438,9 @@ paths:
       operationId: submitDemo
       summary: デモの告知の URL を送り、掲載を依頼する
       description: >-
-        Gemini がページを読んで判定する。応答まで数十秒かかることがある。1 アカウント 1 日 5 件まで。
-        トークンがない場合は、X-Device-Token（DeviceCheck）と X-Share-Id（端末ごとの UUID）で受け付ける（まとめて 1 日 30 件まで）
+        Gemini がページを読んで判定する。応答まで数十秒かかることがある。
+        認証は X-Device-Token（DeviceCheck）と X-Share-Id（端末ごとの UUID）。1 識別子あたり 1 日 5 件、全体で 100 件まで
+      security: []
       parameters:
         - $ref: "#/components/parameters/Platform"
         - $ref: "#/components/parameters/AppVersion"

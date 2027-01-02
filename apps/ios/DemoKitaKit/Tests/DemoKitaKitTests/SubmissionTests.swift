@@ -7,9 +7,7 @@ private final class Stub: URLProtocol {
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
         Self.requests.append(request)
-        // アプリのトークンは期限切れ、DeviceCheck の依頼は受け付ける
-        let status = request.value(forHTTPHeaderField: "Authorization") == nil ? 200 : 401
-        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(#"{"result":"review"}"#.utf8))
         client?.urlProtocolDidFinishLoading(self)
     }
@@ -17,11 +15,11 @@ private final class Stub: URLProtocol {
 }
 
 final class SubmissionTests: XCTestCase {
-    func testFallsBackToDeviceCheck() async {
+    func testSendsDeviceTokenWithoutAccount() async {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [Stub.self]
         let store = MemorySecretStore()
-        store.set(Data(#"{"token":"old"}"#.utf8), for: "submitToken")
+        store.set(Data(#"{"token":"app"}"#.utf8), for: "token")
         func submitter(_ device: Data?) -> Submitter {
             Submitter(baseURL: URL(string: "https://example.com/v1")!, store: store, appVersion: "1",
                       deviceToken: { device }, session: URLSession(configuration: configuration))
@@ -31,12 +29,12 @@ final class SubmissionTests: XCTestCase {
         let first = await submitter(Data("device".utf8)).submit(page)
         let second = await submitter(Data("device".utf8)).submit(page)
         XCTAssertEqual([first, second], [.review, .review])
-        let shared = Stub.requests.filter { $0.value(forHTTPHeaderField: "X-Device-Token") != nil }
-        XCTAssertEqual(shared.count, 2)
+        XCTAssertTrue(Stub.requests.allSatisfy { $0.value(forHTTPHeaderField: "Authorization") == nil })
         // 識別子は 1 回作って使い回す
-        XCTAssertEqual(Set(shared.compactMap { $0.value(forHTTPHeaderField: "X-Share-Id") }).count, 1)
+        XCTAssertEqual(Set(Stub.requests.compactMap { $0.value(forHTTPHeaderField: "X-Share-Id") }).count, 1)
 
         let unsupported = await submitter(nil).submit(page)
-        XCTAssertEqual(unsupported, .signInNeeded)
+        XCTAssertEqual(unsupported, .failed)
+        XCTAssertEqual(Stub.requests.count, 2)
     }
 }

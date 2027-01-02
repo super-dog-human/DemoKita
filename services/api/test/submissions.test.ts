@@ -19,6 +19,8 @@ const GOOD: Judgement = {
   address: "東京都千代田区永田町1丁目7", date: "2027-03-07", startTime: "14:00", endTime: "", fetched: true,
 };
 
+const shareId = (n: number) => `0f8fad5b-d9cb-469f-a165-7086772895${String(n).padStart(2, "0")}`;
+
 async function setup(judgement: Partial<Judgement> | Error = {}, overrides: Partial<Context> = {}) {
   const mails: string[] = [];
   let judged = 0;
@@ -32,13 +34,17 @@ async function setup(judgement: Partial<Judgement> | Error = {}, overrides: Part
       return { ...GOOD, ...judgement };
     },
     geocode: async () => PLACE,
+    devices: {
+      validate: async (token: string) => { if (token !== "real") throw new ApiError("invalid_proof"); },
+      markRegistered: async () => ({ wasRegistered: false }),
+    },
     ...overrides,
   };
   await ctx.store.put({ pk: "DEVICE#a1", sk: "PROFILE", restricted: false });
-  const submit = async (url: string, account = "a1") => {
+  const submit = async (url: string, id = shareId(1), token = "real") => {
     const response = await handle(ctx, {
       method: "POST", path: "/v1/submissions", query: {},
-      headers: { authorization: `Bearer ${signToken(account, NOW + 60_000, "test")}` },
+      headers: { "x-device-token": token, "x-share-id": id },
       body: Buffer.from(JSON.stringify({ url })),
     });
     return { status: response.status, ...(response.body as { result?: string; code?: string }) };
@@ -55,7 +61,7 @@ test("条件がそろえば掲載し、同じ URL はもう一度判定しない
   assert.equal(s.judged(), 1);
   assert.equal(s.mails.length, 1);
   assert.match(s.mails[0]!, /自動で掲載しました/);
-  assert.match(s.mails[0]!, /アカウントID: a1/);
+  assert.match(s.mails[0]!, /アカウントID: share-0f8fad5b/);
   const item = (await s.ctx.store.query("DEMOS"))[0]!;
   const demo = await findDemo(s.ctx.store, (item.demo as { id: string }).id);
   assert.equal(demo.endAt, new Date("2027-03-07T16:00:00+09:00").toISOString());
@@ -102,42 +108,36 @@ test("掲載済みの会場は位置を使い回し、同じ開始時刻は人�
   assert.equal(geocoded, 1);
 });
 
-test("1 日の件数を超えると断る。制限した利用者の依頼は処理しない", async () => {
+test("1 日の件数を超えると断る。制限した端末の依頼は処理しない", async () => {
   const s = await setup({ verdict: "reject" });
   for (let i = 0; i < 5; i++) assert.equal((await s.submit(`https://example.org/${i}`)).status, 200);
   assert.equal((await s.submit("https://example.org/6")).status, 429);
-  await s.ctx.store.put({ pk: "DEVICE#a2", sk: "PROFILE", restricted: true });
-  assert.equal((await s.submit("https://example.org/7", "a2")).result, "review");
+  await setRestricted(s.ctx.store, `share-${shareId(2)}`, true);
+  assert.equal((await s.submit("https://example.org/7", shareId(2))).result, "review");
   assert.equal(s.judged(), 5);
-});
-
-test("アプリを開いていなくても、端末の確認ができれば受け付ける", async () => {
-  const devices = {
-    validate: async (token: string) => { if (token !== "real") throw new ApiError("invalid_proof"); },
-    markRegistered: async () => ({ wasRegistered: false }),
-  };
-  const s = await setup({ verdict: "review" }, { devices });
-  const shared = async (url: string, token: string, id = "0f8fad5b-d9cb-469f-a165-70867728950e") => (await handle(s.ctx, {
-    method: "POST", path: "/v1/submissions", query: {}, headers: { "x-device-token": token, "x-share-id": id },
-    body: Buffer.from(JSON.stringify({ url })),
-  })).status;
-  assert.equal(await shared("https://example.org/a", "fake"), 401);
-  assert.equal(await shared("https://example.org/a", "real", "a1"), 401);
-  assert.equal(await shared("https://example.org/a", "real"), 200);
-  assert.match(s.mails[0]!, /アカウントID: share-0f8fad5b/);
-  await setRestricted(s.ctx.store, "share-0f8fad5b-d9cb-469f-a165-70867728950e", true);
-  assert.equal(await shared("https://example.org/b", "real"), 200);
-  assert.equal(s.judged(), 1);
-  // 識別子を変えても、まとめた上限を超えられない
+  // 識別子を変えても、全体の上限は超えられない
   const statuses = [];
-  for (let i = 0; i < 31; i++) statuses.push(await shared(`https://example.org/${i}`, "real", `0f8fad5b-d9cb-469f-a165-7086772895${String(i).padStart(2, "0")}`));
-  assert.equal(statuses.filter((v) => v === 200).length, 29);
+  for (let i = 10; i < 30; i++) {
+    for (let j = 0; j < 5; j++) statuses.push((await s.submit(`https://example.org/${i}-${j}`, shareId(i))).status);
+  }
+  assert.equal(statuses.filter((v) => v === 200).length, 95);
 });
 
-test("当日に登録し直した端末の依頼は受け付けない", async () => {
+test("端末の確認ができない依頼は受け付けない", async () => {
   const s = await setup();
-  await s.ctx.store.put({ pk: "DEVICE#a3", sk: "PROFILE", reRegisteredOn: "2027-03-01" });
-  assert.equal((await s.submit("https://example.org/a", "a3")).status, 429);
+  assert.equal((await s.submit("https://example.org/a", shareId(1), "fake")).status, 401);
+  assert.equal((await s.submit("https://example.org/a", "a1")).status, 401);
+  const bearer = await handle(s.ctx, {
+    method: "POST", path: "/v1/submissions", query: {}, headers: { authorization: `Bearer ${signToken("a1", NOW + 60_000, "test")}` },
+    body: Buffer.from(JSON.stringify({ url: "https://example.org/a" })),
+  });
+  assert.equal(bearer.status, 401);
+  assert.equal(s.judged(), 0);
+});
+
+test("当日に登録し直した端末の修正依頼は受け付けない", async () => {
+  const s = await correction({}, { startTime: "15:00" }, undefined, {}, { reRegisteredOn: "2027-03-01" });
+  assert.equal(s.status, 429);
   assert.equal(s.judged(), 0);
 });
 
@@ -161,8 +161,9 @@ const listed = {
   startAt: new Date("2027-03-07T14:00:00+09:00").toISOString(), endAt: new Date("2027-03-07T16:00:00+09:00").toISOString(),
 };
 
-async function correction(judgement: Partial<Judgement> | Error, changes: unknown, url = "https://example.org/change", overrides: Partial<Context> = {}) {
+async function correction(judgement: Partial<Judgement> | Error, changes: unknown, url = "https://example.org/change", overrides: Partial<Context> = {}, profile = {}) {
   const s = await setup(judgement, overrides);
+  await s.ctx.store.put({ pk: "DEVICE#a1", sk: "PROFILE", restricted: false, ...profile });
   await saveDemo(s.ctx.store, listed);
   const response = await handle(s.ctx, {
     method: "POST", path: "/v1/demos/d1/corrections", query: {},
@@ -202,17 +203,6 @@ test("修正は、決まった項目と形だけを受け付ける", async () =>
   for (const changes of [{}, { radiusMeters: "900" }, { date: "3月7日" }, { startTime: "25:00" }, { endTime: "13:00" }, { title: 1 }, "x"]) {
     assert.equal((await correction({}, changes)).status, 400, JSON.stringify(changes));
   }
-});
-
-test("共有シート用のトークンは、掲載の依頼にだけ使える", async () => {
-  const s = await setup();
-  const token = signToken("a1", NOW + 60_000, "test:submit");
-  const send = (method: string, path: string) => handle(s.ctx, {
-    method, path, query: {}, headers: { authorization: `Bearer ${token}` },
-    body: Buffer.from(JSON.stringify({ url: "https://example.org/a" })),
-  });
-  assert.equal((await send("POST", "/v1/submissions")).status, 200);
-  assert.equal((await send("GET", "/v1/me")).status, 401);
 });
 
 test("公開されたページの https の URL だけを受け付ける", () => {

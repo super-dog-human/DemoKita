@@ -6,7 +6,7 @@ import type { Store } from "./store.ts";
 /** 投稿済みのメッセージと参加者の一覧にも反映する */
 export async function setRestricted(store: Store, accountId: string, restricted: boolean): Promise<void> {
   const profile = await store.get<Profile>(keys.device(accountId), "PROFILE");
-  // share- は、アプリを開かずに掲載を依頼した端末。プロフィールがないので、制限のためだけに作る
+  // share- は、掲載を依頼した端末。プロフィールがないので、制限のためだけに作る
   const share = accountId.startsWith("share-");
   if (!profile && !share) throw new Error("アカウントがありません（退会済みの可能性があります）");
   await store.put({ ...(profile ?? { pk: keys.device(accountId), sk: "PROFILE" }), restricted });

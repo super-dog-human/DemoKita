@@ -110,7 +110,7 @@ struct CorrectionView: View {
         case .review: tr("受け付けました。運営者が確認します。")
         case .rejected: tr("この内容では修正できません。")
         case .tooMany: tr("今日はこれ以上送れません。")
-        case .signInNeeded, .failed: tr("送れませんでした。入力内容を確かめて、時間をおいてもう一度お試しください。")
+        case .failed: tr("送れませんでした。入力内容を確かめて、時間をおいてもう一度お試しください。")
         }
     }
 }

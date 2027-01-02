@@ -7,15 +7,12 @@ import type { Point } from "../geo.ts";
 import { accountId, type Call, ok } from "../http.ts";
 import { invalid, type Json, parseJson, str } from "../input.ts";
 import { type Demo, findDemo, keys, MAX_DEMO_DAYS, type Profile, saveDemo } from "../model.ts";
-import { readToken } from "../token.ts";
 import { DAY_MS, epochSeconds, jstDate } from "../time.ts";
-import { profileOf, submitSecret } from "./auth.ts";
+import { profileOf } from "./auth.ts";
 
 const PER_ACCOUNT = 5;
 /** 全体の上限。Gemini の費用とメールの量を抑える */
 const PER_DAY = 100;
-/** アプリのトークンがない依頼の上限。識別子は作り直せるので、まとめて数える */
-const PER_DAY_SHARE = 30;
 const MAX_DAYS_AHEAD = 366;
 const DEFAULT_HOURS = 2;
 /** 掲載の許可を得られなかったサイト */
@@ -140,17 +137,13 @@ const SHARE_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const isShare = (account: string) => account.startsWith("share-");
 
 /**
- * 共有シート用のトークンか、アプリのトークン。アプリを開いていなくてどちらもなければ、
- * 拡張機能が作った DeviceCheck のトークンで、本物の端末からの依頼かを確かめる
+ * 掲載の依頼は共有シートから届く。拡張機能はアプリのアカウントを使わず、DeviceCheck のトークンで
+ * 本物の端末からの依頼かを確かめる。長く使えるトークンは端末に置かない
  */
-async function submitter(call: Call): Promise<string> {
-  const { ctx, headers } = call;
-  const token = headers.authorization?.replace(/^Bearer /, "") ?? "";
-  const known = readToken(token, submitSecret(ctx.tokenSecret), ctx.now()) ?? readToken(token, ctx.tokenSecret, ctx.now());
-  if (known) return known;
+async function sharer({ ctx, headers }: Call): Promise<string> {
   const deviceToken = headers["x-device-token"];
   const shareId = headers["x-share-id"] ?? "";
-  if (!ctx.devices || !deviceToken || !SHARE_ID.test(shareId)) throw new ApiError("invalid_proof", "missing or expired token");
+  if (!ctx.devices || !deviceToken || !SHARE_ID.test(shareId)) throw new ApiError("invalid_proof", "missing device token");
   await ctx.devices.validate(str(deviceToken, "deviceToken", 8000));
   return `share-${shareId}`;
 }
@@ -161,7 +154,7 @@ type Outcome = { result: Result; remember: boolean };
 async function once(call: Call, account: string, id: string, work: () => Promise<Outcome>) {
   const { ctx } = call;
   // 制限した利用者には、受け付けたように見せて何もしない（投稿の制限と同じ扱い）
-  // アプリのトークンがない依頼には、制限されるまでプロフィールがない
+  // 掲載の依頼の識別子には、制限されるまでプロフィールがない
   const profile = isShare(account) ? await ctx.store.get<Profile>(keys.device(account), "PROFILE") : await profileOf(call, account);
   if (profile?.restricted) return ok({ result: "review" satisfies Result });
   const key = `SUBMISSION#${id}`;
@@ -172,16 +165,14 @@ async function once(call: Call, account: string, id: string, work: () => Promise
   if (profile?.reRegisteredOn === jstDate(now)) throw new ApiError("rate_limited");
   const day = `SUBMITTED#${jstDate(now)}`;
   const count = async (sk: string) => ((await ctx.store.get(day, sk))?.count as number | undefined) ?? 0;
-  const totals: [string, number][] = [["all", PER_DAY], ...(isShare(account) ? [["share", PER_DAY_SHARE] as [string, number]] : [])];
-  for (const [sk, limit] of [[account, PER_ACCOUNT] as [string, number], ...totals]) {
-    if ((await count(sk)) >= limit) throw new ApiError("rate_limited");
-  }
+  if ((await count(account)) >= PER_ACCOUNT || (await count("all")) >= PER_DAY) throw new ApiError("rate_limited");
   // 処理の途中の印。失敗したまま残っても、すぐ出し直せるようにする
   if (!(await ctx.store.put({ pk: key, sk: "-", expiresAt: epochSeconds(now + 120_000) }, { notExists: true }))) {
     return ok({ result: "review" satisfies Result }, 202);
   }
   const expiresAt = epochSeconds(now + 2 * DAY_MS);
-  for (const sk of [account, ...totals.map(([sk]) => sk)]) await ctx.store.increment(day, sk, "count", 1, expiresAt);
+  await ctx.store.increment(day, account, "count", 1, expiresAt);
+  await ctx.store.increment(day, "all", "count", 1, expiresAt);
   try {
     const { result, remember } = await work();
     if (remember) await ctx.store.put({ pk: key, sk: "-", result, expiresAt: epochSeconds(now + 100 * DAY_MS) });
@@ -196,7 +187,7 @@ async function once(call: Call, account: string, id: string, work: () => Promise
 const digest = (value: string) => createHash("sha256").update(value).digest("hex").slice(0, 24);
 
 export async function submitDemo(call: Call) {
-  const account = await submitter(call);
+  const account = await sharer(call);
   const url = announcementUrl(str(parseJson(call.body).url, "url", 500));
   const id = `s-${digest(url.href)}`;
   return once(call, account, id, () => decide(call, account, url, id));

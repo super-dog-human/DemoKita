@@ -2,8 +2,6 @@ import Foundation
 
 public enum SubmissionResult: Equatable, Sendable {
     case published, review, rejected
-    /// アプリを開いてログインし直す必要がある
-    case signInNeeded
     case tooMany, failed
 
     init(server result: String) {
@@ -15,9 +13,8 @@ public enum SubmissionResult: Equatable, Sendable {
     }
 }
 
-/// 共有シート（Share Extension）から、デモの告知の URL を送る。
-/// アプリが取ったトークンがキーチェーンにあれば借りる（1 年使える）。アプリを開いていなければ、
-/// DeviceCheck のトークンで本物の端末であることを示す
+/// 共有シート（Share Extension）から、デモの告知の URL を送る。アプリのアカウントは使わず、
+/// DeviceCheck のトークンで本物の端末であることを示すので、アプリを開いていなくても送れる
 public struct Submitter: Sendable {
     private let baseURL: URL
     private let store: SecretStore
@@ -37,12 +34,7 @@ public struct Submitter: Sendable {
     }
 
     public func submit(_ url: URL) async -> SubmissionResult {
-        struct Token: Decodable { var token: String }
-        if let data = store.data(for: "submitToken") ?? store.data(for: "token"), let token = try? JSONDecoder().decode(Token.self, from: data) {
-            let result = await send(url, headers: ["Authorization": "Bearer \(token.token)"])
-            if result != .signInNeeded { return result }
-        }
-        guard let device = await deviceToken() else { return .signInNeeded }
+        guard let device = await deviceToken() else { return .failed }
         return await send(url, headers: ["X-Device-Token": device.base64EncodedString(), "X-Share-Id": shareId()])
     }
 
@@ -67,7 +59,6 @@ public struct Submitter: Sendable {
         if let devAccessKey { request.setValue(devAccessKey, forHTTPHeaderField: "X-Dev-Access-Key") }
         guard let (body, response) = try? await session.data(for: request),
               let status = (response as? HTTPURLResponse)?.statusCode else { return .failed }
-        if status == 401 { return .signInNeeded }
         if status == 429 { return .tooMany }
         guard (200..<300).contains(status), let result = try? JSONDecoder().decode(Response.self, from: body).result else { return .failed }
         return SubmissionResult(server: result)

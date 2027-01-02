@@ -37,8 +37,6 @@ private struct Credentials: Codable {
 private struct Token: Codable {
     var token: String
     var expiresAt: Date
-    /// 共有シートから掲載を依頼するためのトークン。長く使える
-    var submitToken: String?
 }
 
 /// 端末の登録とトークンの更新は、必要になったときに自動で行う
@@ -226,7 +224,6 @@ public actor APIClient {
     public func deleteAccount() async throws {
         _ = try await send("DELETE", "me", token: currentToken())
         store.set(nil, for: "credentials")
-        store.set(nil, for: "submitToken")
         synced.set(nil, for: "account")
         forgetToken()
     }
@@ -270,7 +267,6 @@ public actor APIClient {
         let new = try await task.value
         token = new
         store.set(try Self.encoder.encode(new), for: "token")
-        if let submit = new.submitToken { store.set(try Self.encoder.encode(["token": submit]), for: "submitToken") }
         return new.token
     }
 

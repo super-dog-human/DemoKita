@@ -59,7 +59,7 @@ GOOGLE_CLOUD_PROJECT=<プロジェクトID> npm run import-demos -- demos.json
 
 動かすには、Gemini の API キーを Secret Manager に登録し、`terraform.tfvars` の `gemini_secret` にそのシークレット名を書いて適用します。登録しなければ、すべて人の確認になります。無料枠は、送った内容が Google の製品改善に使われます（送るのは公開ページの URL だけです）。`auto_publish = false` にすると、自動では掲載しません。
 
-アプリを一度も開いていない端末（またはトークンの期限切れ）からは、拡張機能が DeviceCheck のトークンと端末ごとの識別子（`share-…`）を送ります。この経路は、全体で 1 日 30 件までです。\n\n依頼のメールには、依頼した人のアカウント ID が載ります。悪用は `npm run moderate -- restrict <accountId>` で止められます。
+掲載の依頼は、アプリのアカウントを使いません。共有の拡張機能が、DeviceCheck のトークンと端末ごとの識別子（`share-…`）を送るので、アプリを開いていなくても依頼できます。1 識別子あたり 1 日 5 件、全体で 1 日 100 件までです。DeviceCheck を使えないローカルのサーバーやシミュレータからは依頼できません。\n\n依頼のメールには、依頼した人のアカウント ID が載ります。悪用は `npm run moderate -- restrict <accountId>` で止められます。
 
 ### 修正の依頼
 

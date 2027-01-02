@@ -61,7 +61,6 @@ final class ShareViewController: UIViewController {
             case .published: String(localized: "掲載しました。ありがとうございます。")
             case .review: String(localized: "受け付けました。運営者が確認します。")
             case .rejected: String(localized: "このページは掲載できません。")
-            case .signInNeeded: String(localized: "デモきたを一度開いてから、もう一度共有してください。")
             case .tooMany: String(localized: "今日はこれ以上送れません。")
             case .failed: String(localized: "送れませんでした。時間をおいて、もう一度お試しください。")
             }

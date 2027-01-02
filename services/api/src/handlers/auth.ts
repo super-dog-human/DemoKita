@@ -7,9 +7,6 @@ import { signToken } from "../token.ts";
 import { DAY_MS, epochSeconds, jstDate, jstDayEnd } from "../time.ts";
 
 const CHALLENGE_MS = 5 * 60 * 1000;
-/** 共有シートは端末の確認ができないので、掲載の依頼だけに使える長めのトークンをアプリに渡す。アプリを開くたび（日ごと）に新しくなる */
-export const SUBMIT_TOKEN_MS = 365 * DAY_MS;
-export const submitSecret = (tokenSecret: string) => `${tokenSecret}:submit`;
 const sha256 = (value: string) => createHash("sha256").update(value).digest();
 
 export async function createChallenge({ ctx }: Call) {
@@ -116,6 +113,5 @@ export async function createSession(call: Call) {
   return ok({
     token: signToken(accountId, expiresAt, call.ctx.tokenSecret),
     expiresAt: new Date(expiresAt).toISOString(),
-    submitToken: signToken(accountId, call.ctx.now() + SUBMIT_TOKEN_MS, submitSecret(call.ctx.tokenSecret)),
   });
 }
